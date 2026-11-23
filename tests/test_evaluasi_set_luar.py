@@ -288,6 +288,16 @@ class TestExternalTextRunner(unittest.TestCase):
                     else:
                         self.assert_blank(row["transisi_ambigu"])
 
+    def test_summary_reports_ambiguity_transition_without_binary_flip_denominator(self):
+        rows = self.pair()
+        self.save(rows)
+        self.predictor.nilai.side_effect = [prediction(rows[0]["text"], 2), prediction(rows[1]["text"], 3)]
+        stdout = io.StringIO()
+        with self.engine(), contextlib.redirect_stdout(stdout):
+            self.assertEqual(runner.main([str(self.source), "--pairs", "--out", str(self.output)]), 0)
+        self.assertIn("Transisi ke/dari ambigu 1/1 pasangan yang dibandingkan", stdout.getvalue())
+        self.assertIn("Label berbalik N/A (tidak ada pasangan dengan dua keputusan biner)", stdout.getvalue())
+
     def test_output_preflight_and_exclusive_publication_preserve_existing_files(self):
         self.save(self.rows())
         self.output.write_bytes(b"previous report remains unchanged")

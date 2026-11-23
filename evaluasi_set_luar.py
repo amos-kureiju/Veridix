@@ -288,15 +288,20 @@ def cetak_ringkasan(hasil, by, pasangan=None):
             n = len(data)
             banding = int(data["pasangan_status"].eq("dibandingkan").sum())
             benar = int(data["keduanya_benar"].eq(True).sum())
-            print(f"Pasangan {jenis} | dibandingkan {banding}/{n} | kedua keputusan benar {benar}/{n}")
+            print(f"Pasangan {jenis} | dibandingkan {banding}/{n} | kedua keputusan benar / seluruh pasangan {benar}/{n}")
+            transisi = int(data["transisi_ambigu"].eq(True).sum())
+            transisi_str = f"{transisi}/{banding} pasangan yang dibandingkan" if banding else "N/A (tidak ada pasangan yang dibandingkan)"
+            print(f"  Transisi ke/dari ambigu {transisi_str}")
             if jenis == "gaya":
                 flips = int(data["label_berbalik"].eq(True).sum())
                 biner = int(data["label_berbalik"].notna().sum())
-                print(f"  Label berbalik {flips}/{biner} pasangan dengan dua keputusan biner")
+                flip_str = f"{flips}/{biner} pasangan dengan dua keputusan biner" if biner else "N/A (tidak ada pasangan dengan dua keputusan biner)"
+                print(f"  Label berbalik {flip_str}")
             else:
                 for seed in SEEDS:
                     delta = data[f"delta_prob_{seed}"].dropna()
-                    print(f"  Seed {seed} | skor keliru > benar {int(delta.gt(0).sum())}/{len(delta)} pasangan terukur")
+                    skor_str = f"{int(delta.gt(0).sum())}/{len(delta)} pasangan terukur" if len(delta) else "N/A (tidak ada pasangan dengan dua skor)"
+                    print(f"  Seed {seed} | skor keliru > benar {skor_str}")
 
 
 def main(argv=None):

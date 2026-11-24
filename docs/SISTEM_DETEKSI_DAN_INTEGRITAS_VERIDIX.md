@@ -131,6 +131,18 @@ Empat dari lima pasangan gaya dapat dibandingkan. Keempatnya mengalami transisi 
 
 Setelah alur pasangan menghasilkan laporan lengkap, siapkan **40 klaim unik**. Gunakan 10 klaim per sel pada matriks benar/keliru × formal/media sosial. Catat label terverifikasi, sumber, tanggal, topik, dan bukti sebelum inferensi. Periksa salinan dekat terhadap data pengembangan yang diizinkan. Keluarkan dua klaim November yang sudah dilihat, kelompok diagnostik pasangan, serta varian masing-masing. Berkas `eval_benar.csv` dan `eval_kompas_cekfakta.csv` tetap menjadi set diagnostik historis dengan label asal sumber. Sajikan pilot secara deskriptif dengan cakupan, akurasi pada kasus yang diputuskan, benar terhadap seluruh masukan, salah tuduh hoaks, dan hoaks yang terlewat.
 
+Jalankan audit tanpa prediksi sebelum mengunci manifest:
+
+```powershell
+.\.venv\Scripts\python.exe evaluasi_set_luar.py data/pilot_40_klaim.csv --preflight --out reports/audit_pra_pilot_v1.csv
+```
+
+Manifest memuat `id,text,label,group_id,gaya,topik,sumber_klaim,tanggal_klaim,rujukan,tanggal_rujukan,bukti_label`. Gunakan `formal` atau `medsos` dan tanggal `YYYY-MM-DD`. Simpan sumber klaim dan rujukan verifikasi terpisah dari `text`. Gunakan jalur laporan baru untuk setiap revisi.
+
+Pra-pilot menghitung jumlah pada keempat sel termasuk sel kosong, memeriksa kecocokan kelompok dan teks terhadap sesama kandidat, train, validation, dev-test, dan tiga manifest A/B. Laporan mencatat ID pembanding, kandidat kemiripan trigram, status gerbang, hitungan serta pemotongan kata dan token, identitas konfigurasi, dan hash manifest serta berkas pembanding. Tokenizer memakai revisi aktif dari cache lokal tanpa memuat checkpoint. Kecocokan persis atau galat tokenizer menghasilkan kode keluar 1 setelah laporan disimpan. Galat manifest atau referensi menghasilkan kode 2. Kandidat kemiripan memerlukan pemeriksaan rujukan dan konteks oleh peneliti. Bukti label, klaim historis di luar daftar pembanding, dan keutuhan pelaku, angka, serta negasi tetap diperiksa secara manual.
+
+Setelah pemeriksaan dan penguncian manifest selesai, jalankan `evaluasi_set_luar.py data/pilot_40_klaim.csv --by gaya --out reports/pilot_40_klaim_v1.csv`. Pertahankan seluruh input yang dikunci dalam evaluasi, termasuk hasil ambigu, ditolak, di luar domain, atau gagal.
+
 Pilih **delapan klaim dari 40 itu**, dua per sel, sebelum melihat keluaran model. Bandingkan transkripsi manual, bacaan OCR sebelum koreksi, dan teks hasil koreksi jika diuji. Laporkan CER/WER dengan jumlah sampel terukur, efek penolakan mutu, serta perubahan keputusan. Gambar dan parafrasa dari klaim yang sama tetap satu kelompok. [Adendum protokol](PROTOKOL_PRAREGISTRASI.md#114-rencana-prospektif-pilot-klaim-dan-ocr) · [Panduan OCR berpasangan](PANDUAN_PENGUJIAN_OCR.md)
 
 ### 4.5 Tentukan perbaikan dari pola kesalahan

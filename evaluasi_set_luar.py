@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from src.ml.inference import SEEDS, Penilai, get_predictor, validate_claim_result
+from src.ml.pilot_preflight import GAYA_PILOT, KOLOM_PILOT, audit_pilot
 
 
 STATUS_MODEL = ("dinilai", "ambigu")
@@ -309,29 +310,42 @@ def main(argv=None):
     parser.add_argument("csv", type=Path, help="CSV dengan id,text,label")
     parser.add_argument("--stub", action="store_true", help="Jalankan fixture tiruan")
     parser.add_argument("--pairs", action="store_true", help="Validasi dan ringkas pasangan gaya/isi")
+    parser.add_argument("--preflight", action="store_true", help="Audit manifest pilot tanpa prediksi")
     parser.add_argument("--by", default="", help="Kolom kelompok tambahan, dipisahkan koma")
     parser.add_argument("--out", type=Path, help="Jalur laporan baru")
     args = parser.parse_args(argv)
+    if args.preflight and (args.pairs or args.stub or args.by):
+        parser.error("--preflight adalah mode tersendiri; gaya dan label sudah diringkas.")
     by = list(dict.fromkeys(c.strip() for c in args.by.split(",") if c.strip() and c.strip() != "label"))
-    tujuan = args.out or Path(f"hasil_set_luar_{datetime.now():%Y%m%d_%H%M%S_%f}.csv")
+    awalan = "audit_pra_pilot" if args.preflight else "hasil_set_luar"
+    tujuan = args.out or Path(f"{awalan}_{datetime.now():%Y%m%d_%H%M%S_%f}.csv")
 
     if os.path.lexists(tujuan):
         parser.error("Jalur laporan sudah ada. Gunakan nama berkas baru.")
     if tujuan.resolve() == args.csv.resolve():
         parser.error("Jalur laporan harus berbeda dari manifest masukan.")
+    if args.preflight and any(p.casefold() == "lockbox" for p in args.csv.resolve().parts):
+        parser.error("Pra-pilot memakai manifest klaim eksternal.")
     try:
         data = args.csv.read_bytes()
-        df = baca_manifest(data, pairs=args.pairs, by=by)
+        df = baca_manifest(data, pairs=args.pairs, by=KOLOM_PILOT if args.preflight else by)
     except (OSError, ValueError, csv.Error) as exc:
         parser.error(f"Manifest tidak dapat dipakai ({exc}).")
 
-    load_error = None
-    try:
-        pen = Penilai(_Stub()) if args.stub else get_predictor()
-    except Exception as exc:
-        pen = None
-        load_error = type(exc).__name__
-    hasil = evaluate_dataframe(df, pen, args.stub, load_error=load_error, manifest_sha256=sha256(data).hexdigest())
+    manifest_sha = sha256(data).hexdigest()
+    if args.preflight:
+        try:
+            hasil = audit_pilot(df, manifest_sha)
+        except (OSError, ValueError, csv.Error) as exc:
+            parser.error(f"Audit pra-pilot tidak dapat dijalankan ({exc}).")
+    else:
+        load_error = None
+        try:
+            pen = Penilai(_Stub()) if args.stub else get_predictor()
+        except Exception as exc:
+            pen = None
+            load_error = type(exc).__name__
+        hasil = evaluate_dataframe(df, pen, args.stub, load_error=load_error, manifest_sha256=manifest_sha)
     pasangan = ringkas_pasangan(hasil) if args.pairs else None
     if pasangan is not None:
         hasil = hasil.merge(pasangan.drop(columns="jenis_uji"), on="pair_id", sort=False, validate="many_to_one")
@@ -341,6 +355,16 @@ def main(argv=None):
         print(f"Laporan gagal diterbitkan ({type(exc).__name__}): {tujuan}", file=sys.stderr)
         return 1
 
+    if args.preflight:
+        duplikat = hasil["group_id_cocok"].ne("") | hasil["teks_cocok"].ne("")
+        galat_tokenizer = hasil["galat_tokenizer"].notna()
+        print(f"Mode preflight | n={len(hasil)} | duplikat={duplikat.sum()} | galat_tokenizer={galat_tokenizer.sum()}")
+        for gaya in GAYA_PILOT:
+            for label in (0, 1):
+                n = (hasil["gaya"].eq(gaya) & hasil["label"].eq(label)).sum()
+                print(f"{gaya} | label={label} | n={n} | target=10")
+        print(f"Laporan tersimpan: {tujuan}")
+        return int(duplikat.any() or galat_tokenizer.any())
     print(f"Mode {'stub' if args.stub else 'real_model'} | n={len(hasil)}")
     cetak_ringkasan(hasil, by, pasangan)
     print(f"Laporan tersimpan: {tujuan}")

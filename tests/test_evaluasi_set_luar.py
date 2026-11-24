@@ -3,6 +3,7 @@
 import contextlib
 from copy import deepcopy
 from datetime import datetime, timezone
+from hashlib import sha256
 import io
 import os
 from pathlib import Path
@@ -16,7 +17,7 @@ from unittest.mock import Mock, patch
 import pandas as pd
 
 import evaluasi_set_luar as runner
-from src.ml import inference
+from src.ml import inference, pilot_preflight
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -339,6 +340,99 @@ class TestExternalTextRunner(unittest.TestCase):
             self.assertEqual(self.invoke(output=fresh), 1)
         self.assertFalse(fresh.exists())
         self.assertEqual(set(self.folder.iterdir()), before)
+
+
+class TestPilotPreflight(unittest.TestCase):
+    def setUp(self):
+        self.context = tempfile.TemporaryDirectory()
+        self.addCleanup(self.context.cleanup)
+        self.folder = Path(self.context.name)
+        self.source = self.folder / "pilot.csv"
+        self.output = self.folder / "audit.csv"
+        self.reference = self.folder / "train.csv"
+        self.tokenizer = Mock()
+        self.tokenizer.encode.return_value = list(range(inference.MAX_LEN + 1))
+        for replacement in (
+            patch.object(pilot_preflight, "ROOT_DIR", self.folder),
+            patch.object(pilot_preflight, "REFERENSI_PILOT", ("train.csv",)),
+            patch.object(pilot_preflight, "sha256_file", return_value=inference.EXPECTED_PIPELINE_SHA256),
+        ):
+            replacement.start()
+            self.addCleanup(replacement.stop)
+        load = patch.object(pilot_preflight, "muat_tokenizer_pilot", return_value=self.tokenizer)
+        self.load = load.start()
+        self.addCleanup(load.stop)
+        pd.DataFrame([{"id": "train-1", "text": TEXT + " Berita lengkap.", "title": TEXT,
+                       "group_id": "source-1"}]).to_csv(self.reference, index=False)
+
+    def row(self, **overrides):
+        return {
+            "id": "one", "text": TEXT + " Kata tambahan.", "label": 0, "group_id": "new-1",
+            "gaya": "formal", "topik": "kebijakan", "sumber_klaim": "https://source.example.test/",
+            "tanggal_klaim": "2026-11-01", "tanggal_rujukan": "2026-11-02",
+            "rujukan": "https://evidence.example.test/", "bukti_label": "Bukti fixture.",
+            **overrides,
+        }
+
+    def invoke(self, *extra):
+        with patch.object(runner, "get_predictor", side_effect=AssertionError("Model tidak dipakai")) as predictor:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                try:
+                    return runner.main([str(self.source), "--preflight", "--out", str(self.output), *extra])
+                finally:
+                    predictor.assert_not_called()
+
+    def test_preflight_keeps_rejections_and_uses_original_token_count(self):
+        outside = "Saya memasak nasi bersama keluarga di rumah dan menyiapkan buah untuk sarapan pagi."
+        pd.DataFrame([self.row(), self.row(id="two", group_id="new-2", text=outside)]).to_csv(self.source, index=False)
+
+        self.assertEqual(self.invoke(), 0)
+        audit = pd.read_csv(self.output).set_index("id")
+        self.assertEqual(audit.loc["one", "jumlah_token"], inference.MAX_LEN + 1)
+        self.assertTrue(audit.loc["one", "terpotong_token"])
+        self.assertFalse(audit.loc["one", "terpotong_kata"])
+        self.assertEqual(audit.loc["two", "status_input"], "di_luar_domain")
+        self.assertTrue(pd.isna(audit.loc["two", "jumlah_token"]))
+        self.assertEqual(audit.loc["one", "manifest_sha256"], sha256(self.source.read_bytes()).hexdigest())
+        self.assertGreater(audit.loc["one", "kemiripan_trigram_maks"], 0)
+        self.assertEqual(audit.loc["one", "kandidat_kemiripan"], "train.csv#train-1")
+        self.assertNotIn("pred", audit)
+        self.assertNotIn("text", audit)
+        self.tokenizer.encode.assert_called_once()
+        self.assertEqual(self.tokenizer.encode.call_args.kwargs, {"add_special_tokens": True, "truncation": False})
+
+    def test_reports_exact_text_and_group_matches_even_with_different_ids(self):
+        pd.DataFrame([
+            self.row(text=TEXT, group_id="SOURCE-1"),
+            self.row(id="two", text=TEXT.lower().rstrip(".")),
+        ]).to_csv(self.source, index=False)
+
+        self.assertEqual(self.invoke(), 1)
+        audit = pd.read_csv(self.output).set_index("id")
+        self.assertEqual(audit.loc["one", "group_id_cocok"], "train.csv#train-1")
+        self.assertEqual(audit.loc["one", "teks_cocok"], "train.csv#train-1|pilot#two")
+
+    def test_unavailable_tokenizer_preserves_unknown_tokenization(self):
+        pd.DataFrame([self.row()]).to_csv(self.source, index=False)
+        self.load.side_effect = OSError("tokenizer unavailable")
+
+        self.assertEqual(self.invoke(), 1)
+        audit = pd.read_csv(self.output).iloc[0]
+        self.assertIn("OSError", audit["galat_tokenizer"])
+        self.assertTrue(pd.isna(audit["terpotong_token"]))
+
+    def test_invalid_manifest_and_missing_reference_stop_before_tokenizer(self):
+        pd.DataFrame([self.row(sumber_klaim=" ")]).to_csv(self.source, index=False)
+        with self.assertRaises(SystemExit) as caught:
+            self.invoke()
+        self.assertEqual(caught.exception.code, 2)
+        pd.DataFrame([self.row()]).to_csv(self.source, index=False)
+        self.reference.unlink()
+        with self.assertRaises(SystemExit) as caught:
+            self.invoke()
+        self.assertEqual(caught.exception.code, 2)
+        self.load.assert_not_called()
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == "__main__":

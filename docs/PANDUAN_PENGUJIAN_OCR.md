@@ -68,6 +68,25 @@ Runner memerlukan daftar JSON yang tidak kosong, berisi objek dengan `id` unik d
 
 Periksa kesesuaian acuan dengan gambar sebelum menjalankan. Simpan identitas kelompok gambar sumber agar versi jelas/buram dari gambar yang sama tidak tersebar antara set kalibrasi dan evaluasi akhir. Label kebenaran klaim, jika digunakan untuk akurasi model, membutuhkan verifikasi terpisah dari transkripsi.
 
+### Manifest pilot eksternal
+
+Gunakan mode pilot setelah CSV berisi 40 klaim terverifikasi dengan 10 per sel. Selesaikan audit klaim dengan `evaluasi_set_luar.py --preflight`. Untuk melihat dua calon per sel berdasarkan urutan ID sebelum menjalankan model, pakai:
+
+```powershell
+.\.venv\Scripts\python.exe uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --cek-pilot
+```
+
+Tetapkan cara memilih gambar sebelum inferensi. Isi `data/pilot_ocr_8.json` dengan delapan objek yang memiliki `id` sama dengan ID klaim pilot, `gambar` sebagai jalur dari root proyek, dan `transkripsi_manual` berdasarkan teks yang tampak pada gambar. Isi `sha256_gambar` dengan hasil `Get-FileHash -Algorithm SHA256` untuk tiap gambar. Catat sumber gambar dan aturan pemilihan bersama manifest. Gambar uji diagnostik serta hasil render sintetis dicatat pada pengujian tersendiri.
+
+```powershell
+.\.venv\Scripts\python.exe uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --cek-pilot
+Get-FileHash -Algorithm SHA256 -LiteralPath 'data\pilot_40_klaim.csv','data\pilot_ocr_8.json'
+.\.venv\Scripts\python.exe evaluasi_set_luar.py data/pilot_40_klaim.csv --by gaya --out reports/pilot_40_klaim_v1.csv
+.\.venv\Scripts\python.exe uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --output reports/ocr/pilot_ocr_8_v1.json
+```
+
+Pemeriksaan OCR pilot meminta dua ID per sel, transkripsi terisi, dan hash delapan gambar yang cocok serta unik. Mode `--cek-pilot` menyelesaikan pemeriksaan tanpa memuat OCR atau model. Laporan OCR pilot mengikat CSV klaim dan JSON gambar melalui hash. [Notebook Bab 4](../notebooks/06_laporan_evaluasi_veridix.ipynb) membaca hasil teks dan OCR sebagai laporan terpisah. Simpan juga kasus ditolak atau gagal dalam laporan.
+
 Saat ini jalur gambar relatif mengikuti direktori kerja. Jalankan perintah dari root proyek `E:\SEMESTER 5\TA\PROJECT`.
 
 ## 4. Urutan menjalankan tes

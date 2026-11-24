@@ -1,6 +1,8 @@
 # Regresi unit untuk modul evaluasi berpasangan uji_ocr_berpasangan.py
 
 import contextlib
+import csv
+from hashlib import sha256
 import io
 import json
 import sys
@@ -152,10 +154,35 @@ class TestOCREvaluationMain(unittest.TestCase):
     def save_manifest(self, value):
         self.manifest.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
 
-    def invoke(self, dataset=None, output=None):
+    def invoke(self, dataset=None, output=None, *, extra=()):
         args = ["uji_ocr_berpasangan.py", "--dataset", str(dataset or self.manifest), "--output", str(output or self.output)]
+        args.extend(extra)
         with patch.object(sys, "argv", args), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             return eval_module.main()
+
+    def pilot_fixture(self, *, klaim_per_sel=10):
+        claims = self.folder / "pilot.csv"
+        rows, images = [], []
+        for style in ("formal", "medsos"):
+            for label in (0, 1):
+                for number in range(klaim_per_sel):
+                    identifier = f"{style}-{label}-{number:02}"
+                    rows.append({
+                        "id": identifier, "text": f"{TEXT} {identifier}", "label": label,
+                        "group_id": f"group-{identifier}", "gaya": style, "topik": "kebijakan",
+                        "sumber_klaim": "fixture", "tanggal_klaim": "2026-11-23",
+                        "rujukan": "fixture", "tanggal_rujukan": "2026-11-24", "bukti_label": "fixture",
+                    })
+                    if number < 2:
+                        case = self.case(identifier)
+                        contents = identifier.encode()
+                        Path(case["gambar"]).write_bytes(contents)
+                        images.append(dict(case, sha256_gambar=sha256(contents).hexdigest()))
+        with claims.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=rows[0])
+            writer.writeheader()
+            writer.writerows(rows)
+        return claims, images
 
     def report(self):
         return json.loads(self.output.read_text(encoding="utf-8"))
@@ -201,6 +228,47 @@ class TestOCREvaluationMain(unittest.TestCase):
         self.assertEqual(summary["rata2_cer_semua_terukur"], 50.0)
         self.assertEqual(summary["rata2_wer_semua_terukur"], 50.0)
         self.assertEqual(len(report["hasil_evaluasi"]), 5)
+
+    def test_pilot_validates_eight_images_without_loading_ocr_or_model(self):
+        claims, images = self.pilot_fixture()
+        self.save_manifest(images)
+        with self.engines() as (model, ocr):
+            self.assertEqual(self.invoke(extra=("--pilot-csv", str(claims), "--cek-pilot")), 0)
+            Path(images[0]["gambar"]).write_bytes(b"changed since selection")
+            with self.assertRaises(SystemExit) as failed:
+                self.invoke(extra=("--pilot-csv", str(claims)))
+            self.assertEqual(failed.exception.code, 2)
+            model.assert_not_called()
+            ocr.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_pilot_requires_the_four_target_cells(self):
+        claims, images = self.pilot_fixture(klaim_per_sel=9)
+        self.save_manifest(images)
+        with self.engines() as (model, ocr), self.assertRaises(SystemExit) as failed:
+            self.invoke(extra=("--pilot-csv", str(claims)))
+        self.assertEqual(failed.exception.code, 2)
+        model.assert_not_called()
+        ocr.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_pilot_binds_text_manifest_and_retains_a_changed_image_as_failure(self):
+        claims, images = self.pilot_fixture()
+        self.save_manifest(images)
+        responses = {
+            case["id"]: dict(ocr_result(), berkas={"sha256": case["sha256_gambar"]})
+            for case in images
+        }
+        responses[images[0]["id"]]["berkas"] = {"sha256": "0" * 64}
+        with self.engines(responses):
+            self.assertEqual(self.invoke(extra=("--pilot-csv", str(claims))), 1)
+        report = self.report()
+        self.assertEqual(report["metadata"]["pilot_manifest_sha256"], sha256(claims.read_bytes()).hexdigest())
+        self.assertEqual(report["metadata"]["manifest_sha256"], sha256(self.manifest.read_bytes()).hexdigest())
+        self.assertEqual(report["ringkasan"]["total_kasus"], 8)
+        self.assertEqual(report["ringkasan"]["pasangan_dibandingkan"], 7)
+        self.assertEqual(report["hasil_evaluasi"][0]["keputusan_akhir"], "GALAT_EKSEKUSI")
+        self.assertNotIn("evaluasi_teks_ocr", report["hasil_evaluasi"][0])
 
     def test_main_without_measurable_pairs_reports_null_means(self):
         self.save_manifest([self.case("missing", exists=False)])

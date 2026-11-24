@@ -3,6 +3,8 @@
 dan Konsistensi Klasifikasi Model (Teks Asli vs Teks OCR).
 """
 import argparse
+from collections import Counter
+import csv
 import hashlib
 import json
 import math
@@ -17,7 +19,7 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.ml.inference import SEEDS, get_predictor, validate_claim_result
+from src.ml.inference import SEEDS, get_predictor, sha256_file, validate_claim_result
 from src.utils.ocr_pipeline import (
     KATEGORI_INPUT,
     KATEGORI_KUALITAS,
@@ -126,6 +128,54 @@ def validasi_manifest(dataset):
         ids.add(identitas)
 
 
+def baca_pilot_ocr(jalur):
+    from evaluasi_set_luar import baca_manifest
+    from src.ml.pilot_preflight import GAYA_PILOT, KOLOM_PILOT, validasi_pilot
+
+    if any(bagian.casefold() == "lockbox" for bagian in jalur.resolve().parts):
+        raise ValueError("Gunakan manifest pilot eksternal.")
+    data = jalur.read_bytes()
+    pilot = baca_manifest(data, pairs=False, by=KOLOM_PILOT)
+    validasi_pilot(pilot)
+    kelompok = pilot["group_id"].str.strip().str.casefold()
+    if kelompok.duplicated().any():
+        raise ValueError("Setiap klaim pilot harus mempunyai group_id tersendiri.")
+    sel = {(gaya, label): 10 for gaya in GAYA_PILOT for label in (0, 1)}
+    jumlah = Counter(zip(pilot["gaya"], pilot["label"]))
+    if jumlah != sel:
+        rincian = ", ".join(f"{gaya} label {label} = {jumlah[gaya, label]}/10" for gaya, label in sel)
+        raise ValueError(f"Pilot teks belum memenuhi empat sel ({rincian}).")
+    indeks = pilot.set_index("id")[["gaya", "label"]].to_dict(orient="index")
+    return indeks, hashlib.sha256(data).hexdigest()
+
+
+def validasi_pasangan_pilot(dataset, pilot):
+    kelompok = Counter()
+    for kasus in dataset:
+        identitas = kasus["id"]
+        if identitas not in pilot:
+            raise ValueError(f"ID OCR {identitas} tidak ditemukan pada pilot teks.")
+        baris = pilot[identitas]
+        kelompok[baris["gaya"], baris["label"]] += 1
+        if not kasus["transkripsi_manual"].strip():
+            raise ValueError(f"Transkripsi manual belum diisi untuk {identitas}.")
+    if kelompok != {sel: 2 for sel in {(r["gaya"], r["label"]) for r in pilot.values()}}:
+        raise ValueError("Manifest OCR pilot harus berisi dua klaim dari masing-masing sel.")
+
+    hash_gambar = set()
+    for kasus in dataset:
+        identitas = kasus["id"]
+        harapan = kasus.get("sha256_gambar")
+        if not isinstance(harapan, str) or len(harapan) != 64:
+            raise ValueError(f"SHA-256 gambar belum dicatat untuk {identitas}.")
+        aktual = sha256_file(Path(kasus["gambar"]))
+        if harapan.casefold() != aktual:
+            raise ValueError(f"SHA-256 gambar tidak cocok untuk {identitas}.")
+        if aktual in hash_gambar:
+            raise ValueError(f"Gambar yang sama dipakai lebih dari sekali ({identitas}).")
+        hash_gambar.add(aktual)
+
+
 def evaluasi_teks(teks: str, evaluator: Any) -> Dict[str, Any]:
     if len(teks.strip()) < 30:
         return dict(status="tidak_dievaluasi_terlalu_pendek", label=None, votes_hoax=None, durasi_detik=None)
@@ -167,7 +217,9 @@ def evaluasi_teks(teks: str, evaluator: Any) -> Dict[str, Any]:
     )
 
 
-def evaluasi_satu_kasus(kasus: Dict[str, Any], evaluator: Any) -> Dict[str, Any]:
+def evaluasi_satu_kasus(
+    kasus: Dict[str, Any], evaluator: Any, *, sha256_gambar: Optional[str] = None,
+) -> Dict[str, Any]:
     jalur_gambar = Path(kasus["gambar"])
     rec = {
         "id": kasus.get("id", "UNKNOWN"),
@@ -191,6 +243,11 @@ def evaluasi_satu_kasus(kasus: Dict[str, Any], evaluator: Any) -> Dict[str, Any]
         kategori_ocr = raw_ocr["kategori"]
         if kategori_ocr not in (*KATEGORI_TERUKUR, KATEGORI_INPUT, KATEGORI_MESIN):
             raise ValueError("Kategori OCR tidak sah.")
+        if sha256_gambar and kategori_ocr in KATEGORI_TERUKUR:
+            identitas_berkas = raw_ocr.get("berkas") or {}
+            if identitas_berkas.get("sha256") != sha256_gambar:
+                rec.update(keputusan_akhir="GALAT_EKSEKUSI", galat="SHA-256 gambar berubah saat pengujian.")
+                return rec
         hyp = raw_ocr.get("teks_bersih")
         if kategori_ocr in KATEGORI_TERUKUR and not isinstance(hyp, str):
             raise ValueError("Teks keluaran OCR tidak sah.")
@@ -320,11 +377,26 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Evaluasi berpasangan OCR CER/WER dan konsistensi klasifikasi.")
     parser.add_argument("--dataset", type=Path, help="Jalur manifest JSON pasangan, opsional")
     parser.add_argument("--output", type=Path, help="Jalur JSON baru. Default memakai waktu eksekusi.")
+    parser.add_argument("--pilot-csv", type=Path, help="Manifest 40 klaim yang menjadi acuan OCR pilot")
+    parser.add_argument("--cek-pilot", action="store_true", help="Periksa pilot atau pilih calon OCR tanpa inferensi")
     args = parser.parse_args(argv)
+    if args.cek_pilot and not args.pilot_csv:
+        parser.error("--cek-pilot memerlukan --pilot-csv.")
+    if args.pilot_csv and not args.dataset and not args.cek_pilot:
+        parser.error("Uji OCR pilot memerlukan --dataset berisi delapan gambar dan transkripsi.")
     now = datetime.now(timezone(timedelta(hours=7)))
     output = args.output or Path(f"reports/ocr/evaluasi_berpasangan_{now:%Y%m%d_%H%M%S_%f}.json")
 
     try:
+        pilot_sha = None
+        if args.pilot_csv:
+            pilot, pilot_sha = baca_pilot_ocr(args.pilot_csv)
+            if args.cek_pilot and args.dataset is None:
+                print(f"SHA-256 pilot teks {pilot_sha}")
+                for gaya, label in sorted({(r["gaya"], r["label"]) for r in pilot.values()}):
+                    calon = sorted(i for i, r in pilot.items() if r["gaya"] == gaya and r["label"] == label)
+                    print(f"{gaya} | label={label} | calon OCR {', '.join(calon[:2])}")
+                return 0
         if args.dataset is not None:
             manifest_bytes = args.dataset.read_bytes()
             dataset = json.loads(manifest_bytes)
@@ -332,9 +404,15 @@ def main(argv=None):
             dataset = DATASET_PASANGAN_DEFAULT
             manifest_bytes = json.dumps(dataset, sort_keys=True, ensure_ascii=False).encode("utf-8")
         validasi_manifest(dataset)
-    except FileNotFoundError:
-        parser.error(f"Berkas manifest/dataset tidak ditemukan: {args.dataset}")
-    except (OSError, ValueError) as exc:
+        if pilot_sha:
+            validasi_pasangan_pilot(dataset, pilot)
+            if args.cek_pilot:
+                print(f"8 gambar dan 4 sel cocok | SHA-256 pilot teks {pilot_sha}")
+                print(f"SHA-256 manifest OCR {hashlib.sha256(manifest_bytes).hexdigest()}")
+                return 0
+    except FileNotFoundError as exc:
+        parser.error(f"Berkas masukan tidak ditemukan: {exc.filename}")
+    except (OSError, ValueError, csv.Error) as exc:
         parser.error(f"Manifest tidak sah: {exc}")
 
     if os.path.lexists(output):
@@ -350,7 +428,11 @@ def main(argv=None):
         galat_pemuatan = type(exc).__name__
 
     latensi = ukur_latensi(dataset)
-    hasil_kasus = [evaluasi_satu_kasus(row, evaluator) for row in dataset]
+    hasil_kasus = [
+        evaluasi_satu_kasus(row, evaluator, sha256_gambar=row["sha256_gambar"].casefold())
+        if pilot_sha else evaluasi_satu_kasus(row, evaluator)
+        for row in dataset
+    ]
     for row in hasil_kasus:
         metrik = row.get("metrik_transkripsi", {})
         print(f"{row['id']} | {row['keputusan_akhir']} | CER {metrik.get('cer_persen')} | WER {metrik.get('wer_persen')}")
@@ -374,6 +456,8 @@ def main(argv=None):
         "ringkasan": ringkasan,
         "hasil_evaluasi": hasil_kasus,
     }
+    if pilot_sha:
+        laporan["metadata"]["pilot_manifest_sha256"] = pilot_sha
 
     try:
         write_report(output, laporan, overwrite=False)

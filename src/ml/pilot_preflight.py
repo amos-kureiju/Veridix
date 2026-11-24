@@ -31,6 +31,7 @@ REFERENSI_PILOT = (
     "data/pasangan_ab_terverifikasi.csv",
     "data/pasangan_ab_v2.csv",
     "data/pasangan_ab_v3.csv",
+    "data/diagnostik_8_klaim.csv",
 )
 
 

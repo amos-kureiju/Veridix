@@ -1,0 +1,145 @@
+# Panduan pengujian manual dan pelaporan VERIDIX di Jupyter
+
+Mulai dari **satu klaim diagnostik di notebook 03**. Tujuannya agar Anda bisa mengetik teks sendiri, melihat apa yang dibaca model, lalu menelusuri hasilnya. Untuk pengujian sistem, Jupyter dapat memanggil tes Python dan Node yang sama dengan terminal. Untuk Bab 4, notebook 06 membaca artefak hasil. Dengan pembagian ini, angka di laporan bisa ditelusuri sampai ke run yang menghasilkannya.
+
+Panduan ini disusun pada **24 November 2026**. Contoh sel di bawah merupakan rancangan untuk tahap implementasi. Acuan keputusan model, peran split, dan prosedur pilot tersedia di [referensi sistem](REFERENSI_SISTEM.md) dan [protokol penelitian §11](PROTOKOL_PRAREGISTRASI.md).
+
+## 1. Posisi proyek saat panduan dibuat
+
+| Bagian | Yang dapat diperiksa sekarang | Konsekuensi untuk pekerjaan berikutnya |
+|---|---|---|
+| Model | Log pelatihan memilih IndoBERT Cross-Entropy untuk seed 42, 123, dan 999. Adendum mencatat 1.660 baris train, 236 validation, dan 236 dev-test. | Gunakan checkpoint aktif untuk uji manual. Laporan dapat membaca kembali loss per epoch, hasil validation, dan hasil dev-test. Log tidak menyediakan akurasi atau F1 train. |
+| Notebook 03 lokal | Ada akses ke `predictor.models`, `prediction`, `confidence_score`, `inference_time_seconds`, dan `preprocess_pipeline`. Ada juga panggilan yang secara bawaan menghitung LIME. | Perbarui notebook ini dahulu agar satu klaim memakai kontrak aktif. Pisahkan biaya klasifikasi dari biaya penjelasan. |
+| Notebook 06 | Sudah membaca log training, prediksi validation/dev-test, laporan pasangan A/B, diagnostik delapan klaim, serta laporan pilot dan OCR bila tersedia. | Buka tabel yang sudah ada. Tambahkan ringkasan pengujian sistem setelah bukti dari pengujian tersebut tersedia. |
+| Pilot teks | Hitung langsung dari manifest menghasilkan **12/40 baris**. Formal label 0 = 4, formal label 1 = 4, medsos label 0 = 0, medsos label 1 = 4. Hitungan ini belum memverifikasi kebenaran label. | Masih kurang 6, 6, 10, dan 6 klaim pada keempat sel tersebut. Boleh menjalankan pra-pemeriksaan saat menyusun data. Simpan prediksi pilot untuk sesudah manifest dan pilihan gambar dikunci. |
+| Pilot OCR | Sudah ada laporan diagnostik awal dan laporan pemulihannya. Pada pemeriksaan ini, manifest `data/pilot_ocr_8.json`, laporan resmi pilot teks, dan laporan resmi pilot OCR belum tersedia di jalur yang dibaca notebook 06. | Gunakan fixture OCR untuk belajar alurnya sekarang. Catat pilot resmi sebagai belum tersedia. |
+
+Sumber untuk memeriksa ulang keadaan itu adalah [log pelatihan](../log_training.json), [manifest pilot](../data/pilot_40_klaim.csv), [notebook inferensi lokal](../notebooks/03_pengujian_inferensi_lokal.ipynb), dan [notebook laporan](../notebooks/06_laporan_evaluasi_veridix.ipynb).
+
+## 2. Notebook mana yang perlu disesuaikan
+
+| Notebook di `notebooks/` | Peran dan tindakan yang direncanakan |
+|---|---|
+| `03_pengujian_inferensi_lokal.ipynb` | **Perubahan pertama.** Sediakan satu sel input yang mudah diganti, satu sel keluaran model, dan satu sel LIME opsional. Simpan kasus pribadi atau eksploratif di luar set pilot. |
+| `07_uji_sistem_manual.ipynb` | **Usulan satu berkas baru, sesudah 03.** Untuk menjalankan modul tes terpilih, mencoba satu gambar, memeriksa kesiapan pilot, dan mencatat observasi browser. Setiap bagian bisa dijalankan sendiri. |
+| `06_laporan_evaluasi_veridix.ipynb` | **Pelaporan.** Setelah 07 menghasilkan bukti, tambahkan satu bagian ringkasan fungsional jika diperlukan. Pertahankan pembacaan artefak dan pemeriksaan hash yang sudah ada. |
+| `01_scraping_eda.ipynb`, `01b_rebuild_dataset (5).ipynb`, `02_preprocessing.ipynb` | Riwayat perolehan dan pengolahan data. Notebook 01b mempunyai sel pembentukan split. Notebook 02 menunjuk jalur data lama. Membaca hasil training di 06 tidak memerlukan eksekusi ketiganya. |
+| `colab_01_verifikasiData_baseline.ipynb`, `colab_02_indobert_RUN_PENUH.ipynb`, `diagnostik_v2.ipynb` | Rujukan verifikasi data, pelatihan tiga seed, dan diagnostik data. Gunakan artefak run yang teridentifikasi untuk laporan baseline dan training. |
+| `03_training_bert.ipynb`, `04_evaluasi_metrik.ipynb`, `05_xai_lime_shap.ipynb` | Eksperimen terdahulu. Notebook 04/05 menunjuk checkpoint Focal lama. Untuk laporan model aktif, gunakan 06 dan jalur LIME di aplikasi. Nama berkas 05 saja tidak membuktikan adanya pengujian SHAP. |
+
+## 3. Uji manual pertama di notebook 03
+
+Di VS Code, buka folder proyek, buka notebook, lalu pilih **Select Kernel → Python Environments → `.venv\Scripts\python.exe`**. Contoh sel pertama bekerja saat direktori kernel adalah akar proyek maupun `notebooks/`.
+
+```python
+from pathlib import Path
+import subprocess
+import sys
+
+cwd = Path.cwd().resolve()
+root = next((p for p in (cwd, *cwd.parents)
+             if (p / "evaluasi_set_luar.py").is_file()
+             and (p / "src/ml/inference.py").is_file()), None)
+if root is None:
+    raise RuntimeError("Buka notebook dari folder proyek VERIDIX.")
+if str(root) not in sys.path:
+    sys.path.insert(0, str(root))
+print("Proyek", root)
+print("Kernel", sys.executable)
+```
+
+Contoh sel inferensi berikut memakai teks rekaan untuk demonstrasi. Anda bisa menggantinya dengan teks diagnostik publik. Untuk klaim pilot, tetapkan label dan buktinya serta kunci sampel sebelum melihat prediksi.
+
+```python
+from src.ml.inference import get_predictor
+
+teks_manual = "Dalam simulasi ini anggota DPR membahas usulan anggaran pemerintah pada rapat terbuka bersama perwakilan masyarakat."
+penilai = get_predictor()
+hasil = penilai.nilai(teks_manual, explain=False, debug=True)
+for kunci in ("status", "label", "reason", "decision_rule", "seed_decisions",
+              "votes_hoax", "agreement_ratio", "teks_dinilai", "terpotong", "latency_seconds"):
+    if kunci in hasil:
+        print(kunci, hasil[kunci])
+if "debug" in hasil:
+    print("Skor per seed", hasil["debug"].get("prob_hoax_per_seed"))
+```
+
+Baca **status** lebih dahulu. Dengan aturan aplikasi bawaan `unanimous`, tiga suara searah menghasilkan keputusan biner. Suara terbelah menghasilkan `ambigu`. Untuk `ditolak`, `di_luar_domain`, atau `gagal`, catat alasannya. Jika model gagal dimuat sebelum memberikan hasil, catat tahap pemuatan dan jenis galat. Untuk teks panjang, bandingkan input dengan `teks_dinilai` dan rincian `debug.pemotongan`. Nilai `terpotong=None` berarti pengukuran belum diketahui. Skor dan kesepakatan seed mengukur keluaran model pola bahasa. Verifikasi kebenaran klaim memerlukan bukti eksternal. [Kontrak inferensi aktif](../src/ml/inference.py)
+
+Uji minimal setelah 03 diperbaiki meliputi satu klaim politik, satu teks terlalu pendek, dan satu teks jelas di luar topik politik. Tulis harapan sebelum eksekusi, misalnya “teks terlalu pendek ditolak tanpa suara seed”. Untuk klaim politik yang layak dinilai, catat keputusan yang benar-benar muncul. Satu contoh dengan keluaran tertentu hanya menunjukkan perilaku pada input tersebut.
+
+Jika ingin melihat LIME, jalankan `penilai.nilai(teks_manual, explain=True, debug=True)` pada sel tersendiri, khusus input yang layak dijelaskan. Catat ketersediaan penjelasan, fitur, arah bobot, dan waktu pengukuran. LIME menjelaskan **rerata skor kelas hoaks per seed** di sekitar satu teks. Uji stabilitas atau kesetiaan LIME mempunyai skrip dan ukuran tersendiri. [Panduan integrasi LIME](PANDUAN_INTEGRASI_LIME.md)
+
+## 4. Membawa tes terminal ke notebook sistem
+
+Gunakan pola ini di notebook 07 yang diusulkan, sesudah sel penyiapan kernel di atas. Contoh pertama memakai akun uji dan SQLite di memori. Contoh kedua memakai lingkungan uji komponen frontend. Jalankan sebagai dua sel tersendiri agar kegagalan dapat ditelusuri per komponen. Keduanya memanggil berkas uji proyek yang sama dengan terminal.
+
+```python
+subprocess.run(
+    [sys.executable, "-B", "-X", "utf8", "-m", "unittest", "tests.test_auth_roles", "-v"],
+    cwd=root, check=True,
+)
+```
+
+```python
+subprocess.run(
+    ["node", "--test", "tests/test_frontend_guest_access.cjs"],
+    cwd=root, check=True,
+)
+```
+
+Gunakan Node dan dependensi frontend proyek untuk berkas `.cjs`. Pilih nama modul secara eksplisit. Proses terpisah mencegah fixture yang mengganti modul model atau OCR memengaruhi kernel inferensi. Hindari discovery seluruh `tests/` karena `tests/test_api.py` dapat memakai koneksi aplikasi nyata. Catat jumlah kasus, lulus, gagal, galat, dan dilewati dari keluaran runner. Jika dependensi hilang, catat **terblokir**. [Panduan pemeriksaan terisolasi](PANDUAN_PENGEMBANGAN_AI.md)
+
+| Bagian | Tes atau alat yang tersedia | Yang diamati dan dicatat |
+|---|---|---|
+| Artefak dan kontrak model | `tests.test_model_loading`, `tests.test_consensus_metadata`, `tests.test_inference_text_contract`, `tests.test_text_detection_integrity` | Pemuatan dan penolakan payload rusak pada fixture. Tambahkan hasil 03 dengan jenis bukti “checkpoint nyata” jika memang dijalankan. |
+| Evaluasi dan paritas | `tests.test_evaluasi_set_luar`, `evaluasi_set_luar.py`, laporan paritas CPU/Colab | Catat versi evaluator, mode stub/model, split dan penyebut. Untuk paritas historis, kutip tanggal dan konfigurasi laporan asal. |
+| Teks panjang dan banyak gambar | `tests.test_document_analysis`, `tests.test_document_routes`, `tests/test_multi_image_ocr.cjs` | Urutan halaman, rentang teks per segmen, cakupan, dan kegagalan parsial. Alur naskah menampilkan hasil per segmen selama sesi. |
+| OCR dan editor | `tests.test_ocr_routes`, `tests.test_ocr_cli`, `tests.test_ocr_evaluation`, `tests/test_frontend_ocr.cjs`, `tests/test_ocr_hook.cjs` | Gambar ditolak/diterima, alasan, teks editor, lalu teks final yang dikirim. Nilai mutu transkripsi membutuhkan pasangan gambar dan acuan manual. |
+| LIME | `tests.test_lime_routes`, `tests.test_lime_stability`, `tests/test_lime_highlighter.cjs`, `uji_stabilitas_lime.py`, `uji_kesetiaan_lime.py` | Bedakan kontrak API, tampilan bobot, dan pengukuran model asli. Benchmark LIME berbiaya terpisah dari analisis klaim biasa. |
+| Tamu, user, admin | `tests.test_auth_roles`, `tests/test_frontend_guest_access.cjs`, `tests/test_admin_users.cjs` | Tamu dapat melihat UI user. Aksi deteksi meminta login. Periksa akses pemilik data, penolakan akses admin untuk user, dan akses akun admin uji. |
+| Riwayat, feedback, statistik dan kegagalan DB | `tests.test_history_routes`, `tests.test_history_detection_flow`, `tests.test_reporting_integrity`, `tests.test_database_errors`, `tests/test_verdict_feedback.cjs`, `tests/test_threshold_page.cjs` | Ikuti ID deteksi sampai riwayat dan feedback. Bedakan riwayat kosong dan gagal baca. Periksa ambang beku di dashboard serta konfirmasi server saat aksi berhasil. |
+| Runtime dan UI di browser | `tests.test_backend_runtime`, tes komponen Node, observasi manual pada lingkungan uji terisolasi | Untuk satu alur nyata, catat urutan tamu → login akun uji → gambar → editor → analisis klaim → riwayat. Cek login admin terpisah. Dokumen panjang memakai jalur naskah. Bukti browser memerlukan observasi browser. |
+
+Untuk pemeriksaan paritas, batas input, derau OCR, dan performa yang dahulu dijalankan melalui skrip mandiri, mulai dari laporan bertanggal dan periksa fungsi tiap skrip sebelum memanggilnya. Misalnya `uji_batas_fungsional.py` menulis ke nama CSV tetap saat dieksekusi. Hindari mengimpornya ke kernel laporan. [Audit model dan paritas](../reports/AUDIT_MODEL_2026-10-24.md) · [Audit performa](../reports/AUDIT_PERFORMA_AI_2026-10-31.md)
+
+## 5. Mencoba satu gambar dan menyiapkan pilot
+
+**Untuk belajar OCR sekarang**, jalankan contoh berikut dalam satu sel manual 07 setelah menyiapkan `root`. Skrip memproses gambar fixture yang sudah ada dan menulis JSON bertanggal ke `reports/ocr/`. Catat jalur yang benar-benar tercetak dan periksa status OCR serta status model secara terpisah. Untuk melihat editor dan pilihan user, lanjutkan lewat browser pada lingkungan uji. [Skrip gambar tunggal](../uji_ujung_ke_ujung.py) · [Panduan OCR](PANDUAN_PENGUJIAN_OCR.md)
+
+```python
+subprocess.run(
+    [sys.executable, "-B", "-X", "utf8", "uji_ujung_ke_ujung.py", "data/sample_panjang.png"],
+    cwd=root, check=True,
+)
+```
+
+**Untuk pilot penelitian**, gunakan urutan di bawah. Setiap baris tabel menunjukkan argumen sesudah `sys.executable` untuk dijalankan dari `root`. Jalankan langkah inferensi resmi secara sengaja setelah pemilihan gambar. Jauhkan perintah tersebut dari rangkaian *Run All* yang dipakai untuk memperbarui laporan.
+
+| Urutan | Argumen skrip dari akar proyek | Syarat untuk lanjut |
+|---|---|---|
+| 1. Audit manifest teks | `evaluasi_set_luar.py data/pilot_40_klaim.csv --preflight` | Periksa empat sel, kecocokan grup/teks, kemiripan, pemotongan, galat tokenizer, dan bukti setiap label. Kode keluar 0 dapat terjadi saat jumlah masih 12. Target pilot resmi adalah **10 per sel**. |
+| 2. Tetapkan 8 ID gambar | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --cek-pilot` | Saat manifest sudah lengkap, skrip mengusulkan dua ID pertama secara leksikografis per sel. Catat aturan dan ID pilihan sebelum melihat prediksi. |
+| 3. Periksa delapan pasangan | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --cek-pilot` | Isi daftar objek JSON dengan `id`, `gambar`, `transkripsi_manual`, `sha256_gambar`. Baca gambar untuk membuat acuan sebelum OCR. Catat asal gambar dan kondisi tangkapan. Simpan revisi Git dan SHA-256 kedua manifest. |
+| 4. Jalankan model pada teks | `evaluasi_set_luar.py data/pilot_40_klaim.csv --by gaya --out reports/pilot_40_klaim_v1.csv` | Pakai checkpoint dan aturan keputusan yang sudah ditetapkan. Simpan semua baris, termasuk penolakan dan kegagalan. |
+| 5. Jalankan OCR berpasangan | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --output reports/ocr/pilot_ocr_8_v1.json` | Periksa CER/WER, jumlah kasus yang terukur, dan perubahan keputusan pada transkripsi manual dibanding hasil OCR. Delapan gambar mewakili delapan dari 40 klaim. |
+
+Pertahankan arsip diagnostik delapan klaim yang telah dilihat. Jika tersedia beberapa run, simpan masing-masing dengan nama baru dan nyatakan run mana yang dipakai beserta alasannya. Notebook 06 saat ini mengenali dua nama laporan pilot `v1` pada tabel. [Evaluator teks](../evaluasi_set_luar.py) · [Pemeriksaan manifest teks](../src/ml/pilot_preflight.py) · [Evaluator OCR berpasangan](../uji_ocr_berpasangan.py)
+
+## 6. Menyusun laporan Bab 4
+
+Untuk setiap **uji manual atau fungsional**, isi satu baris seperti di bawah. Cantumkan ID kasus dan perangkat uji. Gunakan input publik atau fixture. Saat membagikan notebook, keluarkan kredensial, token, identitas pribadi, atau isi naskah privat dari sel dan output.
+
+| ID dan komponen | Mode dan input | Harapan sebelum uji | Hasil teramati | Status uji | Bukti |
+|---|---|---|---|---|---|
+| Contoh rencana: tamu membuka dashboard lalu menekan deteksi | Browser, sesi tamu, fixture publik | Dashboard terlihat. Tombol deteksi meminta login. | Isi setelah dicoba | Belum dijalankan | Isi tanggal, revisi, browser, dan tangkapan tersamarkan setelah uji |
+
+Untuk **hasil penelitian**, pakai urutan tabel berikut di 06 dan di dokumen:
+
+1. **Data dan pelatihan.** Cantumkan split, identitas checkpoint, loss yang tersedia, aturan pemilihan konfigurasi di validation, dan peran diagnostik dev-test. Pertahankan catatan bias sumber serta C4 pada adendum.
+2. **Model aktif.** Tampilkan metrik per seed dengan validation dan dev-test terpisah. Untuk voting aplikasi, laporkan keputusan biner, ambigu, salah tuduh hoaks, hoaks terlewat, benar/yang diputuskan dan benar/seluruh. Beri pembilang dan penyebut.
+3. **Di luar korpus.** Tampilkan A/B, diagnostik delapan klaim, lalu pilot resmi dalam tabel tersendiri. Sertakan jumlah per sel dan interval bila tersedia. Klaim penolakan/ambigu dan sel kosong tetap terlihat.
+4. **OCR dan aplikasi.** Pisahkan CER/WER dan perubahan keputusan per pasangan dari status tes route, UI, dan browser. Catat jumlah sampel, pembagi karakter/kata, kasus gagal, dan kasus yang memiliki dua keputusan untuk dibandingkan.
+5. **Masuk ke dokumen.** Jalankan ulang notebook 06 dari kernel bersih untuk membaca artefak terpilih. Salin tabel/gambar beserta judul, satuan, penyebut, versi, dan sumber CSV/JSON. Pada tabel fungsional, sertakan mode bukti (fixture, checkpoint nyata, OCR nyata, atau browser). Jika artefak belum tersedia, beri keterangan itu di naskah.
+
+Urutan perubahan sesudah panduan ini adalah **03 → 07 → 06**. Perubahan pertama selesai ketika dua orang dapat memasukkan teks diagnostik yang sama di 03 dan membaca status, suara, serta pemotongan menurut kontrak yang sama. Perubahan kedua selesai ketika setiap hasil di 07 bisa ditelusuri ke tes atau observasi tertentu. Perubahan ketiga selesai ketika tabel yang dikutip di Bab 4 bisa dibuat kembali dari artefak yang disebutkan. Pelatihan ulang memerlukan rancangan eksperimen dan versi model tersendiri. Evaluasi final LOCKBOX mengikuti protokol di tahap terpisah.

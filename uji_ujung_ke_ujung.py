@@ -161,19 +161,28 @@ def process_image(path, *, lime=False, model_provider=None, ocr_fn=None):
         rec["waktu_model_dtk"] = round(time.perf_counter() - t_model, 3)
 
     aturan_voting = (
-        result.get("voting_rule")
+        result.get("decision_rule")
+        or result.get("voting_rule")
+        or getattr(getattr(evaluator, "backend", None), "decision_rule", None)
         or getattr(getattr(evaluator, "backend", None), "voting_rule", "unanimous_consensus")
     )
+    status_hasil = result.get("status")
+    is_model_gagal = (status_hasil == "gagal") or (not result.get("success", False) and not result.get("label"))
+    tahap_akhir = "model_galat" if is_model_gagal else "model"
+    keputusan = "GAGAL" if is_model_gagal else result.get("label")
+
     rec.update(
-        tahap_akhir="model",
-        keputusan=result.get("label"),
-        status=result.get("status"),
+        tahap_akhir=tahap_akhir,
+        keputusan=keputusan,
+        status=status_hasil,
         votes_hoax=result.get("votes_hoax"),
         seed_decisions=result.get("seed_decisions"),
         agreement_ratio=result.get("agreement_ratio"),
         aturan_konsensus=aturan_voting,
         terpotong=result.get("terpotong"),
     )
+    if is_model_gagal:
+        rec["galat"] = result.get("reason") or "Model mengembalikan status gagal."
     print(
         f"KEPUTUSAN: {rec['status']} | {rec['keputusan']} | suara hoaks={rec['votes_hoax']} "
         f"| inferensi {rec['waktu_model_dtk']:.1f} dtk"
@@ -226,7 +235,8 @@ def main(argv=None):
     results = [process_image(path, lime=args.lime) for path in args.images]
     summary = dict(Counter(row["tahap_akhir"] for row in results))
     n_errors = sum(row["tahap_akhir"] in TAHAP_GALAT for row in results)
-    aturan_global = getattr(getattr(_pred, "backend", None), "voting_rule", "unanimous_consensus") if _pred else "unanimous_consensus"
+    backend = getattr(_pred, "backend", None) if _pred else None
+    aturan_global = getattr(backend, "decision_rule", None) or getattr(backend, "voting_rule", "unanimous_consensus")
     report = {
         "waktu": now.isoformat(timespec="seconds"),
         "versi_pipeline": VERSI_PIPELINE,

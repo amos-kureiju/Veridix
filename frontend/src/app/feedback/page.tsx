@@ -60,7 +60,18 @@ export default function UserFeedbackPage() {
             }
 
             const rawData = res.data?.data || res.data;
-            setFeedbacks(Array.isArray(rawData) ? rawData : []);
+            const list = Array.isArray(rawData) ? rawData : [];
+            const mapped: FeedbackItem[] = list.map((fb: any) => ({
+                id: String(fb.id || ""),
+                detection_id: String(fb.detection_id || ""),
+                news_snippet: fb.news_snippet || fb.detection?.input_text || fb.input_text || "",
+                model_verdict: fb.model_verdict || fb.detection?.pattern_label || fb.pattern_label || "TIDAK TERSEDIA",
+                user_claim: fb.user_claim || fb.claimed_label || "",
+                user_note: fb.user_note || fb.user_notes || null,
+                status: (fb.status || fb.review_status || "PENDING").toUpperCase() as FeedbackItem["status"],
+                created_at: fb.created_at || new Date().toISOString(),
+            }));
+            setFeedbacks(mapped);
         } catch (err: any) {
             // Jangan update state jika request sengaja dibatalkan
             if (err?.name === "CanceledError" || err?.name === "AbortError" || activeSessionRef.current !== currentSessionId) {

@@ -75,15 +75,9 @@ export default function HelpPage() {
             </p>
             <div className="space-y-1 pt-1">
               {/* PERBAIKAN: Ganti 'mayoritas' dengan '3/3' dan '0/3' */}
-              <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-[11px]">
-                <ShieldAlert className="w-3.5 h-3.5" /> HOAKS (Kesepakatan bulat 3 dari 3 seed)
-              </span>
-              <span className="flex items-center gap-1.5 text-amber-600 font-semibold text-[11px]">
-                <AlertTriangle className="w-3.5 h-3.5" /> PERLU VERIFIKASI (Suara terbelah 1/3 atau 2/3 seed)
-              </span>
-              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-[11px]">
-                <CheckCircle className="w-3.5 h-3.5" /> FAKTA (Kesepakatan bulat 0 dari 3 seed / ketiga model sepakat fakta)
-              </span>
+              <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-[11px]"><ShieldAlert className="w-3.5 h-3.5" /> BERPOLA HOAKS (Konsensus 3 dari 3 seed)</span>
+              <span className="flex items-center gap-1.5 text-amber-600 font-semibold text-[11px]"><AlertTriangle className="w-3.5 h-3.5" /> PERLU VERIFIKASI (Suara terbelah 1/3 atau 2/3 seed)</span>
+              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-[11px]"><CheckCircle className="w-3.5 h-3.5" /> TIDAK BERPOLA HOAKS (Konsensus 0 dari 3 seed hoaks)</span>
             </div>
           </div>
 

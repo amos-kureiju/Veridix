@@ -344,12 +344,27 @@ def detect_text(
             detail="Terjadi kesalahan pada mesin AI. Silakan coba lagi."
         ) from None
 
-    process_status = result["status"]
-    model_ran = process_status in ("dinilai", "ambigu")
+    raw_status = str(result.get("status", "")).lower()
+    has_label = bool(result.get("label"))
     reason = result.get("reason")
     sub_topik = result.get("sub_topik")
     raw_terpotong = result.get("terpotong")
     terpotong = raw_terpotong if isinstance(raw_terpotong, bool) else None
+
+    # Pembedaan tegas: Kegagalan Mesin AI vs Penolakan Masukan vs Sukses Dinilai
+    if raw_status == "gagal" or (raw_status in ("dinilai", "ambigu") and not has_label):
+        process_status, resp_status, model_ran = "gagal", "failed", False
+        resp_message = reason or "Evaluasi mesin AI gagal menghasilkan prediksi numerik yang valid."
+    elif raw_status in ("ditolak", "di_luar_domain"):
+        process_status, resp_status, model_ran = "ditolak", "rejected", False
+        resp_message = reason or "Naskah tidak memenuhi kriteria untuk dinilai."
+    elif raw_status == "ambigu":
+        process_status, resp_status, model_ran = "ambigu", "success", True
+        resp_message = "Verifikasi selesai: hasil konsensus model menunjukkan ambiguitas."
+    else:
+        process_status, resp_status, model_ran = "dinilai", "success", True
+        resp_message = "Verifikasi berhasil diselesaikan."
+
     log_entry = PredictionLog(
         user_id=current_user.id,
         input_text=raw_text,
@@ -359,25 +374,18 @@ def detect_text(
         political_topic=sub_topik or guardrail_topic or "ALL",
         detected_entities=entities if entities else result.get("detected_entities", []),
         process_status=process_status,
-        pattern_label=result["label"] if model_ran else None,
+        pattern_label=result.get("label") if model_ran else None,
         agreement_ratio=result.get("agreement_ratio"),
-        latency_seconds=result["latency_seconds"],
+        latency_seconds=result.get("latency_seconds", 0.0),
         lime_explanation=result.get("lime_explanation") or result.get("explanation"),
         narrative_text=result.get("narrative_text"),
     )
-
-    if not model_ran:
-        resp_message = reason
-    elif process_status == "ambigu":
-        resp_message = "Verifikasi selesai: hasil konsensus model menunjukkan ambiguitas."
-    else:
-        resp_message = "Verifikasi berhasil diselesaikan."
 
     db.add(log_entry)
     db.flush()
     try:
         response = DetectionResponse(
-            status="success" if model_ran else "rejected",
+            status=resp_status,
             message=resp_message,
             data=DetectionResultData(
                 id=log_entry.id,

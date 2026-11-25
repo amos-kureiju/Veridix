@@ -339,7 +339,7 @@ test('card hooks remain stable through empty, loading, and result states; PDF re
     parent.render({ result: null, loading: true, canAct: true });
     parent.render({ result: detection(), loading: false, canAct: true });
     const tree = parent.render();
-    assert.equal(button(tree, 'Unduh PDF').props.disabled, true);
+    assert.equal(button(tree, 'Beri masukan').props.disabled, true);
     assert.equal([...elements(tree)].some(node => node.type === 'button' && text(node).trim() === 'Simpan'), false);
 });
 

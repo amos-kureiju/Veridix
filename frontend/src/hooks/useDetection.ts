@@ -124,8 +124,27 @@ export function useDetection(ownerId?: string | null) {
                 signal: controller.signal,
                 timeout: CLAIM_TIMEOUT_MS,
             });
-            if (gen !== detectGenRef.current) return null;   // ada analisis yang lebih baru
-            activeIdRef.current = response.data?.data?.id ?? null;
+            if (gen !== detectGenRef.current) return null;   
+            // 1. Tangani status kegagalan mesin AI (tanpa menyimpan verdict rusak)
+            if (response.data?.status === "failed") {
+                setError(response.data?.message || "Evaluasi mesin AI gagal diproses.");
+                setResult(null);
+                activeIdRef.current = null;
+                return null;
+            }
+            // 2. Validasi kelengkapan objek data
+            const resData = response.data?.data;
+            if (!resData || typeof resData !== "object") {
+                setError("Format data respons deteksi tidak valid.");
+                setResult(null);
+                activeIdRef.current = null;
+                return null;
+            }
+            // 3. Sanitasi status dan label agar tidak memicu TypeError di VerdictCard
+            resData.process_status = String(resData.process_status || "").toLowerCase();
+            resData.pattern_label = typeof resData.pattern_label === "string" ? resData.pattern_label.trim() : null;
+
+            activeIdRef.current = resData.id ? String(resData.id) : null;
             setResult(response.data);
             return response.data;
         } catch (err: unknown) {

@@ -340,7 +340,7 @@ def detect_text(
         db.rollback()
         logger.error("Keluaran mesin AI tidak memenuhi kontrak deteksi teks")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,  
             detail="Terjadi kesalahan pada mesin AI. Silakan coba lagi."
         ) from None
 
@@ -351,11 +351,14 @@ def detect_text(
     raw_terpotong = result.get("terpotong")
     terpotong = raw_terpotong if isinstance(raw_terpotong, bool) else None
 
-    # Pembedaan tegas: Kegagalan Mesin AI vs Penolakan Masukan vs Sukses Dinilai
+    # Pembedaan murni: Pertahankan status asli masing-masing tanpa manipulasi
     if raw_status == "gagal" or (raw_status in ("dinilai", "ambigu") and not has_label):
         process_status, resp_status, model_ran = "gagal", "failed", False
         resp_message = reason or "Evaluasi mesin AI gagal menghasilkan prediksi numerik yang valid."
-    elif raw_status in ("ditolak", "di_luar_domain"):
+    elif raw_status == "di_luar_domain":
+        process_status, resp_status, model_ran = "di_luar_domain", "rejected", False
+        resp_message = reason or "Naskah berada di luar cakupan politik Indonesia."
+    elif raw_status == "ditolak":
         process_status, resp_status, model_ran = "ditolak", "rejected", False
         resp_message = reason or "Naskah tidak memenuhi kriteria untuk dinilai."
     elif raw_status == "ambigu":
@@ -364,7 +367,6 @@ def detect_text(
     else:
         process_status, resp_status, model_ran = "dinilai", "success", True
         resp_message = "Verifikasi berhasil diselesaikan."
-
     log_entry = PredictionLog(
         user_id=current_user.id,
         input_text=raw_text,
@@ -425,6 +427,10 @@ def detect_text(
 # =====================================================================
 # JALUR A2: PENJELASAN LIME SESUAI PERMINTAAN
 # =====================================================================
+def _is_lime_valid(exp) -> bool:
+    return isinstance(exp, dict) and exp.get("explanation_available") is True and isinstance(exp.get("tokens"), list) and len(exp.get("tokens")) > 0
+
+
 @router.post("/{detection_id}/explain", response_model=ExplanationResponse)
 def explain_detection(
     detection_id: UUID,
@@ -445,9 +451,9 @@ def explain_detection(
             detail="Penjelasan hanya tersedia untuk hasil yang dinilai."
         )
 
-    # Sudah pernah dihitung: kembalikan tanpa komputasi ulang
+    # 1. CEK CACHE AWAL: kembalikan hanya jika ada token valid
     existing = log.lime_explanation
-    if isinstance(existing, dict) and existing.get("explanation_available") is True:
+    if _is_lime_valid(existing):
         return ExplanationResponse(
             status="success", message="Penjelasan tersedia.", explanation=existing
         )
@@ -465,10 +471,10 @@ def explain_detection(
             detail="Penjelasan lain sedang diproses. Coba lagi sebentar."
         )
     try:
-        # Baca ulang dari DB setelah memperoleh lock agar request bersamaan tidak menghitung ulang
+        # 2. CEK ULANG SETELAH LOCK: periksa kembali jika request bersamaan sudah selesai
         db.refresh(log)
         existing = log.lime_explanation
-        if isinstance(existing, dict) and existing.get("explanation_available") is True:
+        if _is_lime_valid(existing):
             return ExplanationResponse(
                 status="success", message="Penjelasan tersedia.", explanation=existing
             )
@@ -479,8 +485,8 @@ def explain_detection(
             logger.error("LIME gagal (%s)", type(exc).__name__)
             raise HTTPException(status_code=500, detail="Penjelasan gagal dibuat.")
 
-        # LIME gagal (_lime menangkap galat sendiri): jangan simpan, jangan dibalas "success"
-        if not (isinstance(explanation, dict) and explanation.get("explanation_available") is True):
+        # 3. CEK HASIL BARU SEBELUM COMMIT: tolak jika token kosong
+        if not _is_lime_valid(explanation):
             raise HTTPException(
                 status_code=502,
                 detail="Penjelasan gagal dibuat. Hasil klasifikasi tetap berlaku; coba lagi nanti."

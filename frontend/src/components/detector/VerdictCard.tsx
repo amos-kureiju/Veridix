@@ -77,7 +77,7 @@ export default function VerdictCard({
     }, []);
 
     const feedbackId = result?.data?.id;
-    const feedbackStatus = (result?.data?.process_status || (result?.data?.prediction ? "dinilai" : "ditolak")).toLowerCase();
+    const feedbackStatus = String(result?.data?.process_status || (result?.data?.prediction ? "dinilai" : "ditolak")).toLowerCase();
     const feedbackTarget = !loading && canAct && typeof feedbackId === "string" && feedbackId.trim() &&
         (feedbackStatus === "dinilai" || feedbackStatus === "ambigu") ? feedbackId : null;
     const feedbackTargetRef = useRef<string | null>(feedbackTarget);
@@ -200,11 +200,7 @@ export default function VerdictCard({
     // ── 3. EKSTRAKSI KONTRAK DATA RESMI BACKEND ──────────────────────────────
     const d = result.data as any;
 
-    const processStatus: string = (
-        d.process_status ||
-        d.status ||
-        (d.prediction ? "dinilai" : "ditolak")
-    ).toLowerCase();
+    const processStatus: string = String(d.process_status || d.status || (d.prediction ? "dinilai" : "ditolak")).toLowerCase();
 
     const rawLabel: string = (
         d.pattern_label ||
@@ -279,7 +275,7 @@ export default function VerdictCard({
                 badge: "bg-emerald-600 text-white",
                 icon: CheckCircle,
                 label: "TIDAK BERPOLA HOAKS",
-                badgeText: votesHoax ? `Suara hoaks: ${votesHoax}` : "Terindikasi"
+                badgeText: votesHoax ? `Suara hoaks: ${votesHoax}` : "Tidak Terindikasi"
             };
         } else {
             theme = {
@@ -523,17 +519,6 @@ export default function VerdictCard({
                     </p>
                 )}
                 <div className="flex items-center justify-between border-t border-emerald-200/60 pt-4">
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            disabled
-                            title="Unduh PDF belum tersedia"
-                            className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition disabled:opacity-40"
-                        >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>Unduh PDF</span>
-                        </button>
-                    </div>
 
                     <button
                         type="button"

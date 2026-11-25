@@ -1,0 +1,41 @@
+{
+  "waktu": "2026-11-25T07:06:32+07:00",
+  "versi_pipeline": "1.2",
+  "hash_kebijakan": "bb81aca4be627e74db249bb9c3d2f1d679594e531e6f138705ad28c161ab7f2a",
+  "aturan_konsensus": "unanimous_consensus",
+  "lime": false,
+  "mode": "fungsi_ocr_dan_model_tanpa_http_atau_database",
+  "min_karakter_ocr": 50,
+  "total": 1,
+  "jumlah_galat": 1,
+  "ringkasan": {
+    "ocr_galat": 1
+  },
+  "gambar": [
+    {
+      "gambar": "data\\sample_panjang.png",
+      "tahap_akhir": "ocr_galat",
+      "keputusan": "GAGAL",
+      "waktu_ocr_dtk": 31.228,
+      "identitas_berkas": {
+        "format": "PNG",
+        "lebar": 900,
+        "tinggi": 320,
+        "ukuran_byte": 18973,
+        "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c"
+      },
+      "kategori": "GALAT_MESIN",
+      "kode": "MESIN_GAGAL",
+      "alasan": "Mesin OCR mengalami kegagalan. Coba lagi nanti.",
+      "daftar_alasan": [],
+      "fitur_ocr": {},
+      "teks_ocr_mentah": "",
+      "teks_bersih": "",
+      "durasi_detik_pipeline": {
+        "validasi": 0.1003,
+        "ocr": 30.8932,
+        "total": 31.2276
+      }
+    }
+  ]
+}

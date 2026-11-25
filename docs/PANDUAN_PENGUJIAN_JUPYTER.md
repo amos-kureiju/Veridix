@@ -2,9 +2,9 @@
 
 Mulai dari **satu klaim diagnostik di notebook 03**. Tujuannya agar Anda bisa mengetik teks sendiri, melihat apa yang dibaca model, lalu menelusuri hasilnya. Untuk pengujian sistem, Jupyter dapat memanggil tes Python dan Node yang sama dengan terminal. Untuk Bab 4, notebook 06 membaca artefak hasil. Dengan pembagian ini, angka di laporan bisa ditelusuri sampai ke run yang menghasilkannya.
 
-Panduan ini disusun pada **24 November 2026**. Contoh sel di bawah merupakan rancangan untuk tahap implementasi. Acuan keputusan model, peran split, dan prosedur pilot tersedia di [referensi sistem](REFERENSI_SISTEM.md) dan [protokol penelitian §11](PROTOKOL_PRAREGISTRASI.md).
+Panduan ini disusun pada **24 November 2026** dan disesuaikan dengan notebook pada **25 November 2026**. Untuk mulai, pilih kernel proyek dan buka [03 untuk model](../notebooks/03_pengujian_inferensi_lokal.ipynb), [07 untuk sistem](../notebooks/07_uji_sistem_manual.ipynb), lalu [06 untuk laporan](../notebooks/06_laporan_evaluasi_veridix.ipynb). Acuan keputusan model, peran split, dan prosedur pilot tersedia di [referensi sistem](REFERENSI_SISTEM.md) dan [protokol penelitian §11](PROTOKOL_PRAREGISTRASI.md).
 
-## 1. Posisi proyek saat panduan dibuat
+## 1. Titik awal pada 24 November 2026
 
 | Bagian | Yang dapat diperiksa sekarang | Konsekuensi untuk pekerjaan berikutnya |
 |---|---|---|
@@ -16,13 +16,13 @@ Panduan ini disusun pada **24 November 2026**. Contoh sel di bawah merupakan ran
 
 Sumber untuk memeriksa ulang keadaan itu adalah [log pelatihan](../log_training.json), [manifest pilot](../data/pilot_40_klaim.csv), [notebook inferensi lokal](../notebooks/03_pengujian_inferensi_lokal.ipynb), dan [notebook laporan](../notebooks/06_laporan_evaluasi_veridix.ipynb).
 
-## 2. Notebook mana yang perlu disesuaikan
+## 2. Memilih notebook
 
-| Notebook di `notebooks/` | Peran dan tindakan yang direncanakan |
+| Notebook di `notebooks/` | Kapan digunakan |
 |---|---|
-| `03_pengujian_inferensi_lokal.ipynb` | **Perubahan pertama.** Sediakan satu sel input yang mudah diganti, satu sel keluaran model, dan satu sel LIME opsional. Simpan kasus pribadi atau eksploratif di luar set pilot. |
-| `07_uji_sistem_manual.ipynb` | **Usulan satu berkas baru, sesudah 03.** Untuk menjalankan modul tes terpilih, mencoba satu gambar, memeriksa kesiapan pilot, dan mencatat observasi browser. Setiap bagian bisa dijalankan sendiri. |
-| `06_laporan_evaluasi_veridix.ipynb` | **Pelaporan.** Setelah 07 menghasilkan bukti, tambahkan satu bagian ringkasan fungsional jika diperlukan. Pertahankan pembacaan artefak dan pemeriksaan hash yang sudah ada. |
+| `03_pengujian_inferensi_lokal.ipynb` | Ubah input, jalankan klaim dengan checkpoint aktif, lalu baca status dan suara per seed. Jalankan sel LIME secara terpisah bila diperlukan. Simpan kasus pribadi atau eksploratif di luar set pilot. |
+| `07_uji_sistem_manual.ipynb` | Pilih tes, coba gambar atau periksa kesiapan pilot, lalu catat hasil. Untuk browser, isi observasi sesudah melakukan langkah pada akun uji. Pilih penyimpanan laporan untuk membawa hasil ke 06. |
+| `06_laporan_evaluasi_veridix.ipynb` | Baca artefak pelatihan dan evaluasi. Untuk Bab 4 bagian fungsional, pilih nama JSON dari run 07 yang akan dikutip. |
 | `01_scraping_eda.ipynb`, `01b_rebuild_dataset (5).ipynb`, `02_preprocessing.ipynb` | Riwayat perolehan dan pengolahan data. Notebook 01b mempunyai sel pembentukan split. Notebook 02 menunjuk jalur data lama. Membaca hasil training di 06 tidak memerlukan eksekusi ketiganya. |
 | `colab_01_verifikasiData_baseline.ipynb`, `colab_02_indobert_RUN_PENUH.ipynb`, `diagnostik_v2.ipynb` | Rujukan verifikasi data, pelatihan tiga seed, dan diagnostik data. Gunakan artefak run yang teridentifikasi untuk laporan baseline dan training. |
 | `03_training_bert.ipynb`, `04_evaluasi_metrik.ipynb`, `05_xai_lime_shap.ipynb` | Eksperimen terdahulu. Notebook 04/05 menunjuk checkpoint Focal lama. Untuk laporan model aktif, gunakan 06 dan jalur LIME di aplikasi. Nama berkas 05 saja tidak membuktikan adanya pengujian SHAP. |
@@ -30,6 +30,8 @@ Sumber untuk memeriksa ulang keadaan itu adalah [log pelatihan](../log_training.
 ## 3. Uji manual pertama di notebook 03
 
 Di VS Code, buka folder proyek, buka notebook, lalu pilih **Select Kernel → Python Environments → `.venv\Scripts\python.exe`**. Contoh sel pertama bekerja saat direktori kernel adalah akar proyek maupun `notebooks/`.
+
+Di notebook 03, isi teks diagnostik, aktifkan `jalankan_model_nyata = True`, lalu jalankan sel konfigurasi dan inferensi secara berurutan. Dengan pengaturan awal, *Run All* melewati model. Biarkan `jalankan_lime = False` untuk mengukur klasifikasi saja.
 
 ```python
 from pathlib import Path
@@ -66,13 +68,20 @@ if "debug" in hasil:
 
 Baca **status** lebih dahulu. Dengan aturan aplikasi bawaan `unanimous`, tiga suara searah menghasilkan keputusan biner. Suara terbelah menghasilkan `ambigu`. Untuk `ditolak`, `di_luar_domain`, atau `gagal`, catat alasannya. Jika model gagal dimuat sebelum memberikan hasil, catat tahap pemuatan dan jenis galat. Untuk teks panjang, bandingkan input dengan `teks_dinilai` dan rincian `debug.pemotongan`. Nilai `terpotong=None` berarti pengukuran belum diketahui. Skor dan kesepakatan seed mengukur keluaran model pola bahasa. Verifikasi kebenaran klaim memerlukan bukti eksternal. [Kontrak inferensi aktif](../src/ml/inference.py)
 
-Uji minimal setelah 03 diperbaiki meliputi satu klaim politik, satu teks terlalu pendek, dan satu teks jelas di luar topik politik. Tulis harapan sebelum eksekusi, misalnya “teks terlalu pendek ditolak tanpa suara seed”. Untuk klaim politik yang layak dinilai, catat keputusan yang benar-benar muncul. Satu contoh dengan keluaran tertentu hanya menunjukkan perilaku pada input tersebut.
+Uji manual awal meliputi satu klaim politik, satu teks terlalu pendek, dan satu teks jelas di luar topik politik. Tulis harapan sebelum eksekusi, misalnya “teks terlalu pendek ditolak tanpa suara seed”. Untuk klaim politik yang layak dinilai, catat keputusan yang benar-benar muncul. Satu contoh dengan keluaran tertentu hanya menunjukkan perilaku pada input tersebut.
 
 Jika ingin melihat LIME, jalankan `penilai.nilai(teks_manual, explain=True, debug=True)` pada sel tersendiri, khusus input yang layak dijelaskan. Catat ketersediaan penjelasan, fitur, arah bobot, dan waktu pengukuran. LIME menjelaskan **rerata skor kelas hoaks per seed** di sekitar satu teks. Uji stabilitas atau kesetiaan LIME mempunyai skrip dan ukuran tersendiri. [Panduan integrasi LIME](PANDUAN_INTEGRASI_LIME.md)
 
 ## 4. Membawa tes terminal ke notebook sistem
 
-Gunakan pola ini di notebook 07 yang diusulkan, sesudah sel penyiapan kernel di atas. Contoh pertama memakai akun uji dan SQLite di memori. Contoh kedua memakai lingkungan uji komponen frontend. Jalankan sebagai dua sel tersendiri agar kegagalan dapat ditelusuri per komponen. Keduanya memanggil berkas uji proyek yang sama dengan terminal.
+**Contoh satu sesi dari awal sampai laporan.**
+
+1. Buka 07 dengan kernel proyek dan jalankan sel penyiapan serta katalog tes. Pada bagian *Tes Python pertama*, biarkan `SELECTED_PYTHON = ["tests.test_auth_roles"]`, ubah `RUN_PYTHON_FIXTURES = True`, lalu jalankan sel itu. Hasilnya mencantumkan jumlah tes dan kode keluar.
+2. Untuk antarmuka tamu, aktifkan `RUN_NODE_FIXTURES` pada sel frontend. Untuk mencoba gambar contoh, aktifkan `RUN_REAL_OCR_FIXTURE` pada sel OCR. Pilih bagian sesuai keperluan. Di bagian browser, masukkan hasil sesudah mengamati sendiri halaman pada lingkungan uji.
+3. Jalankan sel tinjauan. Jika sudah ingin menyimpan sesi, ubah `WRITE_SYSTEM_REPORT = True` lalu jalankan sel simpan sekali. Salin nama JSON yang tercetak. Setiap pengulangan kasus dalam sesi memperoleh ID percobaan tersendiri.
+4. Buka 06, pilih nama itu melalui `RUN_SISTEM` di bagian 8, dan jalankan sel pembaca. Cocokkan hash yang tercetak saat menyimpan dan saat membaca. Kolom **belum_dijalankan** menunjukkan pengujian yang masih menunggu.
+
+Notebook 07 memanggil berkas uji proyek yang sama dengan terminal. Untuk mencoba prinsipnya secara langsung, gunakan contoh berikut sesudah sel penyiapan kernel di atas. Contoh pertama memakai akun uji dan SQLite di memori. Contoh kedua memakai lingkungan uji komponen frontend. Jalankan sebagai dua sel tersendiri agar kegagalan dapat ditelusuri per komponen. Gunakan pemilih di 07 bila ingin hasil tercatat di laporan notebook.
 
 ```python
 subprocess.run(
@@ -105,7 +114,7 @@ Untuk pemeriksaan paritas, batas input, derau OCR, dan performa yang dahulu dija
 
 ## 5. Mencoba satu gambar dan menyiapkan pilot
 
-**Untuk belajar OCR sekarang**, jalankan contoh berikut dalam satu sel manual 07 setelah menyiapkan `root`. Skrip memproses gambar fixture yang sudah ada dan menulis JSON bertanggal ke `reports/ocr/`. Catat jalur yang benar-benar tercetak dan periksa status OCR serta status model secara terpisah. Untuk melihat editor dan pilihan user, lanjutkan lewat browser pada lingkungan uji. [Skrip gambar tunggal](../uji_ujung_ke_ujung.py) · [Panduan OCR](PANDUAN_PENGUJIAN_OCR.md)
+**Untuk belajar OCR sekarang**, pilih gambar fixture di 07. Contoh langsung berikut memperlihatkan pemanggilan dari akar proyek. Tanpa `--output`, skrip menulis JSON bertanggal ke direktori kerja. Catat jalur yang benar-benar tercetak dan periksa status OCR serta status model secara terpisah. Untuk melihat editor dan pilihan user, lanjutkan lewat browser pada lingkungan uji. [Skrip gambar tunggal](../uji_ujung_ke_ujung.py) · [Panduan OCR](PANDUAN_PENGUJIAN_OCR.md)
 
 ```python
 subprocess.run(
@@ -140,6 +149,12 @@ Untuk **hasil penelitian**, pakai urutan tabel berikut di 06 dan di dokumen:
 2. **Model aktif.** Tampilkan metrik per seed dengan validation dan dev-test terpisah. Untuk voting aplikasi, laporkan keputusan biner, ambigu, salah tuduh hoaks, hoaks terlewat, benar/yang diputuskan dan benar/seluruh. Beri pembilang dan penyebut.
 3. **Di luar korpus.** Tampilkan A/B, diagnostik delapan klaim, lalu pilot resmi dalam tabel tersendiri. Sertakan jumlah per sel dan interval bila tersedia. Klaim penolakan/ambigu dan sel kosong tetap terlihat.
 4. **OCR dan aplikasi.** Pisahkan CER/WER dan perubahan keputusan per pasangan dari status tes route, UI, dan browser. Catat jumlah sampel, pembagi karakter/kata, kasus gagal, dan kasus yang memiliki dua keputusan untuk dibandingkan.
-5. **Masuk ke dokumen.** Jalankan ulang notebook 06 dari kernel bersih untuk membaca artefak terpilih. Salin tabel/gambar beserta judul, satuan, penyebut, versi, dan sumber CSV/JSON. Pada tabel fungsional, sertakan mode bukti (fixture, checkpoint nyata, OCR nyata, atau browser). Jika artefak belum tersedia, beri keterangan itu di naskah.
+5. **Masuk ke dokumen.** Di bagian 8 notebook 06, isi `RUN_SISTEM` dengan nama JSON persis yang disimpan 07, lalu jalankan notebook dari kernel bersih. Salin tabel/gambar beserta judul, satuan, penyebut, versi, dan sumber CSV/JSON. Pada tabel fungsional, sertakan mode bukti (fixture, checkpoint nyata, OCR nyata, atau browser). Jika artefak belum tersedia, beri keterangan itu di naskah.
 
-Urutan perubahan sesudah panduan ini adalah **03 → 07 → 06**. Perubahan pertama selesai ketika dua orang dapat memasukkan teks diagnostik yang sama di 03 dan membaca status, suara, serta pemotongan menurut kontrak yang sama. Perubahan kedua selesai ketika setiap hasil di 07 bisa ditelusuri ke tes atau observasi tertentu. Perubahan ketiga selesai ketika tabel yang dikutip di Bab 4 bisa dibuat kembali dari artefak yang disebutkan. Pelatihan ulang memerlukan rancangan eksperimen dan versi model tersendiri. Evaluasi final LOCKBOX mengikuti protokol di tahap terpisah.
+Saat mengutip tabel fungsional, simpan nama JSON yang diterbitkan 07 beserta SHA-256 yang ditampilkan 06. Cantumkan revisi dan keadaan direktori kerja saat pengujian. Pertahankan run gagal dan percobaan ulang agar perubahan hasil dapat ditelusuri. Pelatihan ulang memerlukan rancangan eksperimen dan versi model tersendiri. Evaluasi final LOCKBOX mengikuti protokol di tahap terpisah.
+
+### Contoh laporan yang dapat dibuka di 06
+
+Pada **25 November 2026**, empat modul Python menjalankan 45 tes dan satu berkas frontend menjalankan 27 tes. Semuanya lulus pada fixture. Pra-pemeriksaan menemukan 12 kelompok klaim unik dari target 40. Percobaan gambar pertama berhenti pada mesin OCR sebelum klasifikasi. Untuk menampilkan tabel lengkap, isi `RUN_SISTEM` dengan nama [laporan uji sistem pertama](../reports/uji_sistem_manual_20261125_070730_248494.json).
+
+Pengulangan OCR memakai gambar contoh yang sama dan akses cache lokal pada profil Windows. Mesin mencapai tahap klasifikasi dengan status `dinilai`. Untuk membaca pengulangan, pilih [laporan uji OCR kedua](../reports/uji_sistem_manual_20261125_073308_498479.json). Satu gambar ini menguji alur perangkat lunak. CER/WER untuk delapan gambar pilot memerlukan transkripsi acuan dan pengujian berpasangan pada bagian 5.

@@ -1,0 +1,68 @@
+{
+  "waktu": "2026-11-25T07:32:31+07:00",
+  "versi_pipeline": "1.2",
+  "hash_kebijakan": "bb81aca4be627e74db249bb9c3d2f1d679594e531e6f138705ad28c161ab7f2a",
+  "aturan_konsensus": "unanimous_consensus",
+  "lime": false,
+  "mode": "fungsi_ocr_dan_model_tanpa_http_atau_database",
+  "min_karakter_ocr": 50,
+  "total": 1,
+  "jumlah_galat": 0,
+  "ringkasan": {
+    "model": 1
+  },
+  "gambar": [
+    {
+      "gambar": "data\\sample_panjang.png",
+      "tahap_akhir": "model",
+      "keputusan": "TIDAK BERPOLA HOAKS",
+      "waktu_ocr_dtk": 28.985,
+      "identitas_berkas": {
+        "format": "PNG",
+        "lebar": 900,
+        "tinggi": 320,
+        "ukuran_byte": 18973,
+        "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c"
+      },
+      "kategori": "OK",
+      "kode": "OK",
+      "alasan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+      "daftar_alasan": [],
+      "fitur_ocr": {
+        "n_kata": 18,
+        "n_baris": 4,
+        "conf_rata2": 0.9978652149438858,
+        "conf_min": 0.9930759072303772,
+        "share_baris_conf_rendah": 0.0,
+        "share_token_huruf_angka": 0.0,
+        "n_pemenggalan_hubung": 0
+      },
+      "teks_ocr_mentah": "[KUTIPAN RESMI PRESIDEN RI] Presiden Joko Widodo menegaskan bahwa penyaluran bantuan sosial tahun anggaran baru harus tepat sasaran.",
+      "teks_bersih": "[KUTIPAN RESMI PRESIDEN RI] Presiden Joko Widodo menegaskan bahwa penyaluran bantuan sosial tahun anggaran baru harus tepat sasaran.",
+      "durasi_detik_pipeline": {
+        "validasi": 0.0364,
+        "ocr": 28.9481,
+        "kualitas": 0.0004,
+        "total": 28.9852
+      },
+      "waktu_akses_model_dtk": 5.262,
+      "waktu_model_dtk": 0.901,
+      "status": "dinilai",
+      "votes_hoax": "0/3",
+      "seed_decisions": {
+        "42": 0,
+        "123": 0,
+        "999": 0
+      },
+      "agreement_ratio": 1.0,
+      "aturan_konsensus": "unanimous_consensus",
+      "terpotong": false,
+      "teks_dinilai": "Presiden Joko Widodo menegaskan bahwa penyaluran bantuan sosial tahun anggaran baru harus tepat sasaran.",
+      "debug_prob_per_seed": {
+        "42": 0.05895,
+        "123": 0.090226,
+        "999": 0.283687
+      }
+    }
+  ]
+}

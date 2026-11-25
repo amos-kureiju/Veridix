@@ -293,15 +293,19 @@ curl -X POST http://localhost:8000/api/v1/detect/text \
 
 ## 🧪 Testing
 
-Jalankan test suite backend untuk memvalidasi alur deteksi, validasi guardrail politik, persistensi database, dan autentikasi:
+Di VS Code, pilih kernel `.venv` proyek. Gunakan notebook berikut sesuai tujuan pengujian.
 
-```bash
-# Jalankan test suite bawaan Python
-python -m unittest tests/test_api.py -v
+1. Ketik satu klaim diagnostik dan periksa status, suara tiga seed, serta pemotongan teks di [03 · Uji inferensi lokal](notebooks/03_pengujian_inferensi_lokal.ipynb).
+2. Pilih pemeriksaan Python, frontend, atau OCR dan catat observasi browser di [07 · Uji sistem manual](notebooks/07_uji_sistem_manual.ipynb).
+3. Baca hasil training, evaluasi model, dan laporan uji sistem yang dipilih di [06 · Laporan evaluasi](notebooks/06_laporan_evaluasi_veridix.ipynb).
 
-# Atau menggunakan pytest (bila terinstal)
-pytest tests/ -v
+Untuk menjalankan contoh tes role dari terminal pada Windows, gunakan fixture SQLite di memori:
+
+```powershell
+.\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_auth_roles -v
 ```
+
+Daftar tes per komponen dan cara menyusun tabel Bab 4 tersedia di [panduan pengujian Jupyter](docs/PANDUAN_PENGUJIAN_JUPYTER.md). Untuk pemeriksaan rutin, pilih modul secara eksplisit karena `tests/test_api.py` dapat memakai database aplikasi.
 
 ---
 

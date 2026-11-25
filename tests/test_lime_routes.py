@@ -118,6 +118,18 @@ class TestLimeRoutes(unittest.TestCase):
         self.explain.assert_called_once_with(TEXT)
         self.db.commit.assert_called_once_with()
 
+    def test_invalid_cached_tokens_are_recomputed_even_after_lock(self):
+        self.log.lime_explanation = {"explanation_available": True, "tokens": []}
+        self.db.refresh.side_effect = lambda log: setattr(
+            log, "lime_explanation", {"explanation_available": True, "tokens": [None]}
+        )
+        self.explanation["tokens"][0]["weight"] = 0.0
+        response = self.request()
+        self.assertEqual(response.explanation, self.explanation)
+        self.explain.assert_called_once_with(TEXT)
+        self.db.commit.assert_called_once_with()
+        self.assertFalse(self.lock.active)
+
     def test_busy_lock_returns_503_without_computation_or_release(self):
         self.lock.acquired = False
         with self.assertRaises(HTTPException) as caught:
@@ -144,6 +156,11 @@ class TestLimeRoutes(unittest.TestCase):
         for result in (
             None, [], {}, {"explanation_available": False},
             {"explanation_available": "true"}, {"explanation_available": 1},
+            {"explanation_available": True, "tokens": []},
+            {"explanation_available": True, "tokens": [None]},
+            {"explanation_available": True, "tokens": [{"word": " ", "weight": 0.0}]},
+            {"explanation_available": True, "tokens": [{"word": "KPU", "weight": True}]},
+            {"explanation_available": True, "tokens": [{"word": "KPU", "weight": float("inf")}]},
         ):
             with self.subTest(result=result):
                 self.explain.return_value = result

@@ -79,9 +79,10 @@ Metadata tersebut tidak mengubah checkpoint, masukan inferensi, skor, atau keput
 2. Setiap permintaan LIME membawa generasi klasifikasi dan controller miliknya. Respons, error, serta finalizer diterima hanya untuk konteks yang masih sesuai.
 3. Reset, analisis baru, atau unmount membatalkan permintaan LIME dan menginvalidasi konteks. Perlindungan generasi tetap diperlukan bila transport mengembalikan respons setelah pembatalan, termasuk jika ID hasil terulang pada fixture.
 4. Finalizer permintaan lama tidak mematikan loading atau membuka penghalang permintaan baru. Pembaruan state yang dieksekusi React kemudian tetap memeriksa konteks, tanpa bergantung pada controller yang sudah dibersihkan finalizer.
-5. Parser respons penjelasan memeriksa envelope sukses, pesan, penjelasan tersedia dengan boolean `true`, array token dengan setidaknya satu kata bernama nonkosong, dan teks penjelasan bila disertakan. Array kosong atau seluruh elemen rusak tidak dianggap penjelasan yang dapat ditampilkan. Payload yang tidak memenuhi kontrak tidak mengganti hasil klasifikasi atau dianggap berhasil.
-6. Bobot token tetap disanitasi pada penyajian; token yang sebagian rusak tidak menjadi angka nol. Pemeriksaan envelope bukan jaminan semua bobot/diagnostik valid.
-7. Kegagalan penjelasan mempertahankan hasil klasifikasi dan menampilkan sebab yang sesuai. Tidak membuat entri riwayat kedua atau mengirim ulang analisis otomatis.
+5. Hook memeriksa bahwa respons deteksi klaim membawa objek data, ID string, dan kombinasi status serta label yang sah sebelum menyimpan hasil di UI. Hanya hasil `dinilai` dan `ambigu` yang menjadi target permintaan LIME.
+6. Parser respons penjelasan memeriksa envelope sukses, pesan, penjelasan tersedia dengan boolean `true`, array token dengan setidaknya satu kata bernama nonkosong, dan teks penjelasan bila disertakan. Array kosong atau seluruh elemen rusak tidak dianggap penjelasan yang dapat ditampilkan. Payload yang tidak memenuhi kontrak tidak mengganti hasil klasifikasi atau dianggap berhasil.
+7. Bobot token tetap disanitasi pada penyajian; token yang sebagian rusak tidak menjadi angka nol. Pemeriksaan envelope bukan jaminan semua bobot/diagnostik valid.
+8. Kegagalan penjelasan mempertahankan hasil klasifikasi dan menampilkan sebab yang sesuai. Tidak membuat entri riwayat kedua atau mengirim ulang analisis otomatis.
 
 Pembatalan klien tidak menjamin pekerjaan server yang sudah dimulai ikut berhenti. Pergantian akun tetap memerlukan pemeriksaan identitas backend; guard frontend bukan izin akses database.
 
@@ -92,7 +93,7 @@ Alur `/explain` pada satu proses:
 1. Temukan hasil milik pengguna, periksa status, lalu periksa cache penjelasan.
 2. Bila belum tersedia, peroleh lock LIME dengan batas tunggu aktif.
 3. Sesudah lock diperoleh, baca ulang record dan periksa cache kembali. Permintaan yang menunggu dapat memakai penjelasan yang sudah disimpan permintaan sebelumnya.
-4. Hitung penjelasan jika masih diperlukan; hanya penjelasan dengan `explanation_available is True` yang diterima sebagai tersedia.
+4. Gunakan pemeriksaan yang sama pada cache awal, cache setelah lock, dan hasil baru. Penjelasan yang tersedia memiliki `explanation_available: true`, daftar token terisi, kata nonkosong, dan bobot numerik hingga. Bobot nol sah. Teks penjelasan yang disertakan harus terisi. Hitung ulang jika cache gagal diperiksa.
 5. Simpan pada record asal melalui **satu commit**, lalu lepaskan lock dalam `finally`. Tidak ada blok simpan kedua sesudah pelepasan lock.
 6. Galat database di-rollback dan diteruskan ke handler database aplikasi. Kegagalan menghitung/menyimpan tidak mengembalikan respons sukses. Log tambahan tidak menyalin naskah atau pesan exception privat.
 

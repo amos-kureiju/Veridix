@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { isCancel } from "axios";
 import { apiClient, getApiConnectionMessage } from "@/lib/apiClient";
-import { isUsableExplanationResponse, isUsableOCRResponse, persistentImageUrl } from "@/types/detector";
+import { isUsableDetectionResponse, isUsableExplanationResponse, isUsableOCRResponse, persistentImageUrl } from "@/types/detector";
 import type { DetectionRequestPayload, DetectionResult, ExplanationData, ExplanationResponse, OCRResponse, InputSourceType } from "@/types/detector";
 import { isUsableDocumentResult } from "@/types/document-analysis";
 import type { DocumentAnalysisRequest, DocumentAnalysisResult, DocumentSegment } from "@/types/document-analysis";
@@ -120,31 +120,16 @@ export function useDetection(ownerId?: string | null) {
                 input_type: inputType,
                 image_url: inputType === "IMAGE" ? persistentImageUrl(imageUrl) : null,
             };
-            const response = await apiClient.post<DetectionResult>("/api/v1/detect/text", payload, {
+            const response = await apiClient.post<unknown>("/api/v1/detect/text", payload, {
                 signal: controller.signal,
                 timeout: CLAIM_TIMEOUT_MS,
             });
-            if (gen !== detectGenRef.current) return null;   
-            // 1. Tangani status kegagalan mesin AI (tanpa menyimpan verdict rusak)
-            if (response.data?.status === "failed") {
-                setError(response.data?.message || "Evaluasi mesin AI gagal diproses.");
-                setResult(null);
-                activeIdRef.current = null;
-                return null;
-            }
-            // 2. Validasi kelengkapan objek data
-            const resData = response.data?.data;
-            if (!resData || typeof resData !== "object") {
+            if (gen !== detectGenRef.current) return null;
+            if (!isUsableDetectionResponse(response.data)) {
                 setError("Format data respons deteksi tidak valid.");
-                setResult(null);
-                activeIdRef.current = null;
                 return null;
             }
-            // 3. Sanitasi status dan label agar tidak memicu TypeError di VerdictCard
-            resData.process_status = String(resData.process_status || "").toLowerCase();
-            resData.pattern_label = typeof resData.pattern_label === "string" ? resData.pattern_label.trim() : null;
-
-            activeIdRef.current = resData.id ? String(resData.id) : null;
+            activeIdRef.current = response.data.status === "success" ? response.data.data.id : null;
             setResult(response.data);
             return response.data;
         } catch (err: unknown) {

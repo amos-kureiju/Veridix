@@ -333,14 +333,16 @@ test('a response without success acknowledgement does not close the draft or sho
         'Umpan balik gagal dikirim. Coba lagi.');
 });
 
-test('card hooks remain stable through empty, loading, and result states; PDF remains disabled', () => {
+test('card hooks remain stable and an eligible result exposes feedback without a PDF button', () => {
     const parent = card({ result: null });
     parent.render();
     parent.render({ result: null, loading: true, canAct: true });
     parent.render({ result: detection(), loading: false, canAct: true });
     const tree = parent.render();
-    assert.equal(button(tree, 'Beri masukan').props.disabled, true);
-    assert.equal([...elements(tree)].some(node => node.type === 'button' && text(node).trim() === 'Simpan'), false);
+    assert.equal(button(tree, 'Beri masukan').props.disabled, false);
+    const buttonLabels = [...elements(tree)].filter(node => node.type === 'button').map(node => text(node).trim());
+    assert.equal(buttonLabels.includes('Unduh PDF'), false);
+    assert.equal(buttonLabels.includes('Simpan'), false);
 });
 
 test('collapsing and expanding an existing LIME explanation preserves its data without refetching', () => {

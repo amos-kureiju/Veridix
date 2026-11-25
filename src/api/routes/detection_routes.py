@@ -340,33 +340,25 @@ def detect_text(
         db.rollback()
         logger.error("Keluaran mesin AI tidak memenuhi kontrak deteksi teks")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,  
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Terjadi kesalahan pada mesin AI. Silakan coba lagi."
         ) from None
 
-    raw_status = str(result.get("status", "")).lower()
-    has_label = bool(result.get("label"))
+    process_status = result["status"]
+    model_ran = process_status in ("dinilai", "ambigu")
+    resp_status = "success" if model_ran else "rejected"
     reason = result.get("reason")
     sub_topik = result.get("sub_topik")
     raw_terpotong = result.get("terpotong")
     terpotong = raw_terpotong if isinstance(raw_terpotong, bool) else None
 
-    # Pembedaan murni: Pertahankan status asli masing-masing tanpa manipulasi
-    if raw_status == "gagal" or (raw_status in ("dinilai", "ambigu") and not has_label):
-        process_status, resp_status, model_ran = "gagal", "failed", False
-        resp_message = reason or "Evaluasi mesin AI gagal menghasilkan prediksi numerik yang valid."
-    elif raw_status == "di_luar_domain":
-        process_status, resp_status, model_ran = "di_luar_domain", "rejected", False
-        resp_message = reason or "Naskah berada di luar cakupan politik Indonesia."
-    elif raw_status == "ditolak":
-        process_status, resp_status, model_ran = "ditolak", "rejected", False
-        resp_message = reason or "Naskah tidak memenuhi kriteria untuk dinilai."
-    elif raw_status == "ambigu":
-        process_status, resp_status, model_ran = "ambigu", "success", True
-        resp_message = "Verifikasi selesai: hasil konsensus model menunjukkan ambiguitas."
+    if not model_ran:
+        resp_message = result["reason"]
+    elif process_status == "ambigu":
+        resp_message = "Analisis selesai. Keputusan antar-seed berbeda."
     else:
-        process_status, resp_status, model_ran = "dinilai", "success", True
-        resp_message = "Verifikasi berhasil diselesaikan."
+        resp_message = "Analisis selesai."
+
     log_entry = PredictionLog(
         user_id=current_user.id,
         input_text=raw_text,
@@ -378,7 +370,7 @@ def detect_text(
         process_status=process_status,
         pattern_label=result.get("label") if model_ran else None,
         agreement_ratio=result.get("agreement_ratio"),
-        latency_seconds=result.get("latency_seconds", 0.0),
+        latency_seconds=result["latency_seconds"],
         lime_explanation=result.get("lime_explanation") or result.get("explanation"),
         narrative_text=result.get("narrative_text"),
     )
@@ -427,8 +419,27 @@ def detect_text(
 # =====================================================================
 # JALUR A2: PENJELASAN LIME SESUAI PERMINTAAN
 # =====================================================================
-def _is_lime_valid(exp) -> bool:
-    return isinstance(exp, dict) and exp.get("explanation_available") is True and isinstance(exp.get("tokens"), list) and len(exp.get("tokens")) > 0
+def _is_lime_valid(explanation: object) -> bool:
+    if not isinstance(explanation, dict) or explanation.get("explanation_available") is not True:
+        return False
+    tokens = explanation.get("tokens")
+    if not isinstance(tokens, list) or not tokens:
+        return False
+    if "teks_dijelaskan" in explanation:
+        text = explanation["teks_dijelaskan"]
+        if not isinstance(text, str) or not text.strip():
+            return False
+    try:
+        return all(
+            isinstance(token, dict)
+            and isinstance(token.get("word"), str)
+            and bool(token["word"].strip())
+            and type(token.get("weight")) in (int, float)
+            and math.isfinite(token["weight"])
+            for token in tokens
+        )
+    except OverflowError:
+        return False
 
 
 @router.post("/{detection_id}/explain", response_model=ExplanationResponse)
@@ -485,7 +496,7 @@ def explain_detection(
             logger.error("LIME gagal (%s)", type(exc).__name__)
             raise HTTPException(status_code=500, detail="Penjelasan gagal dibuat.")
 
-        # 3. CEK HASIL BARU SEBELUM COMMIT: tolak jika token kosong
+        # 3. Periksa hasil baru sebelum commit.
         if not _is_lime_valid(explanation):
             raise HTTPException(
                 status_code=502,

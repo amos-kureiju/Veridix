@@ -107,6 +107,39 @@ function verdict() {
     } };
 }
 
+test('invalid claim responses leave the verdict empty and never enable LIME', async () => {
+    for (const breakResponse of [
+        response => { response.data = []; },
+        response => { response.status = 'unknown'; },
+        response => { response.data.process_status = 9; },
+        response => { response.data.id = 9; },
+        response => { response.data.pattern_label = 9; },
+    ]) {
+        const response = verdict();
+        breakResponse(response);
+        const requests = [];
+        const runtime = hook(async url => { requests.push(url); return { data: response }; });
+        assert.equal(await runtime.render().detectText('Naskah politik untuk uji kontrak deteksi.'), null);
+        assert.equal(runtime.render().result, null);
+        assert.match(runtime.render().error, /respons deteksi tidak valid/);
+        await runtime.render().requestExplanation();
+        assert.deepEqual(requests, ['/api/v1/detect/text']);
+    }
+});
+
+test('out-of-domain claim responses keep their status without enabling LIME', async () => {
+    const response = verdict();
+    response.status = 'rejected';
+    response.data.process_status = 'di_luar_domain';
+    response.data.pattern_label = null;
+    const requests = [];
+    const runtime = hook(async url => { requests.push(url); return { data: response }; });
+    assert.equal(await runtime.render().detectText('Naskah non-politik untuk uji kontrak deteksi.'), response);
+    assert.equal(runtime.render().result.data.process_status, 'di_luar_domain');
+    await runtime.render().requestExplanation();
+    assert.deepEqual(requests, ['/api/v1/detect/text']);
+});
+
 test('OCR uses one multipart request with a cancel signal and keeps verdict/LIME state separate', async () => {
     const requests = [];
     const pending = deferred();

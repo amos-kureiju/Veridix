@@ -541,7 +541,7 @@ test('out-of-domain rejection reaches the page notification without preserving a
         requests++;
         if (requests === 1) return {
             status: 200, statusText: 'OK', headers: {}, config,
-            data: { status: 'success', data: { id: 'previous-result', is_political: true, pattern_label: 'BERPOLA HOAKS' } },
+            data: { status: 'success', data: { id: 'previous-result', is_political: true, process_status: 'dinilai', pattern_label: 'BERPOLA HOAKS' } },
         };
         throw new axios.AxiosError('Bad Request', 'ERR_BAD_REQUEST', config, {}, {
             status: 400, data: { detail }, config,
@@ -654,7 +654,7 @@ test('detection connection failure clears the previous verdict and explains the 
         assert.equal(url, '/api/v1/detect/text');
         requests++;
         if (requests === 1) return { data: {
-            status: 'success', data: { id: 'previous-result', is_political: true, pattern_label: 'BERPOLA HOAKS' },
+            status: 'success', data: { id: 'previous-result', is_political: true, process_status: 'dinilai', pattern_label: 'BERPOLA HOAKS' },
         } };
         throw new axios.AxiosError('Network Error', 'ERR_NETWORK', {}, {});
     });
@@ -675,7 +675,7 @@ test('LIME timeout keeps the classification and reports the specific timeout wit
         requests.push({ url, body, config });
         if (url === '/api/v1/detect/text') return { data: {
             status: 'success', data: {
-                id: 'detection-A', is_political: true, pattern_label: 'TIDAK BERPOLA HOAKS',
+                id: 'detection-A', is_political: true, process_status: 'dinilai', pattern_label: 'TIDAK BERPOLA HOAKS',
                 votes_hoax: '0/3', explanation: null,
             },
         } };

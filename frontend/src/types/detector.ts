@@ -112,6 +112,23 @@ export interface DetectionResult {
     };
 }
 
+export function isUsableDetectionResponse(value: unknown): value is DetectionResult & { data: { id: string } } {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const { status, message, data } = value as Partial<DetectionResult>;
+    if (!data || typeof data !== "object" || Array.isArray(data) ||
+        typeof data.id !== "string" || !data.id.trim() || data.id !== data.id.trim() ||
+        typeof data.is_political !== "boolean" ||
+        (message !== undefined && typeof message !== "string")) return false;
+
+    const { process_status, pattern_label } = data;
+    if (status === "rejected") {
+        return (process_status === "ditolak" || process_status === "di_luar_domain") && pattern_label === null;
+    }
+    if (status !== "success") return false;
+    if (process_status === "ambigu") return pattern_label === "PERLU VERIFIKASI (SEED TIDAK SEPAKAT)";
+    return process_status === "dinilai" && (pattern_label === "BERPOLA HOAKS" || pattern_label === "TIDAK BERPOLA HOAKS");
+}
+
 export interface HistoryItem {
     id: string;
     input_text: string;                                          // Field resmi backend

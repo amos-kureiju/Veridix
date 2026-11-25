@@ -7,7 +7,6 @@ import {
     CheckCircle,
     AlertTriangle,
     XCircle,
-    Download,
     HelpCircle,
     Clock,
     ShieldAlert,
@@ -202,12 +201,9 @@ export default function VerdictCard({
 
     const processStatus: string = String(d.process_status || d.status || (d.prediction ? "dinilai" : "ditolak")).toLowerCase();
 
-    const rawLabel: string = (
-        d.pattern_label ||
-        d.label ||
-        d.prediction ||
-        ""
-    ).trim().toUpperCase();
+    const rawLabel = [d.pattern_label, d.label, d.prediction]
+        .find((label): label is string => typeof label === "string" && label.trim() !== "")
+        ?.trim().toUpperCase() ?? "";
 
     // ── 4. PEMETAAN LABEL EKSPLISIT ──────────────────────────────────────────
     const isHoax = rawLabel === "BERPOLA HOAKS" || rawLabel === "HOAKS" || rawLabel === "HOAX";

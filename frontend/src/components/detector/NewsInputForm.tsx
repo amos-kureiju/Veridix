@@ -10,7 +10,6 @@ import {
     CheckCircle2,
     X,
     Edit3,
-    Camera,
     Images,
     Info
 } from "lucide-react";
@@ -18,12 +17,9 @@ import { getApiConnectionMessage } from "@/lib/apiClient";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import CameraCapture from "@/components/detector/CameraCapture";
 import MultiImageOcrForm from "@/components/detector/MultiImageOcrForm";
+import { isOcrImageType, OCR_MAX_BYTES, prepareCameraPhotoForOcr } from "@/lib/cameraImageHelper";
 import type { InputSourceType, OCRResponse } from "@/types/detector";
 import { DOCUMENT_SEGMENT_WORD_LIMIT, documentWordCount, type DocumentPage } from "@/types/document-analysis";
-
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_IMAGE_PIXELS = 20_000_000;
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 
 interface NewsInputFormProps {
     loading: boolean;
@@ -45,20 +41,20 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
     // State untuk OCR
     const [imageFile, setImageFile] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
-    const [localOCRLoading, setLocalOCRLoading] = useState(false);
+    const [imageOperation, setImageOperation] = useState<"prepare" | "ocr" | null>(null);
     const [ocrText, setOcrText] = useState("");
     const [localOCRError, setLocalOCRError] = useState<string | null>(null);
     const [ocrAccepted, setOCRAccepted] = useState(false);
     const [ocrFailed, setOCRFailed] = useState(false);
     const [serverImageUrl, setServerImageUrl] = useState<string | null>(null);
-    const [cameraOpen, setCameraOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const ocrGenerationRef = useRef(0);
     const ocrAbortRef = useRef<AbortController | null>(null);
     const ocrBusyRef = useRef(false);
+    const preparingPhotoRef = useRef(false);
     const submitBusyRef = useRef(false);
     const previewUrlRef = useRef<string | null>(null);
-    const readingImage = localOCRLoading || ocrLoading;
+    const readingImage = imageOperation !== null || ocrLoading;
     const imageError = localOCRError || (imageFile && ocrFailed ? ocrError : null) ||
         (ocrFailed ? "Gagal membaca gambar. Coba unggah ulang gambar yang lebih jelas." : null);
 
@@ -68,22 +64,34 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
         if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     }, []);
 
+    useEffect(() => {
+        if ((blocked || loginRequired || loading) && preparingPhotoRef.current) {
+            ocrAbortRef.current?.abort();
+        }
+    }, [blocked, loginRequired, loading]);
+
     const clearImage = () => {
         ocrGenerationRef.current++;
         ocrAbortRef.current?.abort();
         ocrAbortRef.current = null;
         ocrBusyRef.current = false;
+        preparingPhotoRef.current = false;
         if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
         previewUrlRef.current = null;
         setImageFile(null);
         setImagePreview(null);
         setOcrText("");
         setLocalOCRError(null);
-        setLocalOCRLoading(false);
+        setImageOperation(null);
         setOCRAccepted(false);
         setOCRFailed(false);
         setServerImageUrl(null);
         if (fileInputRef.current) fileInputRef.current.value = "";
+    };
+
+    const selectTab = (tab: typeof activeTab) => {
+        if (tab !== "image" && preparingPhotoRef.current) clearImage();
+        setActiveTab(tab);
     };
 
     // Kata kunci Guardrail Politik Indonesia
@@ -93,8 +101,8 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
     const usesDocumentAnalysis = Boolean(onAnalyzePages) && (isLongText || forceDocument);
     const isPoliticalDetected = politicalKeywords.some(kw => currentText.toLowerCase().includes(kw));
 
-    const handleImageSelect = async (file: File) => {
-        if (blocked || loading || ocrBusyRef.current) return;
+    const handleImageSelect = async (file: File, source: "upload" | "camera" = "upload") => {
+        if (blocked || loading || ocrBusyRef.current || (source === "camera" && ocrLoading)) return;
         if (loginRequired) {
             onRequireLogin();
             return;
@@ -105,11 +113,11 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
         setOCRAccepted(false);
         setOCRFailed(false);
         setServerImageUrl(null);
-        if (!IMAGE_TYPES.includes(file.type)) {
+        if (source === "upload" && !isOcrImageType(file.type)) {
             setLocalOCRError("Format gambar tidak didukung. Gunakan PNG, JPG, atau WEBP.");
             return;
         }
-        if (file.size > MAX_IMAGE_BYTES) {
+        if (source === "upload" && file.size > OCR_MAX_BYTES) {
             setLocalOCRError("Ukuran gambar terlalu besar. Batas unggahan adalah 10 MB.");
             return;
         }
@@ -121,16 +129,22 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
         const controller = new AbortController();
         ocrAbortRef.current = controller;
         ocrBusyRef.current = true;
-        if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-        const preview = URL.createObjectURL(file);
-        previewUrlRef.current = preview;
-        setImageFile(file);
-        setImagePreview(preview);
-        setLocalOCRLoading(true);
+        preparingPhotoRef.current = source === "camera";
+        setImageOperation(source === "camera" ? "prepare" : "ocr");
 
         try {
-            const res = await onExtractImage(file, controller.signal);
-            if (generation !== ocrGenerationRef.current) return;
+            const selectedFile = source === "camera" ? await prepareCameraPhotoForOcr(file, controller.signal) : file;
+            if (generation !== ocrGenerationRef.current || controller.signal.aborted) return;
+            const preview = URL.createObjectURL(selectedFile);
+            if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+            previewUrlRef.current = preview;
+            setImageFile(selectedFile);
+            setImagePreview(preview);
+            preparingPhotoRef.current = false;
+            setImageOperation("ocr");
+
+            const res = await onExtractImage(selectedFile, controller.signal);
+            if (generation !== ocrGenerationRef.current || controller.signal.aborted) return;
             if (!res) {
                 setOCRFailed(true);
                 return;
@@ -150,8 +164,12 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                 (/^https?:\/\//i.test(imageUrl) || (imageUrl.startsWith("/") && !imageUrl.startsWith("//")))
                 ? imageUrl : null);
         } catch (err: unknown) {
-            if (generation !== ocrGenerationRef.current) return;
+            if (generation !== ocrGenerationRef.current || controller.signal.aborted) return;
             setOcrText("");
+            if (preparingPhotoRef.current) {
+                setLocalOCRError(err instanceof Error ? err.message : "Foto tidak dapat disiapkan. Coba ambil ulang.");
+                return;
+            }
             const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
             const errMsg = getApiConnectionMessage(err) ?? (
                 typeof detail === "string" && detail
@@ -163,30 +181,10 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
             if (generation === ocrGenerationRef.current) {
                 ocrBusyRef.current = false;
                 ocrAbortRef.current = null;
-                setLocalOCRLoading(false);
+                preparingPhotoRef.current = false;
+                setImageOperation(null);
             }
         }
-    };
-
-    useEffect(() => {
-        if (
-            activeTab !== "image" ||
-            blocked ||
-            loginRequired ||
-            loading ||
-            readingImage
-        ) {
-            setCameraOpen(false);
-        }
-    }, [activeTab, blocked, loginRequired, loading, readingImage]);
-
-    const handleOpenCamera = () => {
-        if (blocked || loading || readingImage) return;
-        if (loginRequired) {
-            onRequireLogin();
-            return;
-        }
-        setCameraOpen(true);
     };
 
     const handleSubmit = async () => {
@@ -230,10 +228,12 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
         analyzeHint = "Analisis sedang tidak tersedia untuk akun ini.";
     } else if (loading) {
         analyzeHint = "Naskah sedang diproses. Mohon tunggu.";
+    } else if (imageOperation === "prepare") {
+        analyzeHint = "Menyiapkan foto.";
     } else if (readingImage) {
         analyzeHint = "Menunggu OCR selesai membaca gambar.";
     } else if (activeTab === "image" && !imagePreview) {
-        analyzeHint = "Pilih gambar atau ambil foto terlebih dahulu.";
+        analyzeHint = "Tambahkan gambar terlebih dahulu.";
     } else if (activeTab === "image" && (!ocrAccepted || imageError)) {
         analyzeHint = "Teks gambar belum dapat dipakai. Unggah gambar yang lebih jelas.";
     } else if (remainingChars > 0) {
@@ -268,10 +268,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                 type="button"
                                 role="tab"
                                 aria-selected={activeTab === "text"}
-                                onClick={() => {
-                                    setCameraOpen(false);
-                                    setActiveTab("text");
-                                }}
+                                onClick={() => selectTab("text")}
                                 className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "text"
                                     ? "bg-emerald-900 text-white shadow-sm"
                                     : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
@@ -284,10 +281,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                 type="button"
                                 role="tab"
                                 aria-selected={activeTab === "image"}
-                                onClick={() => {
-                                    setCameraOpen(false);
-                                    setActiveTab("image");
-                                }}
+                                onClick={() => selectTab("image")}
                                 className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "image"
                                     ? "bg-emerald-900 text-white shadow-sm"
                                     : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
@@ -301,10 +295,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                     type="button"
                                     role="tab"
                                     aria-selected={activeTab === "pages"}
-                                    onClick={() => {
-                                        setCameraOpen(false);
-                                        setActiveTab("pages");
-                                    }}
+                                    onClick={() => selectTab("pages")}
                                     className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "pages"
                                         ? "bg-emerald-900 text-white shadow-sm"
                                         : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
@@ -396,21 +387,12 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                             </p>
                                         </div>
 
-                                        {/* Pilihan pendamping: kamera */}
-                                        <button
-                                            type="button"
+                                        <CameraCapture
                                             disabled={blocked || loading || readingImage}
-                                            onClick={handleOpenCamera}
-                                            className="flex w-full items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-100/60 px-4 py-3 text-left transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50"
-                                        >
-                                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-800 shadow-sm">
-                                                <Camera className="h-4 w-4" />
-                                            </span>
-                                            <span className="min-w-0">
-                                                <span className="block text-xs font-bold text-emerald-950">Ambil foto</span>
-                                                <span className="block text-[11px] text-slate-500">Potret berita kertas langsung dari kamera</span>
-                                            </span>
-                                        </button>
+                                            loginRequired={loginRequired}
+                                            onRequireLogin={onRequireLogin}
+                                            onUsePhoto={(file) => handleImageSelect(file, "camera")}
+                                        />
                                     </div>
                                 ) : (
                                     /* HUMAN-IN-THE-LOOP TEXT CORRECTION BOX */
@@ -532,23 +514,6 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                     </button>
                 </div>}
             </div>
-
-            {cameraOpen &&
-                activeTab === "image" &&
-                !blocked &&
-                !loginRequired &&
-                !loading &&
-                !readingImage && (
-                    <CameraCapture
-                        maxBytes={MAX_IMAGE_BYTES}
-                        maxPixels={MAX_IMAGE_PIXELS}
-                        onClose={() => setCameraOpen(false)}
-                        onUsePhoto={(file) => {
-                            setCameraOpen(false);
-                            void handleImageSelect(file);
-                        }}
-                    />
-                )}
         </section>
     );
 }

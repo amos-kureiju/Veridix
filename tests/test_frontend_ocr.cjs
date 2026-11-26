@@ -49,10 +49,11 @@ const response = (text = original, imageUrl = null) => ({ status: 'success', mes
 } });
 const file = (type = 'image/png', contents = 'png-image') => Object.assign(new Blob([contents], { type }), { name: 'berita.png' });
 
-function formHarness(extract = async () => response(), analyze = async () => {}) {
+function formHarness(extract = async () => response(), analyze = async () => {}, prepare = async image => image) {
     const slots = [];
     const pendingEffects = [];
-    const revoked = [], extractions = [], analyses = [];
+    const revoked = [], extractions = [], analyses = [], preparations = [];
+    const NativeCamera = () => null;
     let index = 0, nextUrl = 0, loginPrompts = 0;
     const hooks = {
         useState: initial => {
@@ -80,7 +81,12 @@ function formHarness(extract = async () => response(), analyze = async () => {})
     const Form = load('components/detector/NewsInputForm.tsx', {
         react: hooks,
         '@/lib/apiClient': { getApiConnectionMessage }, // No API fallback is available to this component.
-    }, { URL: {
+        '@/components/detector/CameraCapture': { default: NativeCamera },
+        '@/lib/cameraImageHelper': {
+            ...load('lib/cameraImageHelper.ts'),
+            prepareCameraPhotoForOcr: async (...args) => { preparations.push(args); return prepare(...args); },
+        },
+    }, { Error, URL: {
         createObjectURL: () => `blob:ocr-${++nextUrl}`,
         revokeObjectURL: url => revoked.push(url),
     } }).default;
@@ -97,6 +103,7 @@ function formHarness(extract = async () => response(), analyze = async () => {})
         return {
             nodes,
             input: nodes.find(node => node.type === 'input' && node.props.type === 'file'),
+            camera: nodes.find(node => node.type === NativeCamera),
             editor: nodes.find(node => node.type === 'textarea'),
             submit: nodes.filter(node => node.type === 'button').at(-1),
             remove: nodes.find(node => node.props.title === 'Ganti gambar'),
@@ -104,7 +111,7 @@ function formHarness(extract = async () => response(), analyze = async () => {})
         };
     };
     return {
-        render, revoked, props, extractions, analyses, get loginPrompts() { return loginPrompts; },
+        render, revoked, props, extractions, analyses, preparations, get loginPrompts() { return loginPrompts; },
         select: image => render().input.props.onChange({ target: { files: [image], value: 'file' } }),
         unmount: () => { for (const slot of slots) slot?.cleanup?.(); },
     };
@@ -285,4 +292,64 @@ test('guest upload and analysis ask for login without calling OCR or detection',
     assert.equal(h.loginPrompts, 2);
     assert.equal(h.extractions.length, 0);
     assert.equal(h.analyses.length, 0);
+});
+
+test('a camera photo is prepared once and shares the preview, OCR editor and IMAGE submission', async () => {
+    const pending = deferred();
+    const h = formHarness(undefined, undefined, () => pending.promise);
+    const originalPhoto = file();
+    const resizedPhoto = file('image/jpeg');
+    const initial = h.render();
+    const first = initial.camera.props.onUsePhoto(originalPhoto);
+    await initial.camera.props.onUsePhoto(originalPhoto);
+    assert.equal(h.preparations.length, 1);
+    assert.equal(h.preparations[0][0], originalPhoto);
+    assert.ok(h.preparations[0][1] instanceof AbortSignal);
+    assert.equal(h.extractions.length, 0);
+    assert.equal(h.render().submit.props.disabled, true);
+
+    pending.resolve(resizedPhoto);
+    await first;
+    const after = h.render();
+    assert.equal(after.nodes.find(node => node.type === 'img').props.src, 'blob:ocr-1');
+    assert.equal(h.extractions.length, 1);
+    assert.equal(h.extractions[0][0], resizedPhoto);
+    assert.equal(after.editor.props.value, original);
+    const edited = original.replace('tahun depan', 'tahun 2027');
+    after.editor.props.onChange({ target: { value: edited } });
+    await h.render().submit.props.onClick();
+    assert.deepEqual(h.analyses, [[edited, 'IMAGE', null]]);
+});
+
+test('an unsupported camera photo reports its preparation error and gallery upload still works', async () => {
+    const h = formHarness(undefined, undefined, async () => { throw new Error('Format HEIC belum didukung.'); });
+    await h.render().camera.props.onUsePhoto(file('image/heic'));
+    assert.equal(h.extractions.length, 0);
+    assert.match(h.render().alert.props.children, /HEIC belum didukung/);
+    assert.equal(h.render().submit.props.disabled, true);
+
+    const galleryPhoto = file();
+    await h.select(galleryPhoto);
+    assert.equal(h.preparations.length, 1);
+    assert.equal(h.extractions[0][0], galleryPhoto);
+    assert.equal(h.render().editor.props.value, original);
+});
+
+test('leaving the image tab or form invalidates pending camera preparation before OCR', async () => {
+    for (const leaveForm of [false, true]) {
+        const pending = deferred();
+        const h = formHarness(undefined, undefined, () => pending.promise);
+        const job = h.render().camera.props.onUsePhoto(file());
+        if (leaveForm) {
+            h.unmount();
+        } else {
+            h.render().nodes.find(node => node.props.role === 'tab').props.onClick();
+            h.render();
+        }
+        assert.equal(h.preparations[0][1].aborted, true);
+        pending.resolve(file('image/jpeg'));
+        await job;
+        assert.equal(h.extractions.length, 0);
+        assert.equal(h.analyses.length, 0);
+    }
 });

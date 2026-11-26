@@ -1,0 +1,648 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "tujuan-manual",
+   "metadata": {},
+   "source": [
+    "# Uji manual satu klaim VERIDIX\n",
+    "\n",
+    "Gunakan kernel proyek `.venv\\Scripts\\python.exe`. Jalankan sel berurutan, ganti satu input, lalu aktifkan `jalankan_model_nyata` bila ingin menilai klaim. Secara bawaan model dan LIME **dilewati**, sehingga Run All dari notebook sumber tidak memuat checkpoint.\n",
+    "\n",
+    "Mulai dari kernel bersih. Jalankan tes yang memakai mock di proses terpisah melalui notebook sistem, agar mock tidak menggantikan model pada kernel ini. Sebelum membagikan notebook, hapus teks privat dan output sel. [Panduan Jupyter, bagian 3](../docs/PANDUAN_PENGUJIAN_JUPYTER.md#3-uji-manual-pertama-di-notebook-03)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 1,
+   "id": "siapkan-kernel",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Proyek: E:\\SEMESTER 5\\TA\\PROJECT\n",
+      "Kernel: e:\\SEMESTER 5\\TA\\PROJECT\\.venv\\Scripts\\python.exe\n"
+     ]
+    }
+   ],
+   "source": [
+    "import math\n",
+    "import os\n",
+    "import sys\n",
+    "import time\n",
+    "from pathlib import Path\n",
+    "\n",
+    "import pandas as pd\n",
+    "from IPython.display import Markdown, display\n",
+    "\n",
+    "cwd = Path.cwd().resolve()\n",
+    "root = next(\n",
+    "    (p for p in (cwd, *cwd.parents)\n",
+    "     if (p / \"evaluasi_set_luar.py\").is_file() and (p / \"src/ml/inference.py\").is_file()),\n",
+    "    None,\n",
+    ")\n",
+    "if root is None:\n",
+    "    raise RuntimeError(\"Buka notebook dari folder proyek VERIDIX.\")\n",
+    "if str(root) not in sys.path:\n",
+    "    sys.path.insert(0, str(root))\n",
+    "print(\"Proyek:\", root)\n",
+    "print(\"Kernel:\", sys.executable)\n",
+    "kernel_proyek = root / \".venv/Scripts/python.exe\"\n",
+    "if kernel_proyek.is_file() and Path(sys.executable).resolve() != kernel_proyek.resolve():\n",
+    "    display(Markdown(\"**Periksa kernel:** pilih Python dari lingkungan .venv proyek sebelum uji nyata.\"))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "pilih-input",
+   "metadata": {},
+   "source": [
+    "## 1. Pilih satu input dan nyatakan harapan sebelum pengujian\n",
+    "\n",
+    "Ganti `kasus_terpilih` untuk memilih contoh, atau ganti `teks_manual` dengan satu klaim diagnostik publik. Jika memakai teks sendiri, isi `jenis_input` dan `catatan_input` dengan asal teks yang sebenarnya. Tidak ada label kebenaran bawaan untuk contoh politik.\n",
+    "\n",
+    "Kasus formal, medsos, dan derau teks dipertahankan sebagai pilihan manual. Derau OCR di sini hanya manipulasi teks rekaan, **bukan hasil pembacaan gambar**. Penyambungan tanda hubung mengikuti pipeline aktif; notebook tidak membersihkannya dengan fungsi lama.\n",
+    "\n",
+    "Untuk mencoba model: ubah `jalankan_model_nyata = True` dan jalankan kembali sel input sampai keluaran. LIME tetap terpisah dan tidak otomatis aktif."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 2,
+   "id": "input-manual",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>jenis_input</th>\n",
+       "      <th>kasus</th>\n",
+       "      <th>harapan_sebelum_uji</th>\n",
+       "      <th>model_nyata_diminta</th>\n",
+       "      <th>lime_diminta</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>contoh_rekaan</td>\n",
+       "      <td>politik_rekaan</td>\n",
+       "      <td>Layak masuk pemeriksaan politik; label dan sua...</td>\n",
+       "      <td>False</td>\n",
+       "      <td>False</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "     jenis_input           kasus  \\\n",
+       "0  contoh_rekaan  politik_rekaan   \n",
+       "\n",
+       "                                 harapan_sebelum_uji  model_nyata_diminta  \\\n",
+       "0  Layak masuk pemeriksaan politik; label dan sua...                False   \n",
+       "\n",
+       "   lime_diminta  \n",
+       "0         False  "
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "contoh_kasus = {\n",
+    "    \"politik_rekaan\": {\n",
+    "        \"teks\": \"Dalam simulasi ini anggota DPR membahas usulan anggaran pemerintah pada rapat terbuka bersama perwakilan masyarakat.\",\n",
+    "        \"harapan\": \"Layak masuk pemeriksaan politik; label dan suara dicatat sesuai hasil, tanpa mengasumsikan kebenaran.\",\n",
+    "    },\n",
+    "    \"medsos_rekaan\": {\n",
+    "        \"teks\": \"HEBOH!! Dalam simulasi ini anggota DPR membahas usulan anggaran pemerintah pada rapat terbuka bersama perwakilan masyarakat.\",\n",
+    "        \"harapan\": \"Contoh gaya pada klaim rekaan; tidak menetapkan label acuan dan tidak otomatis membandingkan dua input.\",\n",
+    "    },\n",
+    "    \"derau_teks_ocr_rekaan\": {\n",
+    "        \"teks\": \"Dalam simulasi ini Pe- merintah dan anggota DPR membahas u- sulan anggaran pada ra- pat terbuka bersama perwakilan masyarakat.\",\n",
+    "        \"harapan\": \"Periksa teks praproses yang benar-benar dihasilkan; bukan pengukuran CER/WER atau akurasi OCR.\",\n",
+    "    },\n",
+    "    \"terlalu_pendek\": {\n",
+    "        \"teks\": \"DPR rapat.\",\n",
+    "        \"harapan\": \"Ditolak karena terlalu pendek, tanpa skor atau suara seed.\",\n",
+    "    },\n",
+    "    \"luar_domain\": {\n",
+    "        \"teks\": \"Resep kue ini menggunakan tepung telur gula dan susu yang dicampur lalu dipanggang sampai matang.\",\n",
+    "        \"harapan\": \"Di luar domain politik, tanpa skor atau suara seed.\",\n",
+    "    },\n",
+    "}\n",
+    "kasus_terpilih = \"politik_rekaan\"\n",
+    "teks_manual = contoh_kasus[kasus_terpilih][\"teks\"]\n",
+    "jenis_input = \"contoh_rekaan\"\n",
+    "catatan_input = contoh_kasus[kasus_terpilih][\"harapan\"]\n",
+    "# Untuk teks sendiri: ganti teks_manual, jenis_input=\"diagnostik_publik\", dan catatan_input.\n",
+    "\n",
+    "jalankan_model_nyata = False\n",
+    "jalankan_lime = False\n",
+    "tampilkan_grafik_lime = True\n",
+    "\n",
+    "# Jangan mempertahankan keluaran klaim lama ketika input diganti.\n",
+    "penilai = None\n",
+    "hasil = None\n",
+    "teks_hasil = None\n",
+    "hasil_lime = None\n",
+    "penjelasan = None\n",
+    "tabel_lime = None\n",
+    "catatan_model = {\"status_run\": \"belum dijalankan\"}\n",
+    "display(pd.DataFrame([{\n",
+    "    \"jenis_input\": jenis_input, \"kasus\": kasus_terpilih,\n",
+    "    \"harapan_sebelum_uji\": catatan_input,\n",
+    "    \"model_nyata_diminta\": jalankan_model_nyata, \"lime_diminta\": jalankan_lime,\n",
+    "}]))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "pratinjau-judul",
+   "metadata": {},
+   "source": [
+    "## 2. Pratinjau input tanpa model\n",
+    "\n",
+    "Bagian ini memakai validasi dan praproses aktif, tanpa tokenizer atau checkpoint. Pratinjau domain bukan prediksi label. Batas 60 kata dan 128 token berada pada tahap berbeda; pratinjau ini **belum membuktikan tidak ada pemotongan token**."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 3,
+   "id": "pratinjau-input",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>validasi_input_ok</th>\n",
+       "      <th>alasan_validasi</th>\n",
+       "      <th>dalam_domain_politik</th>\n",
+       "      <th>topik_guardrail</th>\n",
+       "      <th>istilah_pemicu</th>\n",
+       "      <th>teks_praproses_pratinjau</th>\n",
+       "      <th>tokenisasi</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>True</td>\n",
+       "      <td></td>\n",
+       "      <td>True</td>\n",
+       "      <td>kebijakan</td>\n",
+       "      <td>[anggaran]</td>\n",
+       "      <td>Dalam simulasi ini anggota DPR membahas usulan...</td>\n",
+       "      <td>belum diperiksa pada pratinjau</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "   validasi_input_ok alasan_validasi  dalam_domain_politik topik_guardrail  \\\n",
+       "0               True                                  True       kebijakan   \n",
+       "\n",
+       "  istilah_pemicu                           teks_praproses_pratinjau  \\\n",
+       "0     [anggaran]  Dalam simulasi ini anggota DPR membahas usulan...   \n",
+       "\n",
+       "                       tokenisasi  \n",
+       "0  belum diperiksa pada pratinjau  "
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "from src.utils.input_validation import validate_input_text\n",
+    "from src.utils.political_guardrail import check_political_domain\n",
+    "from src.utils.praproses import praproses\n",
+    "\n",
+    "validasi_input = validate_input_text(teks_manual)\n",
+    "if validasi_input[\"ok\"]:\n",
+    "    dalam_domain, topik, istilah = check_political_domain(validasi_input[\"text\"])\n",
+    "    teks_pratinjau = praproses(validasi_input[\"text\"])\n",
+    "else:\n",
+    "    dalam_domain, topik, istilah, teks_pratinjau = None, None, None, None\n",
+    "display(pd.DataFrame([{\n",
+    "    \"validasi_input_ok\": validasi_input[\"ok\"],\n",
+    "    \"alasan_validasi\": validasi_input.get(\"reason\"),\n",
+    "    \"dalam_domain_politik\": dalam_domain,\n",
+    "    \"topik_guardrail\": topik,\n",
+    "    \"istilah_pemicu\": istilah,\n",
+    "    \"teks_praproses_pratinjau\": teks_pratinjau,\n",
+    "    \"tokenisasi\": \"belum diperiksa pada pratinjau\",\n",
+    "}]))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "jalur-nyata",
+   "metadata": {},
+   "source": [
+    "## 3. Jalankan klasifikasi secara sengaja\n",
+    "\n",
+    "Sel ini memanggil `get_predictor().nilai(..., explain=False, debug=True)`. Model dimuat sekali oleh loader aktif dan memakai pemeriksaan integritas yang sudah ada. Waktu pemuatan dipisahkan dari waktu respons klasifikasi. Bypass integritas tidak diterima, termasuk backend lama yang terlanjur dimuat tanpa verifikasi.\n",
+    "\n",
+    "Jika pemuatan, komputasi, atau kontrak keluaran gagal, tabel mencatat tahap dan jenis galat; tidak ada prediksi atau suara pengganti. Status `ditolak`, `di_luar_domain`, dan `gagal` bukan keputusan kelas 0."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 4,
+   "id": "jalankan-model",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def periksa_hasil_manual(nilai):\n",
+    "    if not isinstance(nilai, dict) or not nilai:\n",
+    "        raise ValueError(\"Keluaran model kosong atau bukan objek.\")\n",
+    "    if nilai.get(\"status\") == \"gagal\":\n",
+    "        if (nilai.get(\"success\") is not False or not nilai.get(\"reason\")\n",
+    "                or any(nilai.get(k) is not None for k in (\"seed_decisions\", \"votes_hoax\", \"agreement_ratio\"))):\n",
+    "            raise ValueError(\"Respons gagal model tidak sah.\")\n",
+    "    else:\n",
+    "        from src.ml.inference import validate_claim_result\n",
+    "        validate_claim_result(nilai)\n",
+    "    return nilai\n",
+    "\n",
+    "def nilai_satu_klaim(teks, jalankan):\n",
+    "    catatan = {\n",
+    "        \"status_run\": \"dilewati\", \"tahap\": \"belum memuat model\",\n",
+    "        \"durasi_pemuatan_detik\": None, \"jenis_galat\": None, \"pesan\": None,\n",
+    "    }\n",
+    "    if not jalankan:\n",
+    "        catatan[\"pesan\"] = \"Aktifkan jalankan_model_nyata untuk mencoba satu input.\"\n",
+    "        return None, None, None, catatan\n",
+    "    pen = None\n",
+    "    try:\n",
+    "        if os.environ.get(\"VERIDIX_ALLOW_UNVERIFIED\") == \"1\":\n",
+    "            raise RuntimeError(\"Bypass integritas aktif. Gunakan kernel tanpa bypass untuk uji nyata.\")\n",
+    "        from src.ml.inference import get_predictor\n",
+    "        catatan[\"tahap\"] = \"pemuatan model\"\n",
+    "        mulai = time.perf_counter()\n",
+    "        pen = get_predictor()\n",
+    "        catatan[\"durasi_pemuatan_detik\"] = time.perf_counter() - mulai\n",
+    "        if getattr(getattr(pen, \"backend\", None), \"allow_unverified\", None) is not False:\n",
+    "            raise RuntimeError(\"Backend belum terkonfirmasi memakai verifikasi integritas; restart kernel.\")\n",
+    "    except Exception as exc:\n",
+    "        catatan.update(status_run=\"gagal\", jenis_galat=type(exc).__name__, pesan=str(exc))\n",
+    "        return None, None, None, catatan\n",
+    "    try:\n",
+    "        catatan[\"tahap\"] = \"klasifikasi\"\n",
+    "        respons = periksa_hasil_manual(pen.nilai(teks, explain=False, debug=True))\n",
+    "    except Exception as exc:\n",
+    "        catatan.update(status_run=\"gagal\", jenis_galat=type(exc).__name__, pesan=str(exc))\n",
+    "        return pen, None, teks, catatan\n",
+    "    catatan.update(status_run=\"gagal\" if respons[\"status\"] == \"gagal\" else \"selesai\",\n",
+    "                    pesan=respons.get(\"reason\"))\n",
+    "    return pen, respons, teks, catatan\n",
+    "\n",
+    "penilai, hasil, teks_hasil, catatan_model = nilai_satu_klaim(teks_manual, jalankan_model_nyata)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "baca-hasil",
+   "metadata": {},
+   "source": [
+    "## 4. Baca status, suara seed, dan pemotongan\n",
+    "\n",
+    "`None` berarti belum tersedia atau belum diketahui, bukan nol atau pasti utuh. Kesepakatan seed bukan probabilitas kebenaran maupun akurasi. Skor debug kelas hoaks dibulatkan enam desimal; keputusan biner asli ada pada `seed_decisions`. `teks_dinilai` adalah teks praproses sebelum batas tokenizer."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 5,
+   "id": "tampilkan-hasil",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>status_run</th>\n",
+       "      <th>tahap</th>\n",
+       "      <th>durasi_pemuatan_detik</th>\n",
+       "      <th>jenis_galat</th>\n",
+       "      <th>pesan</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>dilewati</td>\n",
+       "      <td>belum memuat model</td>\n",
+       "      <td>None</td>\n",
+       "      <td>None</td>\n",
+       "      <td>Aktifkan jalankan_model_nyata untuk mencoba sa...</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  status_run               tahap durasi_pemuatan_detik jenis_galat  \\\n",
+       "0   dilewati  belum memuat model                  None        None   \n",
+       "\n",
+       "                                               pesan  \n",
+       "0  Aktifkan jalankan_model_nyata untuk mencoba sa...  "
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    },
+    {
+     "data": {
+      "text/markdown": [
+       "**Belum ada respons model yang dapat ditampilkan.** Lihat status_run dan tahap di atas."
+      ],
+      "text/plain": [
+       "<IPython.core.display.Markdown object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "display(pd.DataFrame([catatan_model]))\n",
+    "if hasil is None:\n",
+    "    display(Markdown(\"**Belum ada respons model yang dapat ditampilkan.** Lihat status_run dan tahap di atas.\"))\n",
+    "else:\n",
+    "    field_hasil = (\n",
+    "        \"status\", \"label\", \"reason\", \"decision_rule\", \"seed_decisions\", \"votes_hoax\",\n",
+    "        \"agreement_ratio\", \"teks_dinilai\", \"terpotong\", \"latency_seconds\",\n",
+    "    )\n",
+    "    display(pd.DataFrame([\n",
+    "        {\"field\": k, \"tersedia\": k in hasil, \"nilai\": hasil.get(k)} for k in field_hasil\n",
+    "    ]))\n",
+    "    debug_hasil = hasil.get(\"debug\") if isinstance(hasil.get(\"debug\"), dict) else {}\n",
+    "    skor = debug_hasil.get(\"prob_hoax_per_seed\") or {}\n",
+    "    keputusan = hasil.get(\"seed_decisions\") or {}\n",
+    "    if keputusan or skor:\n",
+    "        display(pd.DataFrame([\n",
+    "            {\"seed\": seed, \"keputusan_biner_asli\": keputusan.get(seed), \"skor_debug_hoaks\": skor.get(seed)}\n",
+    "            for seed in sorted(set(keputusan) | set(skor), key=str)\n",
+    "        ]))\n",
+    "    pemotongan = debug_hasil.get(\"pemotongan\")\n",
+    "    if isinstance(pemotongan, dict):\n",
+    "        display(pd.DataFrame([pemotongan]))\n",
+    "    else:\n",
+    "        display(Markdown(\"Diagnostik pemotongan tidak tersedia pada respons ini.\"))\n",
+    "if penilai is not None:\n",
+    "    backend = getattr(penilai, \"backend\", None)\n",
+    "    audit = getattr(backend, \"audit\", None) or {}\n",
+    "    display(pd.DataFrame([{\n",
+    "        \"perangkat_backend\": str(backend.device) if getattr(backend, \"device\", None) is not None else None,\n",
+    "        \"seed_backend\": getattr(backend, \"seeds\", None),\n",
+    "        \"base_revision\": audit.get(\"base_revision\"),\n",
+    "        \"text_pipeline_sha256\": audit.get(\"text_pipeline_sha256\"),\n",
+    "        \"allow_unverified\": getattr(backend, \"allow_unverified\", None),\n",
+    "    }]))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "lime-opsional",
+   "metadata": {},
+   "source": [
+    "## 5. LIME opsional untuk input yang sama\n",
+    "\n",
+    "Aktifkan `jalankan_lime = True` pada sel input, lalu jalankan ulang klasifikasi dan sel berikut. LIME hanya dipanggil setelah hasil `dinilai` atau `ambigu`, dengan input yang sama. Sel ini mengulang klasifikasi dengan `explain=True`; durasinya adalah **klasifikasi ulang ditambah LIME**, bukan waktu LIME murni. Kegagalan penjelasan tidak menghapus hasil klasifikasi awal.\n",
+    "\n",
+    "Bobot positif menaikkan dan bobot negatif menurunkan **rerata skor kelas hoaks per seed** di sekitar teks itu. Warna hijau bukan pembuktian fakta. Ini bukan uji stabilitas atau kesetiaan LIME; benchmark keduanya memakai rancangan tersendiri."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 6,
+   "id": "jalankan-lime",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/html": [
+       "<div>\n",
+       "<style scoped>\n",
+       "    .dataframe tbody tr th:only-of-type {\n",
+       "        vertical-align: middle;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe tbody tr th {\n",
+       "        vertical-align: top;\n",
+       "    }\n",
+       "\n",
+       "    .dataframe thead th {\n",
+       "        text-align: right;\n",
+       "    }\n",
+       "</style>\n",
+       "<table border=\"1\" class=\"dataframe\">\n",
+       "  <thead>\n",
+       "    <tr style=\"text-align: right;\">\n",
+       "      <th></th>\n",
+       "      <th>status_run</th>\n",
+       "      <th>durasi_klasifikasi_dan_lime_detik</th>\n",
+       "      <th>pesan</th>\n",
+       "    </tr>\n",
+       "  </thead>\n",
+       "  <tbody>\n",
+       "    <tr>\n",
+       "      <th>0</th>\n",
+       "      <td>dilewati</td>\n",
+       "      <td>None</td>\n",
+       "      <td>LIME belum diminta.</td>\n",
+       "    </tr>\n",
+       "  </tbody>\n",
+       "</table>\n",
+       "</div>"
+      ],
+      "text/plain": [
+       "  status_run durasi_klasifikasi_dan_lime_detik                pesan\n",
+       "0   dilewati                              None  LIME belum diminta."
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "hasil_lime = None\n",
+    "penjelasan = None\n",
+    "tabel_lime = None\n",
+    "catatan_lime = {\"status_run\": \"dilewati\", \"durasi_klasifikasi_dan_lime_detik\": None, \"pesan\": None}\n",
+    "if not jalankan_lime:\n",
+    "    catatan_lime[\"pesan\"] = \"LIME belum diminta.\"\n",
+    "elif hasil is None or penilai is None or hasil.get(\"status\") not in (\"dinilai\", \"ambigu\"):\n",
+    "    catatan_lime[\"pesan\"] = \"Jalankan klasifikasi yang layak terlebih dahulu.\"\n",
+    "elif teks_manual != teks_hasil:\n",
+    "    catatan_lime[\"pesan\"] = \"Input berubah; jalankan kembali klasifikasi sebelum meminta LIME.\"\n",
+    "else:\n",
+    "    mulai = time.perf_counter()\n",
+    "    try:\n",
+    "        hasil_lime = periksa_hasil_manual(penilai.nilai(teks_hasil, explain=True, debug=True))\n",
+    "        if hasil_lime.get(\"status\") not in (\"dinilai\", \"ambigu\"):\n",
+    "            raise ValueError(\"Klasifikasi ulang tidak menghasilkan input yang layak dijelaskan.\")\n",
+    "        if any(hasil_lime.get(k) != hasil.get(k) for k in (\"status\", \"label\", \"seed_decisions\", \"decision_rule\")):\n",
+    "            raise ValueError(\"Keputusan klasifikasi ulang berubah; periksa sebelum mengaitkan penjelasan.\")\n",
+    "        penjelasan = hasil_lime.get(\"explanation\")\n",
+    "        if not isinstance(penjelasan, dict) or penjelasan.get(\"explanation_available\") is not True:\n",
+    "            catatan_lime.update(status_run=\"tidak_tersedia\",\n",
+    "                                pesan=penjelasan.get(\"error\") if isinstance(penjelasan, dict) else \"Payload penjelasan tidak tersedia.\")\n",
+    "        else:\n",
+    "            tabel_lime = pd.DataFrame(penjelasan.get(\"tokens\") or [])\n",
+    "            if not tabel_lime.empty:\n",
+    "                if not {\"word\", \"weight\"}.issubset(tabel_lime.columns):\n",
+    "                    raise ValueError(\"Field fitur LIME tidak lengkap.\")\n",
+    "                bobot = pd.to_numeric(tabel_lime[\"weight\"], errors=\"raise\")\n",
+    "                if bobot.isna().any() or not bobot.map(lambda w: math.isfinite(float(w))).all():\n",
+    "                    raise ValueError(\"Bobot LIME tidak sah; tidak diganti dengan nol.\")\n",
+    "                tabel_lime[\"weight\"] = bobot\n",
+    "            catatan_lime.update(status_run=\"selesai\", pesan=penjelasan.get(\"catatan\"))\n",
+    "    except Exception as exc:\n",
+    "        tabel_lime = None\n",
+    "        catatan_lime.update(status_run=\"gagal\", pesan=f\"{type(exc).__name__}: {exc}\")\n",
+    "    finally:\n",
+    "        catatan_lime[\"durasi_klasifikasi_dan_lime_detik\"] = time.perf_counter() - mulai\n",
+    "display(pd.DataFrame([catatan_lime]))\n",
+    "if catatan_lime[\"status_run\"] == \"selesai\":\n",
+    "    display(tabel_lime)\n",
+    "    display(pd.DataFrame([{\n",
+    "        \"teks_dijelaskan\": penjelasan.get(\"teks_dijelaskan\"),\n",
+    "        \"num_samples\": penjelasan.get(\"num_samples\"),\n",
+    "        \"diagnostik_lokal\": penjelasan.get(\"diagnostik\"),\n",
+    "    }]))"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 7,
+   "id": "grafik-lime",
+   "metadata": {},
+   "outputs": [
+    {
+     "data": {
+      "text/markdown": [
+       "Grafik LIME dilewati; tidak ada fitur terukur yang diminta untuk digambar."
+      ],
+      "text/plain": [
+       "<IPython.core.display.Markdown object>"
+      ]
+     },
+     "metadata": {},
+     "output_type": "display_data"
+    }
+   ],
+   "source": [
+    "if (tampilkan_grafik_lime and catatan_lime[\"status_run\"] == \"selesai\"\n",
+    "        and tabel_lime is not None and not tabel_lime.empty):\n",
+    "    import matplotlib.pyplot as plt\n",
+    "\n",
+    "    warna = [\"#c73e3a\" if w > 0 else \"#278c68\" if w < 0 else \"#777777\" for w in tabel_lime[\"weight\"]]\n",
+    "    fig, ax = plt.subplots(figsize=(9, 4.5))\n",
+    "    ax.barh(tabel_lime[\"word\"], tabel_lime[\"weight\"], color=warna)\n",
+    "    ax.axvline(0, color=\"black\", linewidth=0.8)\n",
+    "    ax.invert_yaxis()\n",
+    "    ax.set(title=\"Pengaruh lokal terhadap rerata skor kelas hoaks\", xlabel=\"Bobot LIME bertanda\")\n",
+    "    fig.tight_layout()\n",
+    "    plt.show()\n",
+    "else:\n",
+    "    display(Markdown(\"Grafik LIME dilewati; tidak ada fitur terukur yang diminta untuk digambar.\"))"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "batas-manual",
+   "metadata": {},
+   "source": [
+    "## Batas dan langkah berikutnya\n",
+    "\n",
+    "- Ulangi pilihan `terlalu_pendek` dan `luar_domain` secara manual untuk memeriksa penolakan tanpa suara seed. Keluaran politik dicatat sebagaimana muncul; contoh rekaan tidak mempunyai label acuan fakta.\n",
+    "- Ganti input melalui sel input dan jalankan kembali sel sesudahnya. Jangan mengaitkan hasil atau penjelasan klaim lama dengan teks baru.\n",
+    "- Satu klaim checkpoint nyata membuktikan alur pada input tersebut, bukan akurasi umum, kualitas OCR, ketahanan terhadap semua gaya, atau stabilitas LIME.\n",
+    "- Pilihan derau teks tidak membuka gambar. Gunakan notebook sistem dan runner OCR untuk pengujian gambar dengan transkripsi manual.\n",
+    "- Untuk tabel Bab 4 gunakan [notebook 06](06_laporan_evaluasi_veridix.ipynb). Untuk pilot dan evaluasi final ikuti [protokol](../docs/PROTOKOL_PRAREGISTRASI.md); notebook ini tidak menambah data atau menulis laporan/prediksi ke berkas.\n",
+    "- Simpan notebook sumber tanpa output. Pisahkan catatan eksperimen yang memang diizinkan; jangan menyimpan kredensial, token, atau naskah privat dalam notebook yang dibagikan."
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": ".venv",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.13.5"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

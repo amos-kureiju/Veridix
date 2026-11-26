@@ -79,7 +79,7 @@ Jika ingin melihat LIME, jalankan `penilai.nilai(teks_manual, explain=True, debu
 1. Buka 07 dengan kernel proyek dan jalankan sel penyiapan serta katalog tes. Pada bagian *Tes Python pertama*, biarkan `SELECTED_PYTHON = ["tests.test_auth_roles"]`, ubah `RUN_PYTHON_FIXTURES = True`, lalu jalankan sel itu. Hasilnya mencantumkan jumlah tes dan kode keluar.
 2. Untuk antarmuka tamu, aktifkan `RUN_NODE_FIXTURES` pada sel frontend. Untuk mencoba gambar contoh, aktifkan `RUN_REAL_OCR_FIXTURE` pada sel OCR. Pilih bagian sesuai keperluan. Di bagian browser, masukkan hasil sesudah mengamati sendiri halaman pada lingkungan uji.
 3. Jalankan sel tinjauan. Jika sudah ingin menyimpan sesi, ubah `WRITE_SYSTEM_REPORT = True` lalu jalankan sel simpan sekali. Salin nama JSON yang tercetak. Setiap pengulangan kasus dalam sesi memperoleh ID percobaan tersendiri.
-4. Buka 06, pilih nama itu melalui `RUN_SISTEM` di bagian 8, dan jalankan sel pembaca. Cocokkan hash yang tercetak saat menyimpan dan saat membaca. Kolom **belum_dijalankan** menunjukkan pengujian yang masih menunggu.
+4. Buka 06, pilih nama itu melalui `RUN_SISTEM` di bagian 8, dan jalankan sel pembaca. Cocokkan hash yang tercetak saat menyimpan dan saat membaca. Setelah mengganti pilihan, jalankan kembali tabel sebelum membuat figur. Kolom **belum_dijalankan** menunjukkan pengujian yang masih menunggu.
 
 Notebook 07 memanggil berkas uji proyek yang sama dengan terminal. Untuk mencoba prinsipnya secara langsung, gunakan contoh berikut sesudah sel penyiapan kernel di atas. Contoh pertama memakai akun uji dan SQLite di memori. Contoh kedua memakai lingkungan uji komponen frontend. Jalankan sebagai dua sel tersendiri agar kegagalan dapat ditelusuri per komponen. Gunakan pemilih di 07 bila ingin hasil tercatat di laporan notebook.
 
@@ -127,13 +127,13 @@ subprocess.run(
 
 | Urutan | Argumen skrip dari akar proyek | Syarat untuk lanjut |
 |---|---|---|
-| 1. Audit manifest teks | `evaluasi_set_luar.py data/pilot_40_klaim.csv --preflight` | Periksa empat sel, kecocokan grup/teks, kemiripan, pemotongan, galat tokenizer, dan bukti setiap label. Kode keluar 0 dapat terjadi saat jumlah masih 12. Target pilot resmi adalah **10 per sel**. |
+| 1. Audit manifest teks | `evaluasi_set_luar.py data/pilot_40_klaim.csv --preflight` | Periksa empat sel, kecocokan grup/teks, kemiripan, pemotongan, galat tokenizer, dan bukti setiap label. Notebook 07 mencocokkan hash manifest awal, hash yang direkam audit, dan hash manifest terkini. Kode keluar 0 dapat terjadi saat jumlah masih 12. Target pilot resmi adalah **10 per sel**. |
 | 2. Tetapkan 8 ID gambar | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --cek-pilot` | Saat manifest sudah lengkap, skrip mengusulkan dua ID pertama secara leksikografis per sel. Catat aturan dan ID pilihan sebelum melihat prediksi. |
 | 3. Periksa delapan pasangan | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --cek-pilot` | Isi daftar objek JSON dengan `id`, `gambar`, `transkripsi_manual`, `sha256_gambar`. Baca gambar untuk membuat acuan sebelum OCR. Catat asal gambar dan kondisi tangkapan. Simpan revisi Git dan SHA-256 kedua manifest. |
 | 4. Jalankan model pada teks | `evaluasi_set_luar.py data/pilot_40_klaim.csv --by gaya --out reports/pilot_40_klaim_v1.csv` | Pakai checkpoint dan aturan keputusan yang sudah ditetapkan. Simpan semua baris, termasuk penolakan dan kegagalan. |
 | 5. Jalankan OCR berpasangan | `uji_ocr_berpasangan.py --pilot-csv data/pilot_40_klaim.csv --dataset data/pilot_ocr_8.json --output reports/ocr/pilot_ocr_8_v1.json` | Periksa CER/WER, jumlah kasus yang terukur, dan perubahan keputusan pada transkripsi manual dibanding hasil OCR. Delapan gambar mewakili delapan dari 40 klaim. |
 
-Pertahankan arsip diagnostik delapan klaim yang telah dilihat. Jika tersedia beberapa run, simpan masing-masing dengan nama baru dan nyatakan run mana yang dipakai beserta alasannya. Notebook 06 saat ini mengenali dua nama laporan pilot `v1` pada tabel. [Evaluator teks](../evaluasi_set_luar.py) · [Pemeriksaan manifest teks](../src/ml/pilot_preflight.py) · [Evaluator OCR berpasangan](../uji_ocr_berpasangan.py)
+Pertahankan arsip diagnostik delapan klaim yang telah dilihat. ID kandidat awal `PILOT_01`–`PILOT_12` diganti urut menjadi `PLT_001`–`PLT_012` pada 26 November 2026 untuk menghindari tabrakan dengan arsip. Isi klaim, label, dan kelompok tetap sama. Audit dengan hash manifest terdahulu tetap menjadi bukti untuk versi tersebut. Gunakan ID kandidat terbaru saat menyiapkan manifest gambar. Jika tersedia beberapa run, simpan masing-masing dengan nama baru dan nyatakan run mana yang dipakai beserta alasannya. Notebook 06 mengenali dua nama laporan pilot `v1` pada tabel. [Evaluator teks](../evaluasi_set_luar.py) · [Pemeriksaan manifest teks](../src/ml/pilot_preflight.py) · [Evaluator OCR berpasangan](../uji_ocr_berpasangan.py)
 
 ## 6. Menyusun laporan Bab 4
 

@@ -24,7 +24,9 @@ export function getApiConnectionMessage(error: unknown): string | null {
 function requestEndpoint(url: unknown): string | null {
     if (typeof url !== "string") return null;
     try {
-        const parsed = new URL(url, API_BASE_URL);
+        // Base relatif digunakan oleh proxy lokal; hanya pathname yang dicatat.
+        const base = new URL(API_BASE_URL, "http://localhost");
+        const parsed = new URL(url, base);
         return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.pathname : null;
     } catch {
         return null;
@@ -100,8 +102,14 @@ apiClient.interceptors.response.use(
                 ((diagnostic.endpoint === "/api/v1/detect/document" && (status === 413 || status === 503)) ||
                     (diagnostic.endpoint === "/api/v1/detect/document/explain" &&
                         (status === 404 || status === 409 || status === 503)));
-            if (status === 400 || status === 422 || expectedDocumentResponse) {
+            const isOcrRequest = diagnostic.method === "POST" && diagnostic.endpoint === "/api/v1/detect/image";
+            const ocrServiceFailure = isOcrRequest &&
+                ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null);
+            if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {
                 console.warn("[API Validation]:", diagnostic);
+            } else if (ocrServiceFailure) {
+                // Hook menampilkan notifikasi layanan; pertahankan diagnostik tanpa overlay Next.
+                console.warn("[API Service]:", diagnostic);
             } else {
                 console.error("[API Error]:", diagnostic);
             }

@@ -33,7 +33,26 @@ function ocrErrorMessage(error: unknown): string {
         ? detail.map(item => typeof item === "string" ? item : item?.msg)
             .filter((item): item is string => typeof item === "string" && Boolean(item)).join("; ")
         : typeof detail === "string" ? detail : null;
-    return getApiConnectionMessage(error) ?? (reasons || "Gagal memproses gambar OCR. Silakan coba lagi.");
+    const connectionMessage = getApiConnectionMessage(error);
+    if (connectionMessage) return connectionMessage;
+    if (reasons?.trim()) return reasons;
+    // Proxy dapat mengembalikan HTML atau respons kosong ketika layanan terputus.
+    switch (response?.status) {
+        case 413:
+            return "Ukuran gambar melebihi batas unggahan. Pilih gambar berukuran maksimal 10 MB.";
+        case 422:
+            return "Gambar belum memenuhi syarat pembacaan. Periksa berkas dan gunakan gambar dengan teks yang lebih jelas.";
+        case 500:
+            return "Gambar belum dapat diproses karena gangguan layanan. Silakan coba lagi.";
+        case 502:
+            return "Koneksi ke layanan pembacaan gambar terputus. Silakan coba lagi.";
+        case 503:
+            return "Layanan pembacaan gambar sedang tidak tersedia. Silakan coba lagi nanti.";
+        case 504:
+            return "Pembacaan gambar melewati batas waktu layanan. Silakan coba lagi.";
+        default:
+            return "Gagal memproses gambar OCR. Silakan coba lagi.";
+    }
 }
 
 export function useDetection(ownerId?: string | null) {

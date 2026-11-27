@@ -462,10 +462,29 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                         )}
                     </div>
                     {activeTab === "image" && imageError && (
-                        <p className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-                            <AlertCircle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span role="alert">{imageError}</span>
-                        </p>
+                        <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-950">
+                            <div className="flex items-start gap-2">
+                                <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                                <div className="space-y-1">
+                                    <p className="font-bold">Gambar belum dapat diproses</p>
+                                    <span role="alert">{imageError}</span>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-2 pl-6">
+                                {imageFile && ocrFailed && (
+                                    <button type="button" disabled={blocked || loading || readingImage}
+                                        onClick={() => handleImageSelect(imageFile)}
+                                        className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-semibold disabled:opacity-50">
+                                        Coba lagi
+                                    </button>
+                                )}
+                                <button type="button" disabled={blocked || loading || readingImage}
+                                    onClick={() => { clearImage(); fileInputRef.current?.click(); }}
+                                    className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-semibold disabled:opacity-50">
+                                    Pilih gambar lain
+                                </button>
+                            </div>
+                        </div>
                     )}
                     {onAnalyzePages && activeTab !== "pages" && !isLongText && !loginRequired && remainingChars === 0 && (
                         <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-xs text-emerald-950">

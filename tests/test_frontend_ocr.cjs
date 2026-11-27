@@ -171,6 +171,39 @@ test('hook failure shows the parent quality reason and clearing the image hides 
     assert.deepEqual(h.revoked, ['blob:ocr-1']);
 });
 
+test('OCR notification allows an explicit retry without analyzing rejected or pending text', async () => {
+    const retryResponse = deferred();
+    let attempts = 0;
+    const h = formHarness(async () => ++attempts === 1 ? null : retryResponse.promise);
+    const image = file();
+    await h.select(image);
+    h.props.ocrError = 'Kualitas pembacaan teks rendah. Gunakan gambar yang lebih jelas.';
+    let view = h.render();
+    assert.equal(view.alert.props.children, h.props.ocrError);
+    assert.ok(view.nodes.some(node => node.type === 'p' && node.props.children === 'Gambar belum dapat diproses'));
+    assert.ok(view.nodes.some(node => node.type === 'button' && node.props.children === 'Pilih gambar lain'));
+    assert.equal(view.submit.props.disabled, true);
+
+    const retryButton = view.nodes.find(node => node.type === 'button' && node.props.children === 'Coba lagi');
+    const retried = retryButton.props.onClick();
+    view = h.render();
+    assert.equal(view.alert, undefined, 'Earlier failure must not cover the new attempt');
+    assert.equal(view.submit.props.disabled, true);
+    assert.equal(view.editor.props.disabled, true);
+    assert.equal(h.extractions.length, 2);
+    assert.equal(h.extractions[1][0], image);
+    assert.equal(h.analyses.length, 0);
+
+    retryResponse.resolve(response());
+    await retried;
+    view = h.render();
+    assert.equal(view.alert, undefined);
+    assert.equal(view.editor.props.value, original);
+    assert.equal(view.submit.props.disabled, false);
+    assert.equal(h.analyses.length, 0, 'Successful OCR still needs explicit analysis');
+    h.unmount();
+});
+
 test('empty, malformed, unsuccessful, and quality-rejected OCR responses cannot reach analysis', async () => {
     const bad = [null, {}, { status: 'success' }, { ...response(), status: 'error', message: 'OCR gagal.' },
         { ...response(), data: { ...response().data, dapat_dinilai: false, reason: 'Gambar terlalu buram.' } },

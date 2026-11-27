@@ -580,6 +580,51 @@ test('network and timeout diagnostics preserve the configured timeout and omit r
     }
 });
 
+test('handled OCR rejections and service failures reach notifications without console error overlays', async () => {
+    const axios = frontendRequire('axios');
+    const cases = [
+        { status: 400, data: { detail: 'Format gambar tidak didukung.' }, expected: 'Format gambar tidak didukung.' },
+        { status: 413, data: { detail: 'Ukuran gambar melebihi batas unggahan.' }, expected: 'Ukuran gambar melebihi batas unggahan.' },
+        { status: 422, data: { detail: 'Kualitas pembacaan teks rendah. Gunakan gambar yang lebih jelas.' },
+            expected: 'Kualitas pembacaan teks rendah. Gunakan gambar yang lebih jelas.' },
+        { status: 500, data: '<html>private-proxy-diagnostic</html>',
+            expected: 'Gambar belum dapat diproses karena gangguan layanan. Silakan coba lagi.' },
+        { status: 502, data: '', expected: 'Koneksi ke layanan pembacaan gambar terputus. Silakan coba lagi.' },
+        { status: 503, data: { detail: 'Mesin OCR mengalami kegagalan. Coba lagi nanti.' },
+            expected: 'Mesin OCR mengalami kegagalan. Coba lagi nanti.' },
+        { status: 504, data: '<html>private-proxy-diagnostic</html>',
+            expected: 'Pembacaan gambar melewati batas waktu layanan. Silakan coba lagi.' },
+        { code: 'ERR_NETWORK', expected: 'Tidak dapat terhubung ke server. Periksa koneksi dan pastikan backend aktif.' },
+        { code: 'ECONNABORTED', expected: 'Waktu tunggu server habis. Silakan coba lagi.' },
+    ];
+    for (const { status, data, code, expected } of cases) {
+        const errors = [], warnings = [];
+        const { apiClient } = load('lib/apiClient.ts', {}, {
+            console: { ...console, error: (...args) => errors.push(args), warn: (...args) => warnings.push(args) },
+        });
+        let rejection;
+        apiClient.defaults.adapter = async config => {
+            rejection = new axios.AxiosError('private-service-error', code || (status < 500 ? 'ERR_BAD_REQUEST' : 'ERR_BAD_RESPONSE'),
+                config, {}, status ? { status, data, config } : undefined);
+            throw rejection;
+        };
+        const render = detectionHook((...args) => apiClient.post(...args));
+        const image = Object.assign(new Blob(['private-image-bytes'], { type: 'image/png' }), { name: 'screenshot.png' });
+        assert.equal(await render().extractTextFromImage(image), null);
+        assert.equal(render().ocrError, expected);
+        assert.equal(render().ocrLoading, false);
+        assert.equal(render().result, null);
+        assert.equal(render().error, null, 'OCR failure must not invent a model result or model error');
+        assert.equal(errors.length, 0);
+        assert.equal(warnings.length, 1);
+        assert.equal(warnings[0][0], status && status < 500 ? '[API Validation]:' : '[API Service]:');
+        assert.equal(warnings[0][1].status, status ?? null);
+        assert.equal(warnings[0][1].timeout, 180000);
+        assert.equal(JSON.stringify(warnings).includes('private-'), false);
+        assert.ok(rejection, 'The original HTTP failure must still propagate to the hook');
+    }
+});
+
 test('cancelled API requests do not produce error diagnostics', async () => {
     const axios = frontendRequire('axios');
     const logs = [];

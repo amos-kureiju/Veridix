@@ -7,8 +7,6 @@ import type { LimeToken } from "@/types/detector";
 interface LimeHighlighterProps {
     tokens?: LimeToken[];
     text?: string;
-    topHoax?: Array<{ word: string; score: number }>;
-    topFact?: Array<{ word: string; score: number }>;
     showChart?: boolean;
     topWordsCount?: 3 | 5 | 7;
     prediction?: string;
@@ -33,14 +31,12 @@ const parseWeightStrict = (raw: any): number | null => {
 export default function LimeHighlighter({
     tokens = [],
     text,
-    topHoax = [],
-    topFact = [],
     prediction,
     numSamples,
     showChart = true,
     topWordsCount = 3
 }: LimeHighlighterProps) {
-    const wordLimit = topWordsCount === 5 || topWordsCount === 7 ? topWordsCount : 3;
+    const chartBarLimit = topWordsCount === 5 || topWordsCount === 7 ? topWordsCount : 3;
 
     // ── 1. SANITASI TOKEN DENGAN PEMBEDAAN BOBOT NULL VS NOL ──
     const validTokens = useMemo(() => {
@@ -113,7 +109,7 @@ export default function LimeHighlighter({
             });
         }
 
-        return validTokens.map((item, idx) => {
+        return Array.from(tokenMap, ([word, item]) => {
             let badgeStyle = "";
             if (item.weight !== null) {
                 if (item.influence === "hoax" && item.weight > 0) {
@@ -129,60 +125,28 @@ export default function LimeHighlighter({
 
             return (
                 <span
-                    key={idx}
+                    key={word}
                     className={badgeStyle}
                     title={tooltipTitle}
                 >
-                    {item.word}{" "}
+                    {word}{" "}
                 </span>
             );
         });
-    }, [text, tokenMap, validTokens]);
+    }, [text, tokenMap]);
 
-    // Ekstraksi kata pendorong hoaks (hanya yang memiliki bobot numerik valid > 0)
-    const computedTopHoax = useMemo(() => {
-        if (Array.isArray(topHoax) && topHoax.length > 0) {
-            const sanitized = topHoax
-                .filter((w) => w && typeof w === "object")
-                .map((w) => ({ word: String(w.word || "").trim(), score: parseWeightStrict(w.score) }))
-                .filter((w): w is { word: string; score: number } => w.word !== "" && w.score !== null && w.score > 0)
-                .sort((a, b) => b.score - a.score);
-            if (sanitized.length > 0) return sanitized.slice(0, wordLimit);
-        }
-        // Fallback: hitung dari validTokens jika prop kosong
-        return validTokens
-            .filter((t): t is { word: string; weight: number; influence: "hoax" | "fact" | "neutral" } => t.weight !== null && t.weight > 0)
-            .sort((a, b) => b.weight - a.weight)
-            .slice(0, wordLimit)
-            .map((t) => ({ word: t.word, score: t.weight }));
-    }, [validTokens, topHoax, wordLimit]);
-
-    // Ekstraksi kata penurun skor hoaks (hanya yang memiliki bobot numerik valid < 0)
-    const computedTopFact = useMemo(() => {
-        if (Array.isArray(topFact) && topFact.length > 0) {
-            const sanitized = topFact
-                .filter((w) => w && typeof w === "object")
-                .map((w) => {
-                    const parsed = parseWeightStrict(w.score);
-                    return { word: String(w.word || "").trim(), score: parsed !== null ? Math.abs(parsed) : null };
-                })
-                .filter((w): w is { word: string; score: number } => w.word !== "" && w.score !== null && w.score > 0)
-                .sort((a, b) => b.score - a.score);
-            if (sanitized.length > 0) return sanitized.slice(0, wordLimit);
-        }
-        return validTokens
-            .filter((t): t is { word: string; weight: number; influence: "hoax" | "fact" | "neutral" } => t.weight !== null && t.weight < 0)
-            .sort((a, b) => a.weight - b.weight)
-            .slice(0, wordLimit)
-            .map((t) => ({ word: t.word, score: Math.abs(t.weight) }));
-    }, [validTokens, topFact, wordLimit]);
-
-    // ── SKALA MAKSIMUM ABSOLUT BERSAMA ──
-    const globalMaxAbsScore = useMemo(() => {
-        const maxH = computedTopHoax.length > 0 ? Math.max(...computedTopHoax.map((w) => w.score)) : 0;
-        const maxF = computedTopFact.length > 0 ? Math.max(...computedTopFact.map((w) => w.score)) : 0;
-        return Math.max(maxH, maxF, 0.0001);
-    }, [computedTopHoax, computedTopFact]);
+    const { positive, negative } = useMemo(() => {
+        const positive: { word: string; weight: number }[] = [];
+        const negative: { word: string; weight: number }[] = [];
+        tokenMap.forEach(({ weight }, word) => {
+            if (weight === null || weight === 0) return;
+            (weight > 0 ? positive : negative).push({ word, weight });
+        });
+        positive.sort((a, b) => b.weight - a.weight);
+        negative.sort((a, b) => a.weight - b.weight);
+        return { positive, negative };
+    }, [tokenMap]);
+    const globalMaxAbsScore = Math.max(positive[0]?.weight ?? 0, Math.abs(negative[0]?.weight ?? 0));
 
     // ── 2. EARLY RETURN JIKA TOKEN KOSONG ──
     if (validTokens.length === 0) {
@@ -205,18 +169,18 @@ export default function LimeHighlighter({
     const directions = [
         {
             name: "Menaikkan skor hoaks",
-            emptyText: "Tidak ada bobot positif pada ringkasan ini.",
+            emptyText: "Tidak ada bobot positif yang tersedia.",
             sign: "+",
-            items: computedTopHoax,
+            items: positive,
             tile: "border-rose-100 bg-rose-50/65",
             accent: "bg-rose-100 text-rose-800",
             fill: "bg-rose-500",
         },
         {
             name: "Menurunkan skor hoaks",
-            emptyText: "Tidak ada bobot negatif pada ringkasan ini.",
+            emptyText: "Tidak ada bobot negatif yang tersedia.",
             sign: "-",
-            items: computedTopFact,
+            items: negative,
             tile: "border-emerald-100 bg-emerald-50/65",
             accent: "bg-emerald-100 text-emerald-800",
             fill: "bg-emerald-600",
@@ -276,10 +240,10 @@ export default function LimeHighlighter({
 
             <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
                 <header>
-                    <h4 className="text-sm font-semibold text-slate-900">Bobot kata paling berpengaruh</h4>
-                    {showChart && (computedTopHoax.length > 0 || computedTopFact.length > 0) && (
+                    <h4 className="text-sm font-semibold text-slate-900">Bobot kata LIME</h4>
+                    {showChart && globalMaxAbsScore > 0 && (
                         <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                            Panjang batang menunjukkan besar pengaruh relatif. Kedua arah memakai skala yang sama.
+                            Grafik menampilkan hingga {chartBarLimit} batang per arah pada skala yang sama.
                         </p>
                     )}
                 </header>
@@ -295,18 +259,18 @@ export default function LimeHighlighter({
                             {direction.items.length > 0 ? (
                                 <ul className="space-y-2.5">
                                     {direction.items.map((item, index) => (
-                                        <li key={index} className="space-y-1">
+                                        <li key={item.word} className="space-y-1">
                                             <div className="flex items-baseline justify-between gap-2 text-xs">
                                                 <span className="min-w-0 font-medium text-slate-800 [overflow-wrap:anywhere]">{item.word}</span>
                                                 <span className={"shrink-0 rounded px-1.5 py-0.5 font-mono font-semibold tabular-nums " + direction.accent}>
-                                                    {direction.sign}{item.score.toFixed(4)}
+                                                    {item.weight > 0 ? "+" : ""}{item.weight.toFixed(4)}
                                                 </span>
                                             </div>
-                                            {showChart && (
+                                            {showChart && index < chartBarLimit && (
                                                 <div className="h-1.5 overflow-hidden rounded-full bg-white" aria-hidden="true">
                                                     <div
                                                         className={"h-full rounded-full " + direction.fill}
-                                                        style={{ width: (item.score / globalMaxAbsScore) * 100 + "%" }}
+                                                        style={{ width: (Math.abs(item.weight) / globalMaxAbsScore) * 100 + "%" }}
                                                     />
                                                 </div>
                                             )}

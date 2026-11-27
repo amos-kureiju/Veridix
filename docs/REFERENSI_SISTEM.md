@@ -380,7 +380,7 @@ Pembaruan integrasi **18 November 2026** dijelaskan pada [Panduan Arsitektur dan
 | Preferensi | Perilaku |
 | --- | --- |
 | `show_lime_chart` | Mengatur grafik batang; penjelasan dan peringatan penting tetap tersedia. |
-| `lime_top_words` | Hanya `3`, `5`, atau `7`, per kelompok penaik/penurun skor. |
+| `lime_top_words` | Maksimum `3`, `5`, atau `7` batang per kelompok penaik/penurun skor. Daftar angka memuat semua bobot kata positif dan negatif yang tersedia. |
 | Kata tersedia lebih sedikit | Tampilkan yang tersedia tanpa mengisi kekurangan. |
 | Batas tampilan berubah | Bobot, voting, prediksi, dan parameter eksperimen tetap sama. |
 

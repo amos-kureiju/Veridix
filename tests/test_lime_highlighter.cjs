@@ -115,6 +115,29 @@ test('LIME exposes both signs and shares one chart scale regardless of the model
     assert.deepEqual([...elements(tree)].flatMap(node => node.props.style?.width ?? []), ['100%', '25%']);
 });
 
+test('the top-three limit applies to bars while every highlighted word keeps its numeric row', () => {
+    const tokens = [
+        { word: 'satu', weight: -0.4, influence: 'KE_TIDAK_HOAKS' },
+        { word: 'dua', weight: -0.2, influence: 'KE_TIDAK_HOAKS' },
+        { word: 'tiga', weight: -0.3, influence: 'KE_TIDAK_HOAKS' },
+        { word: 'empat', weight: 0.1, influence: 'KE_HOAKS' },
+        { word: 'lima', weight: -0.1, influence: 'KE_TIDAK_HOAKS' },
+        { word: 'enam', weight: -0.5, influence: 'KE_TIDAK_HOAKS' },
+    ];
+    const tree = Highlighter({
+        text: 'satu dua tiga empat lima enam dan enam',
+        tokens,
+        topWordsCount: 3,
+    });
+    const repeated = [...elements(inline(tree))].filter(node => text(node) === 'enam');
+    assert.deepEqual(repeated.map(node => node.props.title), ['Bobot Pengaruh: -0.5000', 'Bobot Pengaruh: -0.5000']);
+
+    const rows = [...elements(tree)].filter(node => node.type === 'li');
+    const expected = ['empat+0.1000', 'enam-0.5000', 'satu-0.4000', 'tiga-0.3000', 'dua-0.2000', 'lima-0.1000'];
+    assert.deepEqual(rows.map(text), expected);
+    assert.deepEqual(rows.filter(row => [...elements(row)].some(node => node.props.style?.width)).map(text), expected.slice(0, 4));
+});
+
 test('hiding the chart keeps actual weights and does not invent a decision or a sample count', () => {
     const tree = Highlighter({ showChart: false, tokens: [
         { word: 'sumber', weight: -0.12, influence: 'KE_TIDAK_HOAKS' },

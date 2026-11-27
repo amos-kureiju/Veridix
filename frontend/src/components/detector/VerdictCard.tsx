@@ -463,8 +463,6 @@ export default function VerdictCard({
                             <LimeHighlighter
                                 tokens={limeTokens}
                                 text={d.explanation?.teks_dijelaskan || d.teks_dinilai || undefined}
-                                topHoax={d.explanation?.top_hoax_words}
-                                topFact={d.explanation?.top_fact_words}
                                 showChart={viewSettings.show_lime_chart}
                                 topWordsCount={viewSettings.lime_top_words ?? 3}
                                 prediction={limePredictionLabel}

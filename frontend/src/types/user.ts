@@ -30,7 +30,7 @@ export interface ChangePasswordPayload {
 export interface UserSettings {
     auto_ocr_preview: boolean;
     show_lime_chart: boolean;
-    // Batas jumlah kata yang ditampilkan dari hasil LIME yang tersedia.
+    // Batas jumlah batang grafik LIME per arah pengaruh.
     lime_top_words?: LimeTopWords;
     // Parameter eksperimen LIME; bukan pengaturan jumlah kata tampilan.
     lime_num_features?: 3 | 5 | 7;

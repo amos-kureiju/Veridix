@@ -108,7 +108,7 @@ Pencocokan versi checkpoint/tokenizer/pipeline dengan hasil historis belum terse
 - Prioritas teks inline adalah teks yang dijelaskan, lalu teks praproses yang tersedia. Jika keduanya hilang pada hasil lama, tampilkan kata atribusi yang tersedia; jangan menempelkan atribusi ke seluruh masukan mentah seolah semuanya dijelaskan.
 - Teks praproses tetap diberi batas makna sebelum tokenizer. Kata yang tidak disorot tidak otomatis berarti tidak berpengaruh atau pasti sudah dibaca model.
 - `agreement_ratio` tidak diteruskan sebagai `confidenceScore`. Denominator seed tidak diberi angka bawaan. Keputusan seed yang valid dapat membentuk rasio aktual; bila jumlah tidak tersedia, tampilkan persentase kesepakatan yang memang tersedia dengan label yang jelas. Metadata bertentangan dinyatakan tidak konsisten.
-- Preferensi grafik/jumlah kata hanya mengubah penyajian. Bobot, fungsi skor LIME, jumlah sampel, dan keputusan model tidak berubah karena preferensi tampilan.
+- Sorotan dan daftar angka membaca bobot bertanda yang sama dari `explanation.tokens`. Setiap kata dengan bobot positif atau negatif memiliki satu baris angka, termasuk saat kata itu muncul berulang. Preferensi Top 3/5/7 membatasi jumlah batang grafik per arah.
 
 ## 8. Pengujian dan batas bukti
 

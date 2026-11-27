@@ -365,7 +365,7 @@ test('collapsing and expanding an existing LIME explanation preserves its data w
     const highlighter = tree => [...elements(tree)].find(node => node.type === 'LimeHighlighter');
     const initial = parent.render();
     assert.equal(toggle(initial).props['aria-expanded'], true);
-    const firstProps = highlighter(initial).props;
+    assert.deepEqual(JSON.parse(JSON.stringify(highlighter(initial).props.tokens)), result.data.explanation.tokens);
     toggle(initial).props.onClick();
     const collapsed = parent.render();
     assert.equal(toggle(collapsed).props['aria-expanded'], false);
@@ -380,8 +380,8 @@ test('collapsing and expanding an existing LIME explanation preserves its data w
     assert.deepEqual(JSON.parse(JSON.stringify(restored.tokens)), result.data.explanation.tokens);
     assert.equal(restored.tokens[0].weight, 0.1234);
     assert.equal(restored.tokens[1].weight, -0.4321);
-    assert.equal(restored.topHoax, firstProps.topHoax);
-    assert.equal(restored.topFact, firstProps.topFact);
+    assert.equal(restored.topHoax, undefined);
+    assert.equal(restored.topFact, undefined);
     assert.equal(JSON.stringify(result), original);
     assert.equal(explanationRequests, 0);
 });

@@ -156,7 +156,7 @@ export default function SettingsPage() {
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-slate-900">Tampilan Penjelasan Hasil</h3>
-                            <p className="text-xs text-slate-400">Atur tampilan grafik dan jumlah kata pada penjelasan LIME.</p>
+                            <p className="text-xs text-slate-400">Atur grafik pengaruh kata pada penjelasan LIME.</p>
                         </div>
                     </div>
 
@@ -200,12 +200,12 @@ export default function SettingsPage() {
                             </button>
                         </div>
 
-                        {/* Opsi 3: Jumlah kata */}
+                        {/* Opsi 3: Jumlah batang */}
                         <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <p className="font-bold text-slate-800">Batas Tampilan Kata Teratas LIME</p>
+                                <p className="font-bold text-slate-800">Jumlah Batang Grafik LIME</p>
                                 <p className="text-slate-500 text-[11px] mt-0.5">
-                                    Batasi jumlah kata yang ditampilkan dari hasil LIME yang tersedia, tanpa mengubah bobot atau hasil prediksi.
+                                    Atur jumlah batang per arah. Angka bobot tetap tampil untuk setiap kata yang disorot.
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export default function SettingsPage() {
                                                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                             }`}
                                     >
-                                        Top {num} Kata
+                                        Top {num}
                                     </button>
                                 ))}
                             </div>

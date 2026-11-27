@@ -26,6 +26,18 @@ Pada UI sekarang, teks lebih dari 60 kata atau pilihan analisis naskah memakai j
 
 Skrip evaluasi memanggil inti inferensi, tetapi belum menguji seluruh gerbang HTTP, editor, autentikasi, atau database. Keberhasilan skrip tidak menggantikan pengujian melalui aplikasi.
 
+### Notifikasi unggahan dan gangguan layanan
+
+Penyesuaian aplikasi **27 November 2026**:
+
+- Penolakan format/berkas tetap memakai HTTP 400 atau 413; hasil OCR yang tidak memenuhi gerbang mutu tetap HTTP 422. Alasan pipeline ditampilkan pada notifikasi **Gambar belum dapat diproses**. Gambar buram tidak otomatis dinyatakan gagal; alasan mengikuti hasil pembacaan yang benar-benar tersedia.
+- HTTP 500/502/503/504, koneksi terputus, dan timeout tetap kegagalan layanan. Hook mempertahankan pesan JSON backend yang tersedia dan memberi pesan layanan yang sesuai bila proxy hanya mengirim HTML atau respons kosong. Kegagalan ini tidak diubah menjadi penolakan mutu atau hasil analisis.
+- [apiClient](../frontend/src/lib/apiClient.ts) mencatat penolakan OCR sebagai `[API Validation]` dan gangguan layanan OCR sebagai `[API Service]` melalui `console.warn`, lalu tetap menolak promise agar hook menampilkan notifikasi. Diagnostik tetap dibatasi pada metode, pathname, status, kode, dan timeout; log server tidak dihapus. Penanganan ini khusus kegagalan OCR yang sudah ditangani UI, tanpa mematikan pelaporan galat Next.js secara global.
+- [Form unggahan](../frontend/src/components/detector/NewsInputForm.tsx) mempertahankan preview, mengosongkan teks yang gagal dibaca, dan menonaktifkan analisis. **Coba lagi** mengulang gambar yang sama hanya setelah tindakan pengguna; **Pilih gambar lain** membuang konteks gambar lama sebelum memilih penggantinya. Pesan lama dihapus ketika percobaan baru dimulai. Penggantian/batal tetap mengabaikan respons terlambat.
+- OCR tetap memakai batas waktu request 180 detik. [Proxy Next.js](../frontend/next.config.mjs) diberi batas 330 detik agar tidak memutus OCR setelah bawaan 30 detik dan juga memberi ruang bagi request penjelasan naskah yang dibatasi 300 detik. Perubahan konfigurasi memerlukan restart Next.js. Backend yang berhenti tetap menyebabkan permintaan gagal.
+
+Verifikasi penyesuaian ini: **110 tes mock frontend lulus** melalui `test_frontend_guest_access.cjs`, `test_frontend_ocr.cjs`, `test_ocr_hook.cjs`, dan `test_multi_image_ocr.cjs`; TypeScript serta validasi konfigurasi terhadap versi Next.js terpasang lulus. Skenario mencakup penolakan kualitas, gangguan proxy/layanan, timeout, retry, dan pencegahan analisis sebelum OCR diterima. Ini bukan pengujian browser HP, OCR/checkpoint nyata, atau database pengguna.
+
 ## 2. Aturan yang dipertahankan selama baseline
 
 - Gunakan pipeline aktif yang sama untuk aplikasi dan skrip; jangan menyalin logika pembersihan ke notebook.

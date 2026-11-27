@@ -81,6 +81,18 @@ agreement_ratio = max(suara_hoaks, jumlah_seed - suara_hoaks) / jumlah_seed. Nil
 
 Ini acuan kode, bukan penetapan konfigurasi deployment atau evaluasi model baru. Perubahan artefak, pipeline, voting, tokenisasi, atau sampel LIME memerlukan identitas serta bukti yang sesuai.
 
+### 1.5 Koneksi lokal dan pengujian Google melalui Android
+
+Penyesuaian lokal **27 November 2026**: `frontend/.env` memakai satu `NEXT_PUBLIC_API_URL=/`. [Konfigurasi Next.js](../frontend/next.config.mjs) meneruskan `/api/:path*` ke `http://127.0.0.1:8000/api/:path*`; Next.js dan FastAPI dijalankan pada komputer yang sama. Browser mengakses API melalui origin halaman. [apiClient](../frontend/src/lib/apiClient.ts) mempertahankan pencatatan pathname tanpa query ketika base URL relatif. Berkas `.env` tidak dilacak Git.
+
+Batas waktu proxy menjadi 330 detik agar request OCR/analisis 180 detik dan penjelasan naskah 300 detik tidak terputus lebih awal oleh bawaan proxy 30 detik. Batas request frontend tetap berlaku. Penolakan OCR dan gangguan layanan ditampilkan sebagai notifikasi terpisah dari hasil model, dengan diagnostik yang dijelaskan pada [Panduan Pengujian OCR](PANDUAN_PENGUJIAN_OCR.md#notifikasi-unggahan-dan-gangguan-layanan).
+
+Untuk HTTP lokal, backend mempertahankan `COOKIE_SECURE=false`, `COOKIE_SAMESITE=lax`, dan `FRONTEND_URL=http://localhost:3000`. Client ID frontend/backend harus cocok. Google Cloud harus mengizinkan JavaScript origins `http://localhost` dan `http://localhost:3000`, tanpa path halaman. Origin IP LAN HTTP tetap tidak memenuhi [aturan Google](https://support.google.com/cloud/answer/15549257); allowlist CORS aplikasi mempunyai fungsi berbeda.
+
+Android 11 ke atas dapat memakai [Wireless debugging](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi) pada Wi-Fi yang sama: pasangkan dengan `adb pair IP_HP:PORT_PAIRING`, hubungkan dengan `adb connect IP_HP:PORT_DEBUGGING` bila belum terhubung otomatis, lalu jalankan `adb reverse tcp:3000 tcp:3000`. Port pairing dan port debugging dapat berbeda; salin masing-masing dari layar pengaturan HP. Buka `http://localhost:3000/auth/login` pada Chrome HP. [Reverse port forwarding](https://developer.android.com/develop/ui/views/layout/webapps/access-local-server#reverse-port-forwarding) membawa koneksi localhost HP ke Next.js di komputer; API diteruskan oleh Next.js. Kode pairing hanya dimasukkan pada terminal lokal.
+
+Verifikasi penyesuaian ini mencakup pemeriksaan konfigurasi, TypeScript, serta tujuh tes mock terarah untuk diagnostik API dan penanganan sesi dengan base relatif. Login Google melalui HP, koneksi ADB, dan database nyata belum diuji. Restart Next.js setelah mengubah konfigurasi atau `NEXT_PUBLIC_*`; restart backend setelah perubahan `.env` backend.
+
 ## 2. Inventaris fitur dan kontrak API
 
 Prefix bawaan `/api/v1` dibaca dari `src/core/config.py`, dan router didaftarkan melalui `main.py`. Verifikasi konfigurasi deployment serta `baseURL` klien agar prefix tidak terlewat atau ditambahkan dua kali.

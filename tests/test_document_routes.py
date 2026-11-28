@@ -156,7 +156,11 @@ class DocumentRouteTests(unittest.TestCase):
             "tokens": [{"word": "Klarifikasi", "weight": 0.125, "influence": "KE_HOAKS"}],
             "num_samples": 200,
         }
-        with patch.object(self.predictor, "explain_document_segment", return_value=actual_explanation) as explain:
+        with (
+            patch.object(self.predictor, "explain_document_segment", return_value=actual_explanation) as explain,
+            patch.object(detection_routes, "perf_counter", side_effect=[10.0, 12.5]),
+            self.assertLogs(detection_routes.logger, level="INFO") as logs,
+        ):
             response = self.client.post(EXPLAIN_PATH, json={
                 "explanation_token": segment["explanation_token"], "text": segment["text"],
             })
@@ -164,6 +168,10 @@ class DocumentRouteTests(unittest.TestCase):
         self.assertEqual(response.headers.get("Cache-Control"), "no-store")
         self.assertEqual(response.json()["explanation"], actual_explanation)
         explain.assert_called_once_with(clarification, segment["token_count"])
+        start, finish = [record.getMessage() for record in logs.records]
+        self.assertRegex(start, r"^LIME naskah mulai id=[0-9a-f]{32}$")
+        request_id = start.split("id=", 1)[1]
+        self.assertEqual(finish, f"LIME naskah selesai id={request_id} status_route=200 durasi_detik=2.500")
 
     def test_explanation_rejects_text_changes_and_cross_account_or_session_use(self):
         segment = self._explanation_payload()
@@ -218,10 +226,15 @@ class DocumentRouteTests(unittest.TestCase):
         with patch.object(self.predictor, "explain_document_segment", return_value={
             "explanation_available": True, "teks_dijelaskan": "Segmen lain."
         }) as explain:
-            with detection_routes._lime_lock:
+            with detection_routes._lime_lock, self.assertLogs(detection_routes.logger) as busy_logs:
                 busy = self.client.post(EXPLAIN_PATH, json=payload)
             self.assertEqual(busy.status_code, 503)
             explain.assert_not_called()
-            invalid_response = self.client.post(EXPLAIN_PATH, json=payload)
+            self.assertEqual(len(busy_logs.records), 1)
+            self.assertRegex(busy_logs.records[0].getMessage(), r"^LIME naskah sibuk id=[0-9a-f]{32} status=503$")
+            with self.assertLogs(detection_routes.logger) as invalid_logs:
+                invalid_response = self.client.post(EXPLAIN_PATH, json=payload)
             self.assertEqual(invalid_response.status_code, 502)
+            self.assertIn("status_route=502", invalid_logs.records[-1].getMessage())
+            self.assertFalse(detection_routes._lime_lock.locked())
         self.assertEqual(segment["status"], "dinilai")

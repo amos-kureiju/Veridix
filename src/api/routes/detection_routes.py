@@ -273,28 +273,39 @@ def explain_document(
     response.headers["Cache-Control"] = "no-store"
     claims = _document_explanation_claims(payload, current_user)
 
+    request_id = uuid4().hex
     if not _lime_lock.acquire(blocking=False):
+        logger.info("LIME naskah sibuk id=%s status=503", request_id)
         raise HTTPException(status_code=503, detail="Penjelasan lain sedang diproses. Coba lagi sebentar.")
+    started = perf_counter()
+    status_route = 500
     try:
+        logger.info("LIME naskah mulai id=%s", request_id)
         penilai = get_predictor()
         if penilai.document_model_identity() != claims.get("model"):
             raise HTTPException(status_code=409, detail="Model telah berubah. Analisis ulang naskah untuk meminta penjelasan.")
         explanation = penilai.explain_document_segment(payload.text, claims["token_count"])
-    except HTTPException:
+        if (
+            not isinstance(explanation, dict)
+            or explanation.get("explanation_available") is not True
+            or explanation.get("teks_dijelaskan") != payload.text
+        ):
+            raise HTTPException(status_code=502, detail="Penjelasan segmen gagal dibuat. Hasil klasifikasi tetap berlaku.")
+        result = ExplanationResponse(status="success", message="Penjelasan segmen tersedia.", explanation=explanation)
+        status_route = 200
+        return result
+    except HTTPException as exc:
+        status_route = exc.status_code
         raise
     except Exception as exc:
-        logger.error("LIME segmen naskah gagal (%s)", type(exc).__name__)
+        logger.error("LIME segmen naskah gagal id=%s error=%s", request_id, type(exc).__name__)
         raise HTTPException(status_code=500, detail="Penjelasan segmen gagal dibuat. Silakan coba lagi.") from None
     finally:
         _lime_lock.release()
-
-    if (
-        not isinstance(explanation, dict)
-        or explanation.get("explanation_available") is not True
-        or explanation.get("teks_dijelaskan") != payload.text
-    ):
-        raise HTTPException(status_code=502, detail="Penjelasan segmen gagal dibuat. Hasil klasifikasi tetap berlaku.")
-    return ExplanationResponse(status="success", message="Penjelasan segmen tersedia.", explanation=explanation)
+        logger.info(
+            "LIME naskah selesai id=%s status_route=%d durasi_detik=%.3f",
+            request_id, status_route, perf_counter() - started,
+        )
 
 
 # =====================================================================

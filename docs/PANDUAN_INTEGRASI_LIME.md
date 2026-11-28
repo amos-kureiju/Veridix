@@ -99,6 +99,8 @@ Alur `/explain` pada satu proses:
 
 Lock ini **per proses**. Tes interleaving tiruan tidak membuktikan deduplikasi lintas worker atau konkurensi PostgreSQL. Jika deployment beberapa worker memerlukan satu komputasi lintas proses, rancang koordinasi database/pekerjaan terpisah dan uji secara nyata.
 
+Endpoint `POST /api/v1/detect/document/explain` memakai lock LIME yang sama. Permintaan naskah yang mendapat lock dicatat sebagai `LIME naskah mulai` dan `LIME naskah selesai` dengan ID acak yang sama. `durasi_detik` mencakup pemeriksaan identitas model, pembuatan, dan validasi penjelasan sejak lock diperoleh. `status_route` mencatat hasil pada backend. Cocokkan waktu log backend dengan waktu respons gateway karena klien bisa menerima 504 sebelum backend selesai. Bila lock sedang terpakai, log `LIME naskah sibuk` menandai respons 503 pada jalur tersebut tanpa pengukuran komputasi. Log ini hanya memuat ID acak, status, durasi, dan jenis galat bila relevan.
+
 Pencocokan versi checkpoint/tokenizer/pipeline dengan hasil historis belum tersedia secara lengkap. Cache lama tidak boleh diklaim telah diverifikasi terhadap versi yang sama hanya karena memiliki field penjelasan. Lengkapi identitas versi sebelum menjanjikan reproduksi penjelasan historis; batas ini tetap tercatat pada Referensi Sistem.
 
 ## 7. Penyorotan dan konsensus yang jujur
@@ -119,6 +121,7 @@ node frontend/node_modules/typescript/bin/tsc -p frontend/tsconfig.json --noEmit
 node --test tests/test_frontend_ocr.cjs tests/test_ocr_hook.cjs tests/test_frontend_guest_access.cjs tests/test_verdict_feedback.cjs tests/test_lime_highlighter.cjs
 .\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_inference_text_contract tests.test_consensus_metadata tests.test_model_loading -q
 .\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_lime_routes -q
+.\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_document_routes -q
 .\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_ocr_routes -q
 .\.venv\Scripts\python.exe -B -X utf8 -m unittest tests.test_history_detection_flow -q
 ```

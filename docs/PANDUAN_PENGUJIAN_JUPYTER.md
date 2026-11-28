@@ -31,7 +31,9 @@ Sumber untuk memeriksa ulang keadaan itu adalah [log pelatihan](../log_training.
 
 Di VS Code, buka folder proyek, buka notebook, lalu pilih **Select Kernel → Python Environments → `.venv\Scripts\python.exe`**. Contoh sel pertama bekerja saat direktori kernel adalah akar proyek maupun `notebooks/`.
 
-Di notebook 03, isi teks diagnostik, aktifkan `jalankan_model_nyata = True`, lalu jalankan sel konfigurasi dan inferensi secara berurutan. Dengan pengaturan awal, *Run All* melewati model. Biarkan `jalankan_lime = False` untuk mengukur klasifikasi saja.
+Di sel `input-manual`, pilih `MODE_INPUT = "preset"` dan `KASUS_PRESET` untuk mencoba contoh bawaan. Untuk klaim publik di luar pilot, pilih `MODE_INPUT = "manual"` dan isi `TEKS_DIAGNOSTIK_SENDIRI`, `SUMBER_DIAGNOSTIK` dengan tautan dan tanggal rujukan, serta `HARAPAN_DIAGNOSTIK` dengan perilaku sistem yang ingin diperiksa.
+
+Aktifkan `jalankan_model_nyata = True` saat ingin memakai checkpoint, lalu jalankan sel input, pratinjau, klasifikasi, dan hasil secara berurutan. Dengan pengaturan awal, *Run All* melewati model. Biarkan `jalankan_lime = False` untuk mengukur klasifikasi saja.
 
 ```python
 from pathlib import Path
@@ -70,7 +72,7 @@ Baca **status** lebih dahulu. Dengan aturan aplikasi bawaan `unanimous`, tiga su
 
 Uji manual awal meliputi satu klaim politik, satu teks terlalu pendek, dan satu teks jelas di luar topik politik. Tulis harapan sebelum eksekusi, misalnya “teks terlalu pendek ditolak tanpa suara seed”. Untuk klaim politik yang layak dinilai, catat keputusan yang benar-benar muncul. Satu contoh dengan keluaran tertentu hanya menunjukkan perilaku pada input tersebut.
 
-Jika ingin melihat LIME, jalankan `penilai.nilai(teks_manual, explain=True, debug=True)` pada sel tersendiri, khusus input yang layak dijelaskan. Catat ketersediaan penjelasan, fitur, arah bobot, dan waktu pengukuran. LIME menjelaskan **rerata skor kelas hoaks per seed** di sekitar satu teks. Uji stabilitas atau kesetiaan LIME mempunyai skrip dan ukuran tersendiri. [Panduan integrasi LIME](PANDUAN_INTEGRASI_LIME.md)
+Jika ingin melihat LIME, aktifkan `jalankan_lime = True` di sel input. Jalankan ulang klasifikasi sebelum sel LIME karena sel input mereset hasil sebelumnya. Sel LIME memeriksa kecocokan teks serta daftar kata dan bobot sebelum mencatat penjelasan selesai. Aktifkan `tampilkan_grafik_lime = True` di sel input bila memerlukan grafik. Catat status, fitur, arah bobot, dan durasi klasifikasi ulang bersama LIME. LIME menjelaskan **rerata skor kelas hoaks per seed** di sekitar satu teks. Uji stabilitas atau kesetiaan LIME mempunyai skrip dan ukuran tersendiri. [Panduan integrasi LIME](PANDUAN_INTEGRASI_LIME.md)
 
 ## 4. Membawa tes terminal ke notebook sistem
 

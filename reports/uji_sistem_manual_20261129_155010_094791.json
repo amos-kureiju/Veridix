@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "git_commit": "e54c28d1bc3dd170ec26f4bfa8c6b50e5500908d",
+  "git_dirty": true,
+  "notebook_sha256": "1014bfd744a96c4e1ee718aefb35fddc2ae7c2814be4fdb721932ddd3cee605b",
+  "started_at": "2026-11-29T15:50:09+07:00",
+  "cases": [
+    {
+      "id": "browser:session#1",
+      "case_id": "browser:session",
+      "mode": "browser_manual",
+      "status": "lulus",
+      "expected": "Login akun uji berhasil. /api/v1/auth/me dan /api/v1/users/history menerima respons dengan token akun uji. Logout mengembalikan status tamu.",
+      "observed": "Login akun berhasil; endpoint /api/v1/auth/me dan /api/v1/users/history merespons 200 OK dengan token akun; logout mengembalikan status tamu.",
+      "evidence": "Catatan observasi pengguna tentang sesi dan riwayat. Nama dan versi browser belum terkonfirmasi.",
+      "recorded_at": "2026-11-26T16:08:22+07:00",
+      "git_commit": "a55a391ef31ac98bfd6367e930aebd555d3b34a4",
+      "git_dirty": true
+    },
+    {
+      "id": "browser:guest#1",
+      "case_id": "browser:guest",
+      "mode": "browser_manual",
+      "status": "lulus",
+      "expected": "Halaman utama terlihat; analisis/unggah tamu meminta login tanpa mengirim deteksi.",
+      "observed": "Halaman utama menampilkan Mode Tamu; banner tamu terlihat; analisis tanpa login mengarahkan ke halaman masuk.",
+      "evidence": "Catatan observasi pengguna tentang mode tamu. Nama dan versi browser belum terkonfirmasi.",
+      "recorded_at": "2026-11-26T16:08:22+07:00",
+      "git_commit": "a55a391ef31ac98bfd6367e930aebd555d3b34a4",
+      "git_dirty": true
+    },
+    {
+      "id": "browser:lime#1",
+      "case_id": "browser:lime",
+      "mode": "browser_manual",
+      "status": "lulus",
+      "expected": "LIME diminta terpisah; kegagalannya mempertahankan verdict dan bobot yang tidak tersedia tetap jelas.",
+      "observed": "Pengguna mengonfirmasi bahwa penjelasan LIME naskah kembali tampil. Ringkasan mencatat HTTP 200 pada ketiga permintaan, dengan durasi backend 176,337 detik, 156,177 detik, dan 154,665 detik. Median durasi backend 156,177 detik.",
+      "evidence": "Konfirmasi pengguna dan ringkasan log dalam percakapan. Status lulus mencakup keberhasilan tampilan yang dilaporkan. Waktu percobaan, revisi layanan, browser dan versinya, jalur akses, nomor segmen, ID log, dan durasi Network belum tercatat.",
+      "recorded_at": "2026-11-29T15:50:10+07:00",
+      "git_commit": "e54c28d1bc3dd170ec26f4bfa8c6b50e5500908d",
+      "git_dirty": true
+    },
+    {
+      "id": "python:tests.test_backend_runtime#0",
+      "case_id": "python:tests.test_backend_runtime",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Launcher/reload dengan Uvicorn tiruan; tidak mengimpor main atau memulai server.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_auth_roles#0",
+      "case_id": "python:tests.test_auth_roles",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Login dan role pada akun sementara SQLite memori.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_model_loading#0",
+      "case_id": "python:tests.test_model_loading",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Loader, Torch dan bobot tiruan; integritas dan kegagalan pemuatan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_consensus_metadata#0",
+      "case_id": "python:tests.test_consensus_metadata",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Voting dan status dengan backend tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_inference_text_contract#0",
+      "case_id": "python:tests.test_inference_text_contract",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Kontrak teks dan pemotongan dengan backend tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_text_detection_integrity#0",
+      "case_id": "python:tests.test_text_detection_integrity",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "HTTP klaim, validasi hasil dan transaksi sesi tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_database_errors#0",
+      "case_id": "python:tests.test_database_errors",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Galat layanan database tiruan, tanpa startup/seeding.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_evaluasi_set_luar#0",
+      "case_id": "python:tests.test_evaluasi_set_luar",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Evaluator dan pra-pilot dengan manifest sementara dan predictor tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_ocr_cli#0",
+      "case_id": "python:tests.test_ocr_cli",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "CLI gambar pada OCR/model tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_ocr_evaluation#0",
+      "case_id": "python:tests.test_ocr_evaluation",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Evaluator OCR, denominator dan keluaran pada fixture sementara.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_ocr_routes#0",
+      "case_id": "python:tests.test_ocr_routes",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "HTTP OCR dengan pipeline tiruan dan larangan akses DB.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_document_analysis#0",
+      "case_id": "python:tests.test_document_analysis",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Segmentasi, rentang dan cakupan dengan backend tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_document_routes#0",
+      "case_id": "python:tests.test_document_routes",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Kontrak HTTP naskah pada fixture terisolasi.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_lime_routes#0",
+      "case_id": "python:tests.test_lime_routes",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Kontrak LIME dengan sesi dan predictor tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_lime_stability#0",
+      "case_id": "python:tests.test_lime_stability",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Regresi alat eksperimen dengan backend tiruan; bukan stabilitas model nyata.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_history_routes#0",
+      "case_id": "python:tests.test_history_routes",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Kepemilikan dan operasi riwayat pada SQLite memori.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_history_detection_flow#0",
+      "case_id": "python:tests.test_history_detection_flow",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Alur deteksi sampai riwayat pada SQLite memori dan model tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "python:tests.test_reporting_integrity#0",
+      "case_id": "python:tests.test_reporting_integrity",
+      "mode": "fixture_python",
+      "status": "belum_dijalankan",
+      "expected": "Statistik, nilai tidak tersedia dan kegagalan pada fixture terisolasi.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_frontend_guest_access.cjs#0",
+      "case_id": "node:tests/test_frontend_guest_access.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Tamu, sesi, payload dan kegagalan API pada harness tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_frontend_ocr.cjs#0",
+      "case_id": "node:tests/test_frontend_ocr.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Preview, suntingan dan pergantian gambar pada harness tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_ocr_hook.cjs#0",
+      "case_id": "node:tests/test_ocr_hook.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "HTTP tiruan, timeout, pembatalan dan konteks akun.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_multi_image_ocr.cjs#0",
+      "case_id": "node:tests/test_multi_image_ocr.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Urutan halaman dan OCR gagal sebagian pada harness tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_verdict_feedback.cjs#0",
+      "case_id": "node:tests/test_verdict_feedback.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Feedback setelah konfirmasi dan PDF yang tetap dinonaktifkan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_lime_highlighter.cjs#0",
+      "case_id": "node:tests/test_lime_highlighter.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Arah bobot, Unicode dan nilai LIME tidak tersedia.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_admin_users.cjs#0",
+      "case_id": "node:tests/test_admin_users.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Daftar/status akun dengan permintaan tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "node:tests/test_threshold_page.cjs#0",
+      "case_id": "node:tests/test_threshold_page.cjs",
+      "mode": "fixture_node",
+      "status": "belum_dijalankan",
+      "expected": "Ambang aktif, kegagalan dan pembatalan pada harness tiruan.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "ocr:fixture_jelas#0",
+      "case_id": "ocr:fixture_jelas",
+      "mode": "ocr_nyata",
+      "status": "belum_dijalankan",
+      "expected": "Fixture sample_panjang lolos OCR dan menghasilkan keputusan model valid tanpa pemotongan; bukan uji kebenaran klaim.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "preflight:teks#0",
+      "case_id": "preflight:teks",
+      "mode": "preflight",
+      "status": "belum_dijalankan",
+      "expected": "Pra-pemeriksaan teknis dan matriks 40 kelompok/10 per sel lengkap; pemotongan, penolakan input serta label tetap menjadi tinjauan manusia.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "preflight:ocr#0",
+      "case_id": "preflight:ocr",
+      "mode": "preflight",
+      "status": "belum_dijalankan",
+      "expected": "Pemeriksaan tanpa inferensi menerima 8 gambar/hash/transkripsi, dua ID per sel dari manifest 40 klaim.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "preflight:backend#0",
+      "case_id": "preflight:backend",
+      "mode": "preflight",
+      "status": "belum_dijalankan",
+      "expected": "Kedua GET tanpa token ke /api/v1/auth/me dan /api/v1/users/history pada backend uji merespons 401 atau 403.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:ocr_edit_claim#0",
+      "case_id": "browser:ocr_edit_claim",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "Preview dan edit terakhir dikirim ke /detect/text dengan sumber IMAGE; cocok setelah refresh riwayat.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:document#0",
+      "case_id": "browser:document",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "Naskah memakai /detect/document; urutan halaman, segmen dan cakupan benar selama sesi.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:cancel_account#0",
+      "case_id": "browser:cancel_account",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "Batal/ganti gambar atau akun mencegah respons lama mengisi konteks baru.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:history_feedback#0",
+      "case_id": "browser:history_feedback",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "ID hasil, riwayat dan feedback akun uji konsisten; sukses sesudah konfirmasi server.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:admin#0",
+      "case_id": "browser:admin",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "User ditolak pada akses admin; akun admin uji melihat data aktual dan ambang beku.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:camera#0",
+      "case_id": "browser:camera",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "Izin/capture/batal kamera dan cleanup stream diamati pada perangkat serta browser uji.",
+      "observed": "",
+      "evidence": ""
+    },
+    {
+      "id": "browser:pdf_unavailable#0",
+      "case_id": "browser:pdf_unavailable",
+      "mode": "browser_manual",
+      "status": "belum_dijalankan",
+      "expected": "Tombol Unduh PDF aplikasi dinonaktifkan dan menyatakan fitur belum tersedia.",
+      "observed": "",
+      "evidence": ""
+    }
+  ]
+}

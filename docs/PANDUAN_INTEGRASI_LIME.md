@@ -153,3 +153,38 @@ Pekerjaan berikutnya yang tetap terpisah:
 - Penyimpanan metadata historis dan koordinasi lintas worker bila menjadi kebutuhan deployment.
 
 Dokumen tidak menyatakan semua fitur, penelitian, atau jaminan bebas manipulasi sudah final. Bukti harus menyebut input, revisi kode, lingkungan, pemeriksaan yang dijalankan, hasil buruk/parsial, dan keterbatasannya.
+
+## 10. Rencana pemeriksaan 503 dan 504 pada LIME naskah
+
+Fokus tahap ini adalah satu permintaan `POST /api/v1/detect/document/explain`. Tujuannya menemukan titik gagal pada jalur yang dipakai browser dan memastikan hasil analisis segmen tetap tampil saat penjelasan gagal.
+
+### 10.1 Dasar pengujian sebelum perubahan
+
+Pada **29 November 2026**, `tests.test_document_routes` pada revisi `e558abc` lulus **11/11**. Tes memakai autentikasi dan model tiruan. Kasus lock sibuk menghasilkan 503 tanpa memanggil penjelasan baru. Hasil penjelasan yang merujuk segmen lain menghasilkan 502 dan lock dilepas. Latensi checkpoint asli dan perilaku gateway pada percobaan browser ini masih perlu diukur. [Tes rute naskah](../tests/test_document_routes.py)
+
+Kode menetapkan batas tunggu 300 detik di klien dan 330 detik di Next.js jika permintaan melewati rewrite Next.js. Catat host dan jalur dari tab **Network** untuk membedakan akses langsung ke API dari akses melalui proxy. Catat juga revisi layanan yang sedang diuji. Gateway lain dapat punya batasnya sendiri. [Hook deteksi](../frontend/src/hooks/useDetection.ts) · [Koneksi API](../frontend/src/lib/apiClient.ts) · [Rewrite Next.js](../frontend/next.config.mjs)
+
+### 10.2 Jalankan satu percobaan browser
+
+1. Pada lingkungan uji dengan akun uji, buka **Network** dan log backend. Utamakan jalur akses yang sebelumnya gagal jika tersedia untuk pengujian. Pakai satu naskah politik publik di luar sampel pilot. Catat tanggal dan zona waktu, revisi aplikasi, jalur akses, serta browser dan versinya.
+2. Analisis naskah dan pilih satu segmen berstatus `dinilai` atau `ambigu` yang menyediakan tombol penjelasan. Catat nomor segmen dan jumlah kata atau token yang ditampilkan. Permintaan klasifikasi naskah menggunakan `/api/v1/detect/document`, kemudian penjelasan diminta terpisah.
+3. Klik **Tampilkan penjelasan** sekali. Catat waktu mulai, durasi yang terlihat di Network, status HTTP atau galat koneksi, jumlah permintaan penjelasan, serta pesan pada UI. Periksa apakah indikator menunggu berhenti, penjelasan tampil pada segmen yang dipilih bila berhasil, dan hasil klasifikasi tetap tampil.
+4. Cari `LIME naskah mulai`, `LIME naskah sibuk`, dan `LIME naskah selesai` pada waktu percobaan. Pasangkan log awal dan akhir lewat ID yang sama. ID ini ada di log backend sehingga pencocokan terhadap browser memakai waktu, jalur, dan satu percobaan pada satu waktu. Jika permintaan sudah putus, periksa apakah backend mencatat penyelesaian sebelum mencoba lagi. Bila log tak bisa dicocokkan, catat durasi backend sebagai belum diketahui.
+
+Simpan hanya waktu, status, durasi, ID log, dan ringkasan UI yang diperlukan. Keluarkan token, header autentikasi, identitas akun, dan isi request dari kutipan log atau tangkapan layar.
+
+### 10.3 Tentukan pemeriksaan lanjutan dari bukti
+
+| Pengamatan | Penafsiran dan langkah berikutnya |
+| --- | --- |
+| Browser menerima `200`, dan penjelasan tampil pada segmen yang dipilih. | Catat kasus lulus pada percobaan ini. Jika hendak menelusuri laporan timeout lama, ulangi pada jalur akses yang mengalami masalah dengan segmen yang sama. |
+| Browser menerima `503` dengan log `LIME naskah sibuk` yang cocok. | Lock LIME sedang terpakai di worker tersebut. Telusuri penjelasan yang beririsan pada worker dan rentang waktu yang sama. Jika hasil `503` tak memiliki log yang cocok, periksa sumber respons dan galat autentikasi, database, atau gateway sebelum menentukannya sebagai lock sibuk. |
+| Browser menerima HTTP `504` atau berhenti menunggu tanpa status HTTP, lalu backend mencatat `status_route=200` untuk percobaan yang sama. | Backend selesai setelah jalur klien berhenti menunggu. Bedakan `504` dari timeout klien tanpa respons, lalu cocokkan durasi backend dengan batas aktual jalur. Jika menguji langsung dan melalui proxy, gunakan backend yang sama, analisis baru untuk segmen yang sama, dan kondisi pemuatan model yang sebanding. |
+| Browser menerima `200` tetapi penjelasan tidak tampil, atau endpoint mengembalikan `502`. | Periksa kecocokan segmen, validasi respons, dan pesan UI. Penyelesaian komputasi backend saja belum memenuhi kriteria lulus di browser. |
+
+Ubah satu hal setelah penyebab terlokalisasi, lalu ulangi kasus yang sama. Jika lambatnya komputasi terukur, ukur waktu pemuatan dan pembuatan penjelasan sebelum mempertimbangkan optimasi. Jika batas pada jalur yang memutus respons terukur, cocokkan konfigurasi pada lapisan tersebut dengan durasi nyata sebelum mengubah timeout. Saat bukti belum cukup, pertahankan status penyebab sebagai belum diketahui. Satu percobaan hanya mendukung kesimpulan pada kondisi yang diuji.
+
+### 10.4 Catat hasil di Notebook 07
+
+1. Di `s07-014`, isi `BROWSER_OBSERVATIONS` untuk `case_id = "lime"` dari percobaan aktual. Gunakan `lulus` ketika penjelasan segmen tampil sesuai, `gagal` untuk percobaan yang mengalami kegagalan, dan `terblokir` jika prasyarat menghalangi percobaan. Pada `observed`, catat status dan perilaku UI. Pada `evidence`, catat lingkungan, waktu, dan log yang bisa dicocokkan. Aktifkan `RECORD_BROWSER_OBSERVATIONS` untuk mencatatnya.
+2. Tinjau attempt di `s07-016`. Di `s07-017`, aktifkan `WRITE_SYSTEM_REPORT` untuk menyimpan JSON setelah hasilnya sesuai observasi. Kembalikan kedua sakelar ke `False`. Gunakan nama JSON yang dicetak sebagai `RUN_SISTEM` di bagian 8 Notebook 06 jika laporan ini yang dipakai untuk rekap. [Notebook 07](../notebooks/07_uji_sistem_manual.ipynb) · [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb)

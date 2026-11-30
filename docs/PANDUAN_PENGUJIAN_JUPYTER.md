@@ -139,6 +139,23 @@ subprocess.run(
 
 Pertahankan arsip diagnostik delapan klaim yang telah dilihat. ID kandidat awal `PILOT_01`–`PILOT_12` diganti urut menjadi `PLT_001`–`PLT_012` pada 26 November 2026 untuk menghindari tabrakan dengan arsip. Isi klaim, label, dan kelompok tetap sama. Audit dengan hash manifest terdahulu tetap menjadi bukti untuk versi tersebut. Gunakan ID kandidat terbaru saat menyiapkan manifest gambar. Jika tersedia beberapa run, simpan masing-masing dengan nama baru dan nyatakan run mana yang dipakai beserta alasannya. Notebook 06 mengenali dua nama laporan pilot `v1` pada tabel. [Evaluator teks](../evaluasi_set_luar.py) · [Pemeriksaan manifest teks](../src/ml/pilot_preflight.py) · [Evaluator OCR berpasangan](../uji_ocr_berpasangan.py)
 
+### Pra-pemeriksaan 30 November 2026
+
+Manifest berisi **40 klaim dalam 40 kelompok**, masing-masing 10 per sel. Ditambahkan 12 klaim (`PLT_033`–`PLT_044`) dengan kutipan dari materi yang beredar, tanggal, serta rujukan dan cakupan label. Untuk judul yang mencampur kejadian nyata dengan atribusi atau alasan palsu, `bukti_label` menunjukkan bagian yang dinilai. Sel medsos–benar seluruhnya berasal dari kanal YouTube resmi beberapa instansi, dan tujuh klaim formal–keliru ditelusuri melalui satu penerbit cek fakta. Keragaman platform dan pemisahan pengaruh gaya dari sumber masih terbatas. [Manifest klaim](../data/pilot_40_klaim.csv)
+
+Audit dengan tokenizer lokal menemukan **0 kecocokan persis teks atau ID kelompok**, **0 galat tokenizer**, dan **33 masukan yang lolos gerbang input**. Pemeriksaan mencakup train, validation, dev-test, pasangan A/B, dan arsip diagnostik delapan klaim. Kemiripan trigram tertinggi adalah 0,087 setelah pembulatan. Pasangan dengan nilai tertinggi berbagi nama lembaga dan membahas peristiwa berbeda. Tujuh klaim (`PLT_022`, `PLT_027`, `PLT_028`, `PLT_029`, `PLT_033`, `PLT_042`, `PLT_043`) berstatus `di_luar_domain` dan tetap disertakan dalam penyebut pilot. Pemotongan diperiksa pada 33 masukan yang lolos dan tidak ditemukan, sedangkan pada tujuh lainnya belum terukur. Audit ini berlangsung sebelum inferensi dan tidak mengukur akurasi. [Audit pra-pilot untuk hash manifest ini](../reports/audit_pra_pilot_20261130_40_klaim.csv)
+
+Notebook 07 menampilkan jumlah dan kecocokan hash saat sel `s07-012` dijalankan sesudah `s07-002`. Untuk mencatat percobaan baru, jalankan juga `s07-004` sebelum mengaktifkan `RUN_TEXT_PREFLIGHT`. Audit terdahulu tetap menyimpan hasil untuk versi masing-masing. [Notebook 07](../notebooks/07_uji_sistem_manual.ipynb)
+
+Pemilihan dua calon ID pertama per sel menghasilkan daftar berikut dari manifest yang diaudit. `data/pilot_ocr_8.json` masih menunggu gambar sumber yang dapat digunakan, pembacaan manual, dan SHA-256 gambar. Jika suatu gambar sumber tidak tersedia, dokumentasikan alasan dan aturan penggantian sebelum melihat prediksi.
+
+| Sel | Calon gambar |
+|---|---|
+| Formal, benar | `PLT_001`, `PLT_002` |
+| Formal, keliru | `PLT_027`, `PLT_036` |
+| Medsos, benar | `PLT_013`, `PLT_014` |
+| Medsos, keliru | `PLT_005`, `PLT_006` |
+
 ## 6. Menyusun laporan Bab 4
 
 Untuk setiap **uji manual atau fungsional**, isi satu baris seperti di bawah. Cantumkan ID kasus dan perangkat uji. Gunakan input publik atau fixture. Saat membagikan notebook, keluarkan kredensial, token, identitas pribadi, atau isi naskah privat dari sel dan output.

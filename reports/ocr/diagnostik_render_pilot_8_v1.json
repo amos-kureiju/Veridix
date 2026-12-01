@@ -1,0 +1,758 @@
+{
+  "metadata": {
+    "waktu_eksekusi": "2026-12-01T09:33:07+07:00",
+    "manifest": "data\\sintetis\\pilot_ocr_8\\manifest.json",
+    "manifest_sha256": "2f220867142425965626093e5a4420f4d205ab0274fd38d4cf8f4d5e77134225",
+    "versi_pipeline": "1.2",
+    "hash_kebijakan": "bb81aca4be627e74db249bb9c3d2f1d679594e531e6f138705ad28c161ab7f2a",
+    "kebijakan_ocr": {
+      "max_bytes": 10485760,
+      "max_pixels": 20000000,
+      "format_diizinkan": [
+        "PNG",
+        "JPEG",
+        "MPO",
+        "WEBP"
+      ],
+      "min_karakter": 50,
+      "max_width_resize": 1400,
+      "padding_px": 15,
+      "aturan_gerbang": {
+        "min_kata": 10,
+        "min_conf_rata2": 0.6,
+        "maks_share_baris_rendah": null,
+        "maks_share_token_huruf_angka": null
+      },
+      "sambung_tanda_hubung": false,
+      "versi_pipeline": "1.2",
+      "konfigurasi_ocr": {
+        "lang": "id"
+      }
+    },
+    "aturan_konsensus": "unanimous",
+    "audit_model": {
+      "text_pipeline_sha256": "83dd3ee5188e3bc8c6faee3be50083eb2054be57102bb7abd43e71b52d3b2581",
+      "base_revision": "c2cd0b51ddce6580eb35263b39b0a1e5fb0a39e2",
+      "sha256_seed_42": "308b3e399eb5a5d7cd8c610c6c4c4805d07912fe003009300670b0ccd7dd750f",
+      "sha256_seed_123": "afc650aa29e8e07312a960aebef10af3d2f15bb4f970296b40ed2fcd26bee733",
+      "sha256_seed_999": "7883c1b70656d0bbf5bf9a41aa9825577ff419ed7b4ca45610a82e8246c76ed3"
+    },
+    "galat_pemuatan_model": null,
+    "latensi_benchmark": {
+      "berkas_uji": "data\\sintetis\\pilot_ocr_8\\PLT_001_sintetis.png",
+      "cold_kategori": "OK",
+      "cold_start_dtk": 11.742,
+      "warm_kategori": "OK",
+      "warm_start_dtk": 2.172
+    }
+  },
+  "ringkasan": {
+    "total_kasus": 8,
+    "diterima_ocr": 8,
+    "ditolak_kualitas": 0,
+    "ditolak_input": 0,
+    "galat_mesin": 0,
+    "berkas_tidak_ada": 0,
+    "galat_model": 0,
+    "galat_eksekusi": 0,
+    "pasangan_dibandingkan": 7,
+    "pasangan_label_berubah": 0,
+    "pasangan_suara_berubah": 0,
+    "cer_terukur": 8,
+    "cer_terukur_diterima": 8,
+    "rata2_cer_semua_terukur": 0.4202,
+    "rata2_cer_diterima": 0.4202,
+    "wer_terukur": 8,
+    "wer_terukur_diterima": 8,
+    "rata2_wer_semua_terukur": 2.7083,
+    "rata2_wer_diterima": 2.7083
+  },
+  "hasil_evaluasi": [
+    {
+      "id": "PLT_001",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_001_sintetis.png",
+      "transkripsi_manual": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027",
+        "teks_bersih": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027",
+        "dapat_dinilai": true,
+        "durasi_detik": 2.1684,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 106,
+          "ukuran_byte": 6894,
+          "sha256": "53e3a8a1b65385a6336879886986f5a4128f8d74a427ac029ec238fe1750ddde"
+        },
+        "fitur": {
+          "n_kata": 10,
+          "n_baris": 1,
+          "conf_rata2": 0.9928080439567566,
+          "conf_min": 0.9928080439567566,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 57,
+        "ref_words": 10
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.117807,
+          "123": 0.135784,
+          "999": 0.071232
+        },
+        "durasi_detik": 0.9599
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.117807,
+          "123": 0.135784,
+          "999": 0.071232
+        },
+        "durasi_detik": 0.8213
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_002",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_002_sintetis.png",
+      "transkripsi_manual": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+        "teks_bersih": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+        "dapat_dinilai": true,
+        "durasi_detik": 4.9543,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 178,
+          "ukuran_byte": 13818,
+          "sha256": "fc4eaf4baeeb85842e3d27c29686de77b89343478c3b42b62cf2a4a82e59919c"
+        },
+        "fitur": {
+          "n_kata": 17,
+          "n_baris": 3,
+          "conf_rata2": 0.9971091151237488,
+          "conf_min": 0.9947969317436218,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 126,
+        "ref_words": 17
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.828478,
+          "123": 0.599612,
+          "999": 0.844278
+        },
+        "durasi_detik": 0.8446
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.828478,
+          "123": 0.599612,
+          "999": 0.844278
+        },
+        "durasi_detik": 0.8263
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_027",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_027_sintetis.png",
+      "transkripsi_manual": "Pemerintah Republik Indonesia melalui Kementerian Komunikasi dan Digital (Komdigi) akan melakukan pemadaman internet secara nasional selama 3 (tiga) hari",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "Pemerintah Republik Indonesia melalui Kementerian Komunikasi dan Digital (Komdigi) akan melakukan pemadaman internet secara nasional selama 3 (tiga) hari",
+        "teks_bersih": "Pemerintah Republik Indonesia melalui Kementerian Komunikasi dan Digital (Komdigi) akan melakukan pemadaman internet secara nasional selama 3 (tiga) hari",
+        "dapat_dinilai": true,
+        "durasi_detik": 5.4291,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 182,
+          "ukuran_byte": 16366,
+          "sha256": "9e8cf36d43eecedd162bb13f4a489893f33b85d4d679974922cddcceba7c32a2"
+        },
+        "fitur": {
+          "n_kata": 19,
+          "n_baris": 3,
+          "conf_rata2": 0.9965536594390869,
+          "conf_min": 0.994433581829071,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 153,
+        "ref_words": 19
+      },
+      "evaluasi_teks_asli": {
+        "status": "di_luar_domain",
+        "label": null,
+        "votes_hoax": null,
+        "durasi_detik": 0.0001,
+        "alasan": "Teks di luar topik politik yang dipakai melatih sistem."
+      },
+      "evaluasi_teks_ocr": {
+        "status": "di_luar_domain",
+        "label": null,
+        "votes_hoax": null,
+        "durasi_detik": 0.0001,
+        "alasan": "Teks di luar topik politik yang dipakai melatih sistem."
+      },
+      "konsistensi": {
+        "label_sama": null,
+        "votes_sama": null,
+        "seed_sama": null
+      },
+      "keputusan_akhir": "TIDAK_DAPAT_DIBANDINGKAN"
+    },
+    {
+      "id": "PLT_036",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_036_sintetis.png",
+      "transkripsi_manual": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesia, Disebabkan Krisis Ekonomi",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesía Disebabkan Krisis Ekonomi",
+        "teks_bersih": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesía Disebabkan Krisis Ekonomi",
+        "dapat_dinilai": true,
+        "durasi_detik": 3.7331,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 139,
+          "ukuran_byte": 12114,
+          "sha256": "b061bb3a5f62646665d199efa7669586d2d203b5bc4c17d57d39e8a3dc26ec54"
+        },
+        "fitur": {
+          "n_kata": 12,
+          "n_baris": 2,
+          "conf_rata2": 0.9960302710533142,
+          "conf_min": 0.9930766820907593,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 2.381,
+        "wer_persen": 8.3333,
+        "char_errors": 2,
+        "word_errors": 1,
+        "ref_chars": 84,
+        "ref_words": 12
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesia, Disebabkan Krisis Ekonomi.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.99793,
+          "123": 0.995889,
+          "999": 0.998385
+        },
+        "durasi_detik": 0.8655
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesía Disebabkan Krisis Ekonomi.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.985561,
+          "123": 0.979301,
+          "999": 0.990683
+        },
+        "durasi_detik": 0.8567
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_013",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_013_sintetis.png",
+      "transkripsi_manual": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+        "teks_bersih": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+        "dapat_dinilai": true,
+        "durasi_detik": 5.2249,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 182,
+          "ukuran_byte": 15277,
+          "sha256": "03d3ab72d862f48ee5640dd2f8917310b0dd4398af6b970379f87c2639a8d705"
+        },
+        "fitur": {
+          "n_kata": 19,
+          "n_baris": 3,
+          "conf_rata2": 0.9979501167933146,
+          "conf_min": 0.9968660473823547,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 141,
+        "ref_words": 19
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.159172,
+          "123": 0.40041,
+          "999": 0.389602
+        },
+        "durasi_detik": 0.8494
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.159172,
+          "123": 0.40041,
+          "999": 0.389602
+        },
+        "durasi_detik": 0.8325
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_014",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_014_sintetis.png",
+      "transkripsi_manual": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih #Courtizen!",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih#Courtizen!",
+        "teks_bersih": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih#Courtizen!",
+        "dapat_dinilai": true,
+        "durasi_detik": 3.7709,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 144,
+          "ukuran_byte": 13301,
+          "sha256": "60c9ead97d9fead55d4ed6292efc4e0ddc36e576d82bc04cca2f0559e3fae398"
+        },
+        "fitur": {
+          "n_kata": 14,
+          "n_baris": 2,
+          "conf_rata2": 0.987932950258255,
+          "conf_min": 0.9868919849395752,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.9804,
+        "wer_persen": 13.3333,
+        "char_errors": 1,
+        "word_errors": 2,
+        "ref_chars": 102,
+        "ref_words": 15
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih #Courtizen!",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.541705,
+          "123": 0.733167,
+          "999": 0.685536
+        },
+        "durasi_detik": 0.8479
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih#Courtizen!",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.541705,
+          "123": 0.733167,
+          "999": 0.685536
+        },
+        "durasi_detik": 0.8323
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_005",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_005_sintetis.png",
+      "transkripsi_manual": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR",
+        "teks_bersih": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR",
+        "dapat_dinilai": true,
+        "durasi_detik": 4.5275,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 175,
+          "ukuran_byte": 14084,
+          "sha256": "0c706e89cc8b20485576f37cbc2cdc0588b8c478027ac344b6c8ca98d981e0ee"
+        },
+        "fitur": {
+          "n_kata": 16,
+          "n_baris": 3,
+          "conf_rata2": 0.9936138590176901,
+          "conf_min": 0.9835990071296692,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 109,
+        "ref_words": 16
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.133328,
+          "123": 0.085264,
+          "999": 0.249042
+        },
+        "durasi_detik": 0.8457
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "TIDAK BERPOLA HOAKS",
+        "votes_hoax": "0/3",
+        "seed_decisions": {
+          "42": 0,
+          "123": 0,
+          "999": 0
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.133328,
+          "123": 0.085264,
+          "999": 0.249042
+        },
+        "durasi_detik": 0.8224
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    },
+    {
+      "id": "PLT_006",
+      "kategori_kasus": "render_sintetis",
+      "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6.",
+      "jalur_gambar": "data\\sintetis\\pilot_ocr_8\\PLT_006_sintetis.png",
+      "transkripsi_manual": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN",
+      "status_berkas": "ada",
+      "ocr": {
+        "kategori": "OK",
+        "kode": "OK",
+        "pesan": "Teks berhasil dibaca dan memenuhi syarat untuk diverifikasi.",
+        "daftar_alasan": [],
+        "teks_mentah": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN",
+        "teks_bersih": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN",
+        "dapat_dinilai": true,
+        "durasi_detik": 4.8975,
+        "identitas_berkas": {
+          "format": "PNG",
+          "lebar": 900,
+          "tinggi": 175,
+          "ukuran_byte": 16475,
+          "sha256": "0119f19ed9269b01bf99ed80ca329add39f81a78d56aaa7ee40e85c8ec1443f1"
+        },
+        "fitur": {
+          "n_kata": 21,
+          "n_baris": 3,
+          "conf_rata2": 0.9904995759328207,
+          "conf_min": 0.9846218228340149,
+          "share_baris_conf_rendah": 0.0,
+          "share_token_huruf_angka": 0.0,
+          "n_pemenggalan_hubung": 0
+        }
+      },
+      "metrik_transkripsi": {
+        "tersedia": true,
+        "cer_persen": 0.0,
+        "wer_persen": 0.0,
+        "char_errors": 0,
+        "word_errors": 0,
+        "ref_chars": 146,
+        "ref_words": 21
+      },
+      "evaluasi_teks_asli": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.999266,
+          "123": 0.998351,
+          "999": 0.999515
+        },
+        "durasi_detik": 0.8481
+      },
+      "evaluasi_teks_ocr": {
+        "status": "dinilai",
+        "label": "BERPOLA HOAKS",
+        "votes_hoax": "3/3",
+        "seed_decisions": {
+          "42": 1,
+          "123": 1,
+          "999": 1
+        },
+        "agreement_ratio": 1.0,
+        "decision_rule": "unanimous",
+        "teks_dinilai": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN.",
+        "terpotong": false,
+        "debug_prob_per_seed": {
+          "42": 0.999266,
+          "123": 0.998351,
+          "999": 0.999515
+        },
+        "durasi_detik": 0.8285
+      },
+      "konsistensi": {
+        "label_sama": true,
+        "votes_sama": true,
+        "seed_sama": true
+      },
+      "keputusan_akhir": "SELESAI_DIEVALUASI"
+    }
+  ]
+}

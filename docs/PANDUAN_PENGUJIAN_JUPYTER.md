@@ -174,6 +174,20 @@ Untuk **hasil penelitian**, pakai urutan tabel berikut di 06 dan di dokumen:
 
 Saat mengutip tabel fungsional, simpan nama JSON yang diterbitkan 07 beserta SHA-256 yang ditampilkan 06. Cantumkan revisi dan keadaan direktori kerja saat pengujian. Pertahankan run gagal dan percobaan ulang agar perubahan hasil dapat ditelusuri. Pelatihan ulang memerlukan rancangan eksperimen dan versi model tersendiri. Evaluasi final LOCKBOX mengikuti protokol di tahap terpisah.
 
+### Bukti eksekusi Jupyter 1 Desember 2026
+
+**Angka dan figur Bab 4.** [Notebook 06 yang sudah dijalankan](../reports/figures/bab4_owchzsbz/bukti_jupyter_06.ipynb) memuat tabel, grafik, serta SHA-256 artefak sumber dan PNG. Versi sumber Notebook 06 tetap dapat dijalankan dari atas. Untuk ekspor baru, aktifkan `SIMPAN_FIGUR_BAB4` di sel `figur-bab4`. Setiap ekspor memakai direktori baru.
+
+| Bahasan | Figur 300 dpi | Cakupan yang disebutkan di naskah |
+|---|---|---|
+| Pelatihan | [Kurva CE per epoch](../reports/figures/bab4_owchzsbz/kurva_pelatihan_ce.png) | Train loss dan Macro-F1 validation untuk tiga seed. Diagnosis underfitting atau overfitting terbatas pada metrik dan empat epoch yang tercatat. |
+| Pilot teks | [Hasil empat sel](../reports/figures/bab4_owchzsbz/hasil_pilot_teks_per_sel.png) · [Matriks keputusan dan status](../reports/figures/bab4_owchzsbz/matriks_keputusan_dan_status.png) | Dari 40 masukan, 21 benar, 7 salah, 5 ambigu, dan 7 di luar domain. Empat dari lima salah tuduh hoaks terjadi pada sel medsos–benar. |
+| OCR | [CER/WER diagnostik sintetis](../reports/figures/bab4_owchzsbz/cer_wer_diagnostik_ocr_render.png) | Delapan gambar render bersih. Ketepatan transkripsi, kesesuaian keputusan berpasangan, dan kualitas gambar sumber dibahas dengan bukti masing-masing. |
+
+**Uji satu berita baru.** [Notebook 03 yang sudah dijalankan](../reports/bukti_jupyter_03_20261201_113427_306819.ipynb) mencatat satu klaim publik tentang peresmian Gedung Harapan Kita–Tokushukai. Masukan lolos guardrail dan tidak terpotong. Seed 42 dan 999 memilih kelas 0, sedangkan seed 123 memilih kelas 1. Voting bulat menghasilkan status `ambigu` dengan 1/3 suara hoaks. Bukti itu menunjukkan bagaimana pipeline menangani ketidaksepakatan pada satu kasus. [Rujukan Presiden RI](https://presidenri.go.id/siaran-pers/presiden-prabowo-resmikan-gedung-harapan-kita-tokushukai-perkuat-layanan-kesehatan-jantung-nasional/)
+
+Untuk mencoba klaim publik lain, buka Notebook 03 sumber dan jalankan `siapkan-kernel`. Di `input-manual`, gunakan `MODE_INPUT = "manual"`, isi teks klaim, URL dan tanggal sumber, serta tulis harapan sebelum melihat skor. Aktifkan `jalankan_model_nyata`, lalu jalankan `pratinjau-input`, `jalankan-model`, dan `tampilkan-hasil`. Simpan salinan berisi output jika diperlukan sebagai bukti. Model menerima teks klaim yang diproses dan memakai pola bahasa dari checkpoint IndoBERT. Tautan dan label acuan dicatat untuk pemeriksaan manusia. [Notebook 03 sumber](../notebooks/03_pengujian_inferensi_lokal.ipynb)
+
 ### Contoh laporan yang dapat dibuka di 06
 
 Pada **25 November 2026**, empat modul Python menjalankan 45 tes dan satu berkas frontend menjalankan 27 tes. Semuanya lulus pada fixture. Pra-pemeriksaan menemukan 12 kelompok klaim unik dari target 40. Percobaan gambar pertama berhenti pada mesin OCR sebelum klasifikasi. Untuk menampilkan tabel lengkap, isi `RUN_SISTEM` dengan nama [laporan uji sistem pertama](../reports/uji_sistem_manual_20261125_070730_248494.json).

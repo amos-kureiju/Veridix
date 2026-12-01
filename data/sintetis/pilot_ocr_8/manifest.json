@@ -1,0 +1,66 @@
+[
+  {
+    "id": "PLT_001",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_001_sintetis.png",
+    "transkripsi_manual": "DPR sahkan 20 RUU menjadi UU selama masa sidang 2026-2027",
+    "sha256_gambar": "53e3a8a1b65385a6336879886986f5a4128f8d74a427ac029ec238fe1750ddde",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_002",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_002_sintetis.png",
+    "transkripsi_manual": "DPR RI menyetujui Rancangan Undang-Undang (RUU) tentang Tata Cara Pembentukan Undang-Undang menjadi RUU Usul Inisiatif DPR RI.",
+    "sha256_gambar": "fc4eaf4baeeb85842e3d27c29686de77b89343478c3b42b62cf2a4a82e59919c",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_027",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_027_sintetis.png",
+    "transkripsi_manual": "Pemerintah Republik Indonesia melalui Kementerian Komunikasi dan Digital (Komdigi) akan melakukan pemadaman internet secara nasional selama 3 (tiga) hari",
+    "sha256_gambar": "9e8cf36d43eecedd162bb13f4a489893f33b85d4d679974922cddcceba7c32a2",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_036",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_036_sintetis.png",
+    "transkripsi_manual": "Prabowo Resmi Akan Tutup Program MBG di Seluruh Indonesia, Disebabkan Krisis Ekonomi",
+    "sha256_gambar": "b061bb3a5f62646665d199efa7669586d2d203b5bc4c17d57d39e8a3dc26ec54",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_013",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_013_sintetis.png",
+    "transkripsi_manual": "Kini, MK menegaskan bahwa setiap perubahan yang berdampak pada jumlah belanja pemerintah pusat menurut fungsi harus mendapat persetujuan DPR.",
+    "sha256_gambar": "03d3ab72d862f48ee5640dd2f8917310b0dd4398af6b970379f87c2639a8d705",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_014",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_014_sintetis.png",
+    "transkripsi_manual": "MK mengabulkan sebagian permohonan uji materiil UU Nomor 18 Tahun 2003 tentang Advokat nih #Courtizen!",
+    "sha256_gambar": "60c9ead97d9fead55d4ed6292efc4e0ddc36e576d82bc04cca2f0559e3fae398",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_005",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_005_sintetis.png",
+    "transkripsi_manual": "DPR RESMI TOLAK PENGESAHAN RUU PERAMPASAN ASET YANG DI AJUKAN PRESIDEN PRABOWO DALAM RAPAT PARIPURNA TERAKHIR",
+    "sha256_gambar": "0c706e89cc8b20485576f37cbc2cdc0588b8c478027ac344b6c8ca98d981e0ee",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  },
+  {
+    "id": "PLT_006",
+    "gambar": "data/sintetis/pilot_ocr_8/PLT_006_sintetis.png",
+    "transkripsi_manual": "GEMPAR HARI INI... PURBAYA RESMI DILANTIK JADI KETUA KPK DIAM-DIAM PRABOWO GEGERKAN DUNIA POLITIK JABATAN BARU PURBAYA BIKIN MAFIA KORUP JANTUNGAN",
+    "sha256_gambar": "0119f19ed9269b01bf99ed80ca329add39f81a78d56aaa7ee40e85c8ec1443f1",
+    "kategori": "render_sintetis",
+    "deskripsi": "Acuan berasal dari teks yang dirender. SHA-256 manifest teks e1bf38e410e673a5964d594403c45dbca774bfba88abfc8135d2ac7fb538c1f6."
+  }
+]

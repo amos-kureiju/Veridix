@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-01T20:45:40+07:00",
+  "git_commit": "fbd09d31ff5993ccf850c18973d44bccc59a6c08",
+  "git_dirty": true,
+  "training_log_sha256": "cf00236426c0322fa725d23ccfe7d1fd5579e0068458ee504eacd69e748193de",
+  "prediksi_val_dev_sha256": "91b4271c35cdccca714e9be8b91cfb99bed11b2fd9e4a70a623cf4a6f83cd49d",
+  "val_csv_sha256": "3dc085b19a4435fbada2504ce57e6ecefb5eac70cfd21a402602d15e31a35810",
+  "train_csv_sha256": "0ffd632a0836c8156e02ac41d6bd15ec4a91c0f29bb11c9fe1f3722c54f9dd32",
+  "checkpoint_audit": {
+    "text_pipeline_sha256": "83dd3ee5188e3bc8c6faee3be50083eb2054be57102bb7abd43e71b52d3b2581",
+    "base_revision": "c2cd0b51ddce6580eb35263b39b0a1e5fb0a39e2",
+    "sha256_seed_42": "308b3e399eb5a5d7cd8c610c6c4c4805d07912fe003009300670b0ccd7dd750f",
+    "sha256_seed_123": "afc650aa29e8e07312a960aebef10af3d2f15bb4f970296b40ed2fcd26bee733",
+    "sha256_seed_999": "7883c1b70656d0bbf5bf9a41aa9825577ff419ed7b4ca45610a82e8246c76ed3"
+  },
+  "runtime": {
+    "device": "cpu",
+    "seeds": [
+      42,
+      123,
+      999
+    ],
+    "max_len": 128,
+    "threshold": 0.5,
+    "batch_size": 4,
+    "cpu_threads": 2,
+    "mode": "checkpoint_ce_teks_beku_per_seed"
+  },
+  "parity_validation": {
+    "n": 236,
+    "total_decisions": 708,
+    "matched_decisions": 708,
+    "status": "PASS_708_OF_708",
+    "duration_seconds": 281.9257015000003
+  },
+  "train_n": 1660,
+  "train_duration_seconds": 1397.7591302,
+  "metrics": [
+    {
+      "seed": 42,
+      "train_correct": 1633,
+      "train_acc_persen": 98.37349397590361,
+      "train_macro_f1_persen": 98.37312498298533,
+      "val_correct": 230,
+      "val_acc_persen": 97.45762711864407,
+      "val_macro_f1_persen": 97.45689655172414
+    },
+    {
+      "seed": 123,
+      "train_correct": 1636,
+      "train_acc_persen": 98.55421686746988,
+      "train_macro_f1_persen": 98.55400696864112,
+      "val_correct": 228,
+      "val_acc_persen": 96.61016949152543,
+      "val_macro_f1_persen": 96.60797700323391
+    },
+    {
+      "seed": 999,
+      "train_correct": 1639,
+      "train_acc_persen": 98.73493975903614,
+      "train_macro_f1_persen": 98.73486216856818,
+      "val_correct": 229,
+      "val_acc_persen": 97.03389830508475,
+      "val_macro_f1_persen": 97.0334189308097
+    }
+  ],
+  "prediksi_train_sha256": "677b1f54d835110242c429e82a2e58f2c370e1a4ed3d65cc55bdff5c8c9a83f4"
+}

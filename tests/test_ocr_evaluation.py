@@ -252,6 +252,34 @@ class TestOCREvaluationMain(unittest.TestCase):
         ocr.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_pilot_rejects_synthetic_render_before_loading_engines(self):
+        claims, images = self.pilot_fixture()
+        images[0]["kategori"] = "render_sintetis"
+        self.save_manifest(images)
+        with self.engines() as (model, ocr), self.assertRaises(SystemExit) as failed:
+            self.invoke(extra=("--pilot-csv", str(claims), "--cek-pilot"))
+        self.assertEqual(failed.exception.code, 2)
+        model.assert_not_called()
+        ocr.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_synthetic_diagnostic_checks_hash_and_reports_category(self):
+        case = dict(self.case("render"), kategori="render_sintetis", sha256_gambar="0" * 64)
+        self.save_manifest([case])
+        with self.engines() as (model, ocr), self.assertRaises(SystemExit) as failed:
+            self.invoke()
+        self.assertEqual(failed.exception.code, 2)
+        model.assert_not_called()
+        ocr.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+        case["sha256_gambar"] = sha256(Path(case["gambar"]).read_bytes()).hexdigest()
+        self.save_manifest([case])
+        raw_ocr = dict(ocr_result(), berkas={"sha256": case["sha256_gambar"]})
+        with self.engines({"render": raw_ocr}):
+            self.assertEqual(self.invoke(), 0)
+        self.assertEqual(self.report()["hasil_evaluasi"][0]["kategori_kasus"], "render_sintetis")
+
     def test_pilot_binds_text_manifest_and_retains_a_changed_image_as_failure(self):
         claims, images = self.pilot_fixture()
         self.save_manifest(images)

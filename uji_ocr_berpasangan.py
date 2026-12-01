@@ -34,6 +34,7 @@ from uji_ujung_ke_ujung import write_report
 
 STATUS_DINILAI = ("dinilai", "ambigu")
 KATEGORI_TERUKUR = (KATEGORI_OK, KATEGORI_KUALITAS)
+KATEGORI_RENDER_SINTETIS = "render_sintetis"
 
 # METRIK TRANSKRIPSI: JARAK LEVENSHTEIN, CER, DAN WER
 
@@ -153,6 +154,8 @@ def validasi_pasangan_pilot(dataset, pilot):
     kelompok = Counter()
     for kasus in dataset:
         identitas = kasus["id"]
+        if kasus.get("kategori") == KATEGORI_RENDER_SINTETIS:
+            raise ValueError("Gambar render sintetis hanya untuk evaluasi diagnostik (--dataset).")
         if identitas not in pilot:
             raise ValueError(f"ID OCR {identitas} tidak ditemukan pada pilot teks.")
         baris = pilot[identitas]
@@ -161,7 +164,10 @@ def validasi_pasangan_pilot(dataset, pilot):
             raise ValueError(f"Transkripsi manual belum diisi untuk {identitas}.")
     if kelompok != {sel: 2 for sel in {(r["gaya"], r["label"]) for r in pilot.values()}}:
         raise ValueError("Manifest OCR pilot harus berisi dua klaim dari masing-masing sel.")
+    validasi_hash_gambar(dataset)
 
+
+def validasi_hash_gambar(dataset):
     hash_gambar = set()
     for kasus in dataset:
         identitas = kasus["id"]
@@ -404,12 +410,17 @@ def main(argv=None):
             dataset = DATASET_PASANGAN_DEFAULT
             manifest_bytes = json.dumps(dataset, sort_keys=True, ensure_ascii=False).encode("utf-8")
         validasi_manifest(dataset)
+        jumlah_render = sum(row.get("kategori") == KATEGORI_RENDER_SINTETIS for row in dataset)
         if pilot_sha:
             validasi_pasangan_pilot(dataset, pilot)
             if args.cek_pilot:
                 print(f"8 gambar dan 4 sel cocok | SHA-256 pilot teks {pilot_sha}")
                 print(f"SHA-256 manifest OCR {hashlib.sha256(manifest_bytes).hexdigest()}")
                 return 0
+        elif jumlah_render:
+            if jumlah_render != len(dataset):
+                raise ValueError("Gambar render sintetis memerlukan manifest diagnostik tersendiri.")
+            validasi_hash_gambar(dataset)
     except FileNotFoundError as exc:
         parser.error(f"Berkas masukan tidak ditemukan: {exc.filename}")
     except (OSError, ValueError, csv.Error) as exc:
@@ -430,7 +441,7 @@ def main(argv=None):
     latensi = ukur_latensi(dataset)
     hasil_kasus = [
         evaluasi_satu_kasus(row, evaluator, sha256_gambar=row["sha256_gambar"].casefold())
-        if pilot_sha else evaluasi_satu_kasus(row, evaluator)
+        if pilot_sha or jumlah_render else evaluasi_satu_kasus(row, evaluator)
         for row in dataset
     ]
     for row in hasil_kasus:

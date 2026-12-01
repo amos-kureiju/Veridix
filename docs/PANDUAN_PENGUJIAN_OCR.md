@@ -101,6 +101,17 @@ Pemeriksaan OCR pilot meminta dua ID per sel, transkripsi terisi, dan hash delap
 
 Saat ini jalur gambar relatif mengikuti direktori kerja. Jalankan perintah dari root proyek `E:\SEMESTER 5\TA\PROJECT`.
 
+### Diagnostik delapan gambar render bersih
+
+Generator memilih delapan ID yang sudah dicatat di panduan Jupyter dan membuat satu paket di `data/sintetis/pilot_ocr_8/`. Setiap gambar menampilkan seluruh teks klaim dengan font dan tata letak yang sama. Kategori `render_sintetis` tercatat pada metadata PNG, manifest, dan hasil evaluator. Kolom `transkripsi_manual` memakai teks yang dirender sebagai acuan, dengan spasi dirapikan. Generator menerbitkan gambar dan manifest bersama serta menolak direktori tujuan yang sudah ada.
+
+```powershell
+.\.venv\Scripts\python.exe buat_pilot_ocr_8.py
+.\.venv\Scripts\python.exe uji_ocr_berpasangan.py --dataset data/sintetis/pilot_ocr_8/manifest.json --output reports/ocr/diagnostik_render_pilot_8_v1.json
+```
+
+Perintah pertama hanya membentuk gambar dan menghitung SHA-256. Perintah kedua memverifikasi hash gambar sebelum menjalankan OCR dan model. Laporkan hasilnya sebagai pengujian gambar render bersih. Jalur `--pilot-csv` menolak kategori `render_sintetis` dan memakai manifest tersendiri untuk gambar sumber pada Notebook 07.
+
 ## 4. Urutan menjalankan tes
 
 ### A. Tes otomatis sebelum OCR nyata

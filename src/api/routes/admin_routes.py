@@ -1,13 +1,15 @@
+from datetime import date, datetime, time, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from uuid import UUID
-from sqlalchemy import func, or_
+from sqlalchemy import and_, case, func, or_
 from typing import Optional
 
 from src.database.session import get_db
 from src.database.models import PredictionLog, UserFeedback, User
 from src.core.auth_deps import require_admin
 from src.api.schemas import (
+    AdminDetectionTrendPoint,
     ThresholdUpdateRequest,
     ManagedUserItem,
     AdminUserListResponse,
@@ -20,6 +22,60 @@ router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 
 # Ambang keputusan per seed pada model beku (lihat src/ml/inference.py: probs >= 0.5)
 FROZEN_THRESHOLD = 0.5
+HOAX_LABELS = ("BERPOLA HOAKS", "HOAKS", "HOAX")
+NON_HOAX_LABELS = ("TIDAK BERPOLA HOAKS", "FACT", "FAKTA")
+WIB = timezone(timedelta(hours=7), "WIB")
+ONE_DAY = timedelta(days=1)
+
+
+def _utc_midnight_wib(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=WIB).astimezone(timezone.utc)
+
+
+def _detection_trends(db: Session, now: datetime) -> dict[str, list[AdminDetectionTrendPoint]]:
+    today = now.astimezone(WIB).date()
+    tomorrow = today + ONE_DAY
+    month_start = today.replace(day=1)
+    month_starts = [today.replace(month=month, day=1) for month in range(1, today.month + 1)]
+
+    # Batas akhir dihitung eksklusif. Pekan kalender dimulai Senin.
+    weeks_in_month = [month_start]
+    next_monday = month_start + timedelta(days=7 - month_start.weekday())
+    while next_monday <= today:
+        weeks_in_month.append(next_monday)
+        next_monday += timedelta(days=7)
+
+    windows = {
+        "minggu": [(day, day + ONE_DAY) for day in (today - timedelta(days=i) for i in range(6, -1, -1))],
+        "bulan": list(zip(weeks_in_month, weeks_in_month[1:] + [tomorrow])),
+        "tahun": list(zip(month_starts, month_starts[1:] + [tomorrow])),
+    }
+    periods = [(period, start, end) for period, buckets in windows.items() for start, end in buckets]
+    created_at = PredictionLog.created_at
+    counters = [
+        func.count(case((and_(created_at >= _utc_midnight_wib(start), created_at < _utc_midnight_wib(end)), 1)))
+        for _, start, end in periods
+    ]
+    rows = (
+        db.query(PredictionLog.pattern_label, *counters)
+        .filter(
+            created_at >= _utc_midnight_wib(min(start for _, start, _ in periods)),
+            created_at <= now,
+            func.lower(PredictionLog.process_status) == "dinilai",
+            PredictionLog.pattern_label.in_(HOAX_LABELS + NON_HOAX_LABELS),
+        )
+        .group_by(PredictionLog.pattern_label)
+        .all()
+    )
+    series = {period: [] for period in windows}
+    for i, (period, start, end) in enumerate(periods, start=1):
+        series[period].append(AdminDetectionTrendPoint(
+            start_date=start,
+            end_date=end - ONE_DAY,
+            non_hoax=sum(row[i] for row in rows if row[0] in NON_HOAX_LABELS),
+            hoax=sum(row[i] for row in rows if row[0] in HOAX_LABELS),
+        ))
+    return series
 
 
 @router.get("/stats")
@@ -30,11 +86,11 @@ def get_admin_dashboard_stats(
     total_detections = db.query(PredictionLog).count()
 
     total_hoaxes = db.query(PredictionLog).filter(
-        PredictionLog.pattern_label.in_(["BERPOLA HOAKS", "HOAKS", "HOAX"])
+        PredictionLog.pattern_label.in_(HOAX_LABELS)
     ).count()
 
     total_facts = db.query(PredictionLog).filter(
-        PredictionLog.pattern_label.in_(["TIDAK BERPOLA HOAKS", "FACT", "FAKTA"])
+        PredictionLog.pattern_label.in_(NON_HOAX_LABELS)
     ).count()
 
     # Status baru disimpan huruf kecil ("ambigu"); data lama mungkin "AMBIGU"
@@ -57,6 +113,7 @@ def get_admin_dashboard_stats(
             "total_hoaxes": total_hoaxes,
             "total_facts": total_facts,
             "total_ambiguous": total_ambiguous,
+            "detection_trends": _detection_trends(db, datetime.now(timezone.utc)),
             "active_threshold": FROZEN_THRESHOLD,
             "threshold_editable": False,
             "hoax_percentage": round((total_hoaxes / total_detections * 100), 1) if total_detections > 0 else 0.0,

@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 from typing import List, Optional, Any, Dict, Literal
 from uuid import UUID
-from datetime import datetime
+from datetime import date, datetime
 
 from src.utils.input_validation import MAX_CHARS
 
@@ -181,6 +181,13 @@ class UserHistoryItem(BaseModel):
 class UserHistoryResponse(BaseModel):
     status: str = "success"
     data: List[UserHistoryItem] = []
+
+class AdminDetectionTrendPoint(BaseModel):
+    start_date: date
+    end_date: date
+    non_hoax: int = Field(ge=0)
+    hoax: int = Field(ge=0)
+
 
 class ManagedUserItem(BaseModel):
     id: UUID

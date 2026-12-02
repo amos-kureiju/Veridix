@@ -1,3 +1,14 @@
+export type PeriodeTren = "minggu" | "bulan" | "tahun";
+
+export interface TitikTren {
+    start_date: string;
+    end_date: string;
+    non_hoax: number;
+    hoax: number;
+}
+
+export type DataTren = Record<PeriodeTren, TitikTren[]>;
+
 export interface GlobalStats {
     total_detections_today: number;
     total_detections_delta: number; // Persentase kenaikan dibanding kemarin
@@ -6,6 +17,7 @@ export interface GlobalStats {
     pending_feedbacks: number;
     active_threshold: number; // default: 0.50
     active_users_count: number;
+    detection_trends?: DataTren;
 }
 
 export interface AdminLogItem {

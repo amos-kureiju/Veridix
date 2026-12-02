@@ -121,14 +121,17 @@ Rujukan implementasi yang dibaca:
 | Feedback milik pengguna | `GET /api/v1/feedback/my` | Sesi terverifikasi; query dibatasi `UserFeedback.user_id`, dengan konteks `PredictionLog`. |
 | Daftar feedback admin | `GET /api/v1/admin/feedbacks` | Role serta parameter `status_filter`, `skip`, dan `limit`. |
 | Review admin | `PUT /api/v1/feedback/{feedback_id}/review` | Status, catatan, reviewer, dan waktu tinjauan. |
+| Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. |
 
 Tabel mencatat deklarasi route pada sumber, bukan keberhasilan server/database produksi. Kontrak lengkap riwayat, pagination, detail, dan penghapusan dikelola di [Panduan Riwayat](PANDUAN_RIWAYAT.md); tabel ini hanya inventaris lintas fitur.
+
+Seri tren mengelompokkan `PredictionLog.created_at` dalam WIB. `minggu` berisi tujuh hari termasuk hari ini, `bulan` berisi pekan kalender Senin–Minggu yang dibatasi oleh bulan berjalan, dan `tahun` berisi bulan sejak Januari. Semua seri berhenti pada hari ini. Setiap kelompok mengirim `start_date` dan `end_date` inklusif, serta jumlah `non_hoax` dan `hoax` dari hasil definitif berstatus `dinilai` (termasuk `DINILAI` lama). Jumlah nol berarti tidak ada hasil definitif dalam kelompok yang berhasil dihitung. Dashboard menampilkan keadaan tersendiri untuk seri yang belum tersedia dan respons yang gagal.
 
 ### 2.2 Fitur yang perlu dinyatakan ketersediaannya
 
 | Fitur | Ketentuan |
 | --- | --- |
-| Log global/dashboard admin | Inventarisasi route dan schema aktual; jangan mengarang kontrak. |
+| Log global/dashboard admin | Log terkini dan statistik memakai route admin masing-masing. |
 | PDF admin | Ada helper ReportLab di source; keberadaan helper tidak membuktikan endpoint/alur ekspor admin sudah terhubung. |
 | PDF hasil deteksi | Tombol pada kode yang pernah diperiksa dinonaktifkan; pisahkan dari PDF admin. |
 | CSV riwayat | Terdapat fungsi ekspor frontend; cakupan data yang dimuat dijelaskan di [Panduan Riwayat](PANDUAN_RIWAYAT.md). |

@@ -268,3 +268,26 @@ test('admin hook keeps missing or malformed thresholds unknown instead of invent
         harness.unmount();
     }
 });
+
+test('admin hook distinguishes zero detection counts from missing or invalid trends', async () => {
+    const zero = { start_date: '2026-12-01', end_date: '2026-12-01', non_hoax: 0, hoax: 0 };
+    const valid = { minggu: [zero], bulan: [zero], tahun: [zero] };
+
+    for (const [payload, expected, invalid] of [
+        [valid, valid, false],
+        [undefined, null, false],
+        [{ ...valid, minggu: [{ ...zero, hoax: '0' }] }, null, true],
+        [{ ...valid, tahun: [{ ...zero, end_date: '2026-11-31' }] }, null, true],
+    ]) {
+        const harness = pageHarness(async url => ({ data: { data:
+            url === '/api/v1/admin/stats' ? { detection_trends: payload } : [],
+        } }), 'hooks/useAdminDashboard.ts', 'useAdminDashboard');
+        harness.render();
+        harness.flushEffects();
+        await settle();
+        const state = harness.render();
+        assert.deepEqual(state.trends, expected);
+        assert.equal(Boolean(state.trendError), invalid);
+        harness.unmount();
+    }
+});

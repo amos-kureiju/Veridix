@@ -2,8 +2,9 @@
 
 import unittest
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
 from fastapi import FastAPI
@@ -12,7 +13,7 @@ from sqlalchemy import event
 from sqlalchemy.exc import OperationalError
 
 from tests import test_auth_roles as auth_fixture
-from src.api.routes import user_routes
+from src.api.routes import admin_routes, user_routes
 from src.database.models import AdminSetting, PredictionLog, ThresholdHistory
 
 
@@ -30,7 +31,7 @@ class TestReportingIntegrity(unittest.TestCase):
     def tearDown(self):
         self.memory.tearDown()
 
-    def add_prediction(self, label, status="dinilai", ratio=None, owner="USER", text=None):
+    def add_prediction(self, label, status="dinilai", ratio=None, owner="USER", text=None, created_at=None):
         with self.memory.session_factory() as db:
             row = PredictionLog(
                 user_id=self.memory.ids[owner],
@@ -40,6 +41,7 @@ class TestReportingIntegrity(unittest.TestCase):
                 pattern_label=label,
                 agreement_ratio=ratio,
                 latency_seconds=0.125,
+                created_at=created_at,
             )
             db.add(row)
             db.commit()
@@ -97,6 +99,45 @@ class TestReportingIntegrity(unittest.TestCase):
         self.assertEqual(data["total_facts"], 1)
         self.assertEqual(data["active_threshold"], 0.5)
         self.assertIs(data["threshold_editable"], False)
+
+    def test_detection_trends_group_definitive_logs_in_wib(self):
+        for label, status, stamp in (
+            ("FACT", "DINILAI", "2026-01-09T08:00:00+00:00"),
+            ("HOAKS", "dinilai", "2026-02-28T16:59:59+00:00"),
+            ("TIDAK BERPOLA HOAKS", "dinilai", "2026-02-28T17:00:00+00:00"),
+            ("BERPOLA HOAKS", "dinilai", "2026-03-01T17:00:00+00:00"),
+            ("FAKTA", "ambigu", "2026-03-01T17:00:00+00:00"),
+            ("HOAX", "ditolak", "2026-03-01T17:00:00+00:00"),
+            ("HOAKS", "di_luar_domain", "2026-03-01T17:00:00+00:00"),
+            ("HOAKS", "dinilai", "2026-03-02T06:00:00+00:00"),
+        ):
+            self.add_prediction(label, status=status, created_at=datetime.fromisoformat(stamp))
+
+        headers = self.memory.login("ADMIN")
+        with patch.object(admin_routes, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 3, 2, 5, tzinfo=timezone.utc)
+            response = self.client.get("/api/v1/admin/stats", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()["data"]["detection_trends"]
+
+        def point(start_date, end_date, non_hoax, hoax):
+            return dict(start_date=start_date, end_date=end_date, non_hoax=non_hoax, hoax=hoax)
+
+        self.assertEqual(data["minggu"], [
+            *[point(f"2026-02-{day}", f"2026-02-{day}", 0, 0) for day in range(24, 28)],
+            point("2026-02-28", "2026-02-28", 0, 1),
+            point("2026-03-01", "2026-03-01", 1, 0),
+            point("2026-03-02", "2026-03-02", 0, 1),
+        ])
+        self.assertEqual(data["bulan"], [
+            point("2026-03-01", "2026-03-01", 1, 0),
+            point("2026-03-02", "2026-03-02", 0, 1),
+        ])
+        self.assertEqual(data["tahun"], [
+            point("2026-01-01", "2026-01-31", 1, 0),
+            point("2026-02-01", "2026-02-28", 0, 1),
+            point("2026-03-01", "2026-03-02", 1, 1),
+        ])
 
     def test_threshold_get_reports_frozen_value_without_reading_legacy_setting(self):
         self.add_legacy_threshold()

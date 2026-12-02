@@ -2,7 +2,36 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { apiClient } from "@/lib/apiClient";
-import type { GlobalStats, AdminLogItem } from "@/types/admin";
+import type { GlobalStats, AdminLogItem, DataTren, PeriodeTren } from "@/types/admin";
+
+const PERIODE_TREN: readonly PeriodeTren[] = ["minggu", "bulan", "tahun"];
+
+function isDateKey(value: unknown): value is string {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function isCount(value: unknown): value is number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isDataTren(value: unknown): value is DataTren {
+    if (!value || typeof value !== "object") return false;
+    const periods = value as Record<string, unknown>;
+    return PERIODE_TREN.every((period) => {
+        const series = periods[period];
+        if (!Array.isArray(series) || series.length === 0) return false;
+        let lastEnd = "";
+        for (const point of series) {
+            if (!isDateKey(point?.start_date) || !isDateKey(point?.end_date) ||
+                point.start_date > point.end_date || point.start_date <= lastEnd ||
+                !isCount(point.non_hoax) || !isCount(point.hoax)) return false;
+            lastEnd = point.end_date;
+        }
+        return true;
+    });
+}
 
 export function useAdminDashboard() {
     const [stats, setStats] = useState<GlobalStats | null>(null);
@@ -82,8 +111,14 @@ export function useAdminDashboard() {
         }
     };
 
+    const rawTrends = stats?.detection_trends;
+    const trends = isDataTren(rawTrends) ? rawTrends : null;
+    const trendError = rawTrends !== undefined && !trends ? "Format data tren dari server tidak valid." : null;
+
     return {
         stats,
+        trends,
+        trendError,
         recentLogs,
         threshold,
         loading,

@@ -12,7 +12,7 @@ import {
     Download,
     Activity,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 
 /* Gaya bersama: satu warna hijau (emerald) + netral slate */
 const CARD = "bg-white border border-slate-200/80 rounded-3xl shadow-2xs";

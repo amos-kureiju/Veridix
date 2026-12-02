@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { ArrowLeft, Eye, ScanLine, UserRound, ShieldCheck } from "lucide-react";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 

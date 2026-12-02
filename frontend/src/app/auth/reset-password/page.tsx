@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { useRouter } from "next/navigation";
 import { AlertCircle, CheckCircle2, Check, KeyRound, Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";

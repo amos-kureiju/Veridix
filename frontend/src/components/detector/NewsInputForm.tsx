@@ -10,6 +10,7 @@ import {
     CheckCircle2,
     X,
     Edit3,
+    ScanText,
     Images,
     Info
 } from "lucide-react";
@@ -393,6 +394,15 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                             onRequireLogin={onRequireLogin}
                                             onUsePhoto={(file) => handleImageSelect(file, "camera")}
                                         />
+                                        {imageOperation === "prepare" && (
+                                            <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 shadow-sm">
+                                                <RefreshCw aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 motion-safe:animate-spin" />
+                                                <div>
+                                                    <p className="text-sm font-semibold">Menyiapkan foto kamera</p>
+                                                    <p className="mt-1 text-xs leading-relaxed text-slate-600">Foto sedang disiapkan sebelum dikirim untuk pembacaan teks.</p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
                                     /* HUMAN-IN-THE-LOOP TEXT CORRECTION BOX */
@@ -417,29 +427,75 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img src={imagePreview} alt="Pratinjau gambar yang diunggah" className="max-h-48 w-full rounded-xl border border-emerald-200 bg-white object-contain" />
 
-                                        <div className="space-y-2 rounded-2xl border border-emerald-200/70 bg-emerald-100/50 p-3.5">
-                                            <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-                                                <Edit3 className="h-3.5 w-3.5 text-emerald-600" />
-                                                <span>Periksa hasil OCR</span>
+                                        <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
+                                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 px-4 py-3">
+                                                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950">
+                                                    <ScanText aria-hidden="true" className="h-4 w-4 text-emerald-700" />
+                                                    <span>Ekstraksi teks gambar</span>
+                                                </div>
+                                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-emerald-800">PaddleOCR</span>
                                             </div>
-                                            <p className="text-[11px] leading-relaxed text-emerald-900/80">
-                                                {readingImage ? "Sedang membaca gambar. Tunggu sampai hasil OCR tersedia." : "Periksa dan sunting teks yang terbaca, terutama nama tokoh atau angka, sebelum dianalisis."}
-                                            </p>
-                                            <textarea
-                                                rows={5}
-                                                value={ocrText}
-                                                onChange={(e) => setOcrText(e.target.value)}
-                                                placeholder={readingImage ? "Sedang mengekstrak teks dengan PaddleOCR..." : "Hasil teks akan muncul di sini..."}
-                                                disabled={readingImage || !ocrAccepted || loading || blocked}
-                                                className="w-full resize-none rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-800 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-white/60"
-                                            />
-                                            <div className="flex items-center justify-between px-1 pt-1 text-[11px] text-slate-500">
-                                                <span>{ocrText.trim().length} karakter (min. 30)</span>
-                                                {readingImage && (
-                                                    <span role="status" className="flex items-center gap-1 font-medium text-emerald-700">
-                                                        <RefreshCw className="h-3 w-3 animate-spin" /> Sedang membaca teks gambar...
-                                                    </span>
-                                                )}
+
+                                            {readingImage && (
+                                                <div role="status" className="space-y-4 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 p-4 sm:p-5">
+                                                    <div className="flex items-center gap-3 sm:gap-4">
+                                                        <span aria-hidden="true" className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-700 shadow-sm">
+                                                            <ScanText className="h-7 w-7" />
+                                                            <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-white ring-4 ring-emerald-50">
+                                                                <RefreshCw className="h-3.5 w-3.5 motion-safe:animate-spin" />
+                                                            </span>
+                                                        </span>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-semibold text-slate-900">PaddleOCR sedang membaca gambar</p>
+                                                            <p className="mt-1 text-xs leading-relaxed text-slate-600">Tunggu hasil pembacaan. Editor akan tersedia setelah teks berhasil diekstrak.</p>
+                                                        </div>
+                                                    </div>
+
+                                                    <div aria-hidden="true" className="space-y-2 rounded-xl border border-slate-100 bg-white/90 p-3.5 motion-safe:animate-pulse">
+                                                        <div className="h-2 w-4/5 rounded-full bg-slate-200" />
+                                                        <div className="h-2 w-full rounded-full bg-slate-100" />
+                                                        <div className="h-2 w-3/5 rounded-full bg-emerald-100" />
+                                                    </div>
+
+                                                    <ol aria-label="Alur pembacaan gambar" className="grid gap-2 text-[11px] lg:grid-cols-3">
+                                                        <li className="flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-emerald-800">
+                                                            <CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                                            <span>Gambar dipilih</span>
+                                                        </li>
+                                                        <li aria-current="step" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-100/70 px-3 py-2.5 font-semibold text-emerald-950">
+                                                            <RefreshCw aria-hidden="true" className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
+                                                            <span>Pembacaan berlangsung</span>
+                                                        </li>
+                                                        <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2.5 text-slate-500">
+                                                            <Edit3 aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                                            <span>Berikutnya: periksa teks</span>
+                                                        </li>
+                                                    </ol>
+                                                    <p className="text-[11px] leading-relaxed text-slate-500">Lama proses dapat berbeda sesuai gambar dan kondisi layanan. Analisis berita dimulai setelah Anda memeriksa teks.</p>
+                                                </div>
+                                            )}
+
+                                            <div hidden={readingImage} aria-busy={readingImage} className="space-y-2 p-4">
+                                                <label htmlFor="ocr-text-editor" className="flex items-center gap-2 text-xs font-semibold text-emerald-950">
+                                                    <Edit3 aria-hidden="true" className="h-4 w-4 text-emerald-600" />
+                                                    Periksa hasil OCR
+                                                </label>
+                                                <p id="ocr-editor-hint" className="text-xs leading-relaxed text-slate-600">Periksa dan sunting teks yang terbaca, terutama nama tokoh atau angka, sebelum dianalisis.</p>
+                                                <textarea
+                                                    id="ocr-text-editor"
+                                                    aria-describedby="ocr-editor-hint"
+                                                    rows={5}
+                                                    value={ocrText}
+                                                    onChange={(e) => setOcrText(e.target.value)}
+                                                    placeholder="Hasil teks akan muncul di sini..."
+                                                    disabled={readingImage || !ocrAccepted || loading || blocked}
+                                                    className="w-full resize-none rounded-xl border border-emerald-200 bg-white p-3 text-xs leading-relaxed text-slate-800 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 disabled:bg-slate-50"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-slate-100 bg-slate-50/70 px-4 py-3 text-[11px] text-slate-500">
+                                                <span>{!readingImage && ocrAccepted ? `${ocrText.trim().length} karakter (min. 30)` : "Teks belum tersedia"}</span>
+                                                {imageFile && <span className="break-words">{imageFile.type.replace("image/", "").toUpperCase()} · {(imageFile.size / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} KiB</span>}
                                             </div>
                                         </div>
                                     </div>

@@ -46,7 +46,7 @@ export default function AdminSidebar({
     const adminMenu = [
         { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
         { label: "Log Deteksi Global", href: "/admin/logs", icon: FileText },
-        { label: "Kelola Masukan", href: "/admin/feedback", icon: MessageSquare, badge: "8" },
+        { label: "Kelola Masukan", href: "/admin/feedback", icon: MessageSquare },
         { label: "Kontrol Threshold", href: "/admin/threshold", icon: Sliders },
         { label: "Kelola Pengguna", href: "/admin/users", icon: Users },
         { label: "Ekspor Laporan", href: "/admin/export", icon: Download },
@@ -167,22 +167,9 @@ export default function AdminSidebar({
                                         {!collapsed && <span>{item.label}</span>}
                                     </div>
 
-                                    {!collapsed && item.badge && !isActive && (
-                                        <span className="text-[10px] min-w-[20px] text-center px-1.5 py-0.5 bg-slate-900 text-white rounded-full font-bold shadow-sm transition-colors duration-300 group-hover:bg-emerald-600">
-                                            {item.badge}
-                                        </span>
-                                    )}
-
                                     {/* Garis aksen di sisi kanan untuk menu aktif */}
                                     {isActive && (
                                         <span className="absolute right-0 top-0 h-full w-[3px] rounded-r-xl bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.7)]" />
-                                    )}
-
-                                    {/* Badge kecil di pojok saat collapsed */}
-                                    {collapsed && item.badge && (
-                                        <span className="absolute top-1 right-1 w-3.5 h-3.5 flex items-center justify-center text-[8px] bg-emerald-600 text-white font-bold rounded-full">
-                                            {item.badge}
-                                        </span>
                                     )}
 
                                     {/* Tooltip kaca saat collapsed */}

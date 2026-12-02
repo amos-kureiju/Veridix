@@ -6,7 +6,6 @@ import {
     Image as ImageIcon,
     AlertCircle,
     UploadCloud,
-    RefreshCw,
     CheckCircle2,
     X,
     Edit3,
@@ -396,7 +395,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                         />
                                         {imageOperation === "prepare" && (
                                             <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 shadow-sm">
-                                                <RefreshCw aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 motion-safe:animate-spin" />
+                                                <AIAnalysisIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 motion-safe:animate-pulse" />
                                                 <div>
                                                     <p className="text-sm font-semibold">Menyiapkan foto kamera</p>
                                                     <p className="mt-1 text-xs leading-relaxed text-slate-600">Foto sedang disiapkan sebelum dikirim untuk pembacaan teks.</p>
@@ -438,12 +437,20 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
 
                                             {readingImage && (
                                                 <div role="status" className="space-y-4 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 p-4 sm:p-5">
+                                                    <style>{`
+                                                        @keyframes veridix-ocr-ai-scan {
+                                                            0%, 10% { transform: translateY(-110%); opacity: 0; }
+                                                            25%, 75% { opacity: .8; }
+                                                            90%, 100% { transform: translateY(310%); opacity: 0; }
+                                                        }
+                                                        @media (prefers-reduced-motion: no-preference) {
+                                                            .veridix-ocr-ai-scan { animation: veridix-ocr-ai-scan 2.2s ease-in-out infinite; }
+                                                        }
+                                                    `}</style>
                                                     <div className="flex items-center gap-3 sm:gap-4">
-                                                        <span aria-hidden="true" className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-700 shadow-sm">
-                                                            <ScanText className="h-7 w-7" />
-                                                            <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-white ring-4 ring-emerald-50">
-                                                                <RefreshCw className="h-3.5 w-3.5 motion-safe:animate-spin" />
-                                                            </span>
+                                                        <span aria-hidden="true" className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-emerald-200 bg-white text-emerald-700 shadow-sm">
+                                                            <AIAnalysisIcon className="h-9 w-9 motion-safe:animate-pulse" />
+                                                            <span className="veridix-ocr-ai-scan pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-emerald-400/50 to-transparent opacity-0" />
                                                         </span>
                                                         <div className="min-w-0">
                                                             <p className="text-sm font-semibold text-slate-900">PaddleOCR sedang membaca gambar</p>
@@ -463,7 +470,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                                             <span>Gambar dipilih</span>
                                                         </li>
                                                         <li aria-current="step" className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-100/70 px-3 py-2.5 font-semibold text-emerald-950">
-                                                            <RefreshCw aria-hidden="true" className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
+                                                            <AIAnalysisIcon className="h-4 w-4 shrink-0 motion-safe:animate-pulse" />
                                                             <span>Pembacaan berlangsung</span>
                                                         </li>
                                                         <li className="flex items-center gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2.5 text-slate-500">

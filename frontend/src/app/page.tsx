@@ -75,8 +75,10 @@ export default function Home() {
     // Tahan render UserShell hanya saat dialihkan ke /admin
     if (isAdminUser) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-[#f8fafc] text-xs text-slate-500">
-                Mengalihkan ke Panel Admin...
+            <div role="status" className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#f8fafc] text-xs text-slate-500">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/icon_loading/load_hijau.svg" alt="" width={192} height={192} aria-hidden="true" draggable={false} />
+                <p>Mengalihkan ke Panel Admin...</p>
             </div>
         );
     }

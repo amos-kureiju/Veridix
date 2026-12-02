@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import AdminShell from "@/components/layout/AdminShell";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const { user, ready, isAdmin, sessionError, retrySession } = useAuth();
@@ -29,8 +29,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!ready) {
         return (
             <div className="flex min-h-screen items-center justify-center bg-slate-50">
-                <div className="flex flex-col items-center gap-3 text-slate-500">
-                    <Loader2 size={32} className="animate-spin text-emerald-600" />
+                <div role="status" className="flex flex-col items-center gap-3 text-slate-500">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/icon_loading/load_hijau.svg" alt="" width={192} height={192} aria-hidden="true" draggable={false} />
                     <p className="text-sm font-medium">Memverifikasi kredensial sesi…</p>
                 </div>
             </div>

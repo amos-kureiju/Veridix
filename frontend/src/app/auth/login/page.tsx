@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "@/components/shared/NavigationLink";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import AuthHeading from "@/components/auth/AuthHeading";
 import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
@@ -162,7 +162,8 @@ export default function LoginPage() {
                 <button type="submit" disabled={isBusy || !email || !password} className="auth-btn">
                     {loading ? (
                         <>
-                            <Loader2 size={16} className="animate-spin" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src="/icon_loading/load_putih.svg" alt="" width={24} height={24} aria-hidden="true" draggable={false} />
                             Memproses…
                         </>
                     ) : (
@@ -194,7 +195,8 @@ export default function LoginPage() {
                 />
                 {googleLoading && (
                     <p className="mt-2.5 flex items-center gap-1.5 text-xs text-slate-500">
-                        <Loader2 size={14} className="animate-spin" />
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/icon_loading/load_hijau.svg" alt="" width={20} height={20} aria-hidden="true" draggable={false} />
                         Memverifikasi akun Google…
                     </p>
                 )}

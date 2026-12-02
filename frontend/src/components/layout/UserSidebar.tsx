@@ -144,13 +144,6 @@ export default function UserSidebar({
                                         {item.badge}
                                     </span>
                                 )}
-
-                                {/* Tooltip kaca saat collapsed */}
-                                {collapsed && (
-                                    <span aria-hidden="true" className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-lg bg-[#0b2520]/90 backdrop-blur-xl ring-1 ring-white/15 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 z-50">
-                                        {item.label}
-                                    </span>
-                                )}
                             </Link>
                         );
                     })}
@@ -175,8 +168,7 @@ export default function UserSidebar({
 
             {/* BAGIAN ATAS: LOGO + SEARCH + MENU */}
             <div
-                className={`min-h-0 space-y-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "overflow-visible" : "overflow-y-auto overflow-x-hidden"
-                    }`}
+                className="min-h-0 space-y-3 overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
                 {/* Brand Header VERIDIX & Collapse Icon */}
                 <div

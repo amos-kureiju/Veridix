@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { usePathname } from "next/navigation";
 import {
     ArrowRight,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { useAuth } from "@/hooks/useAuth";
 import UserShell from "@/components/layout/UserShell";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";

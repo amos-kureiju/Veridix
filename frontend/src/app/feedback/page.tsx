@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { useAuth } from "@/hooks/useAuth";
 import { apiClient } from "@/lib/apiClient";
 import FeedbackCard from "@/components/detector/FeedbackCard";

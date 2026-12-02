@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 
 export default function GuestBanner() {
     return (

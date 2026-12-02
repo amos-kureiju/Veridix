@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import UserShell from "@/components/layout/UserShell";
 import {
     User as UserIcon,

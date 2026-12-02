@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/NavigationLink";
 import { Search, Download, Trash2, Eye, CheckCircle, XCircle, AlertTriangle, Lock, X, Loader2, RefreshCw } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { historyErrorMessage, useHistory } from "@/hooks/useHistory";

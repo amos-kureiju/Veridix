@@ -1,18 +1,23 @@
 import logging
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, get_args
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import and_, case, func, literal, select, tuple_
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
-from typing import Optional, List
-
+from src.api.schemas import (
+    USER_NOTIFICATION_LIMIT, FeedbackReviewStatus, UserFeedbackNotification,
+    UserNotificationsData, UserNotificationsReadRequest, UserNotificationsResponse,
+)
 from src.database.session import get_db
 from src.core.auth_deps import get_current_user
 from src.core.security import verify_password, hash_password
-from src.database.models import User, PredictionLog, UserFeedback, PasswordResetToken
+from src.database.models import PasswordResetToken, PredictionLog, User, UserFeedback, UserFeedbackRead
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -136,13 +141,86 @@ def change_password(
         raise
 
 
+def _as_utc(dt: datetime) -> datetime:
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+
+def _reviewed_feedback_conditions(user_id: UUID):
+    return (
+        UserFeedback.user_id == user_id,
+        UserFeedback.review_status.in_(get_args(FeedbackReviewStatus)),
+        UserFeedback.reviewed_at.is_not(None),
+    )
+
+
+@router.get("/notifications", response_model=UserNotificationsResponse)
+def list_user_notifications(
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    unread = UserFeedbackRead.feedback_id.is_(None)
+    rows = (
+        db.query(
+            UserFeedback.id, UserFeedback.review_status, UserFeedback.reviewed_at,
+            UserFeedbackRead.read_at, func.count(case((unread, 1))).over().label("unread_count"),
+        )
+        .select_from(UserFeedback)
+        .outerjoin(UserFeedbackRead, and_(
+            UserFeedbackRead.feedback_id == UserFeedback.id,
+            UserFeedbackRead.reviewed_at == UserFeedback.reviewed_at,
+        ))
+        .filter(*_reviewed_feedback_conditions(current_user.id))
+        .order_by(unread.desc(), UserFeedback.reviewed_at.desc(), UserFeedback.id.desc())
+        .limit(USER_NOTIFICATION_LIMIT)
+        .all()
+    )
+    return UserNotificationsResponse(data=UserNotificationsData(
+        unread_count=rows[0].unread_count if rows else 0,
+        items=[
+            UserFeedbackNotification(
+                feedback_id=row.id,
+                review_status=row.review_status,
+                reviewed_at=_as_utc(row.reviewed_at),
+                read_at=_as_utc(row.read_at) if row.read_at is not None else None,
+            )
+            for row in rows
+        ],
+    ))
+
+
+@router.patch("/notifications/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_user_notifications_read(
+    payload: UserNotificationsReadRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    # Kunci versi review selama penyimpanan agar permintaan lama tak menandai review baru.
+    feedbacks = (
+        select(UserFeedback.id, UserFeedback.reviewed_at, literal(datetime.now(timezone.utc)))
+        .where(
+            *_reviewed_feedback_conditions(current_user.id),
+            tuple_(UserFeedback.id, UserFeedback.reviewed_at).in_([
+                (item.feedback_id, _as_utc(item.reviewed_at)) for item in payload.items
+            ]),
+        )
+        .order_by(UserFeedback.id)
+        .with_for_update(read=True, of=UserFeedback)
+    )
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+    statement = insert(UserFeedbackRead).from_select(["feedback_id", "reviewed_at", "read_at"], feedbacks)
+    db.execute(statement.on_conflict_do_update(
+        index_elements=["feedback_id"],
+        set_={"reviewed_at": statement.excluded.reviewed_at, "read_at": statement.excluded.read_at},
+        where=UserFeedbackRead.reviewed_at != statement.excluded.reviewed_at,
+    ))
+    db.commit()
+
+
 # 2. RIWAYAT DETEKSI PENGGUNA (GET /api/v1/users/history)
 def _format_datetime_utc(dt: Optional[datetime]) -> Optional[str]:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc).isoformat()
-    return dt.astimezone(timezone.utc).isoformat()
+    return _as_utc(dt).isoformat() if dt is not None else None
 
 
 def _build_history_response_item(row, fb_info: Optional[dict] = None, detail: bool = False) -> dict:

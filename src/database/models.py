@@ -128,6 +128,14 @@ class AdminFeedbackRead(Base):
     read_at = Column(DateTime(timezone=True), nullable=False)
 
 
+class UserFeedbackRead(Base):
+    __tablename__ = "user_feedback_reads"
+
+    feedback_id = Column(UUID(as_uuid=True), ForeignKey("user_feedbacks.id", ondelete="CASCADE"), primary_key=True)
+    reviewed_at = Column(DateTime(timezone=True), nullable=False)
+    read_at = Column(DateTime(timezone=True), nullable=False)
+
+
 class AdminSetting(Base):
     __tablename__ = "admin_settings"
 

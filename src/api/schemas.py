@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictInt, model_validator
 from typing import List, Optional, Any, Dict, Literal
 from uuid import UUID
 from datetime import date, datetime
@@ -144,6 +144,39 @@ class FeedbackResponse(BaseModel):
     status: str
     message: str
     data: Optional[FeedbackResponseData] = None
+
+
+USER_NOTIFICATION_LIMIT = 20
+FeedbackReviewStatus = Literal["REVIEWED", "DISMISSED", "RETRAINED"]
+
+
+class UserFeedbackNotification(BaseModel):
+    feedback_id: UUID
+    review_status: FeedbackReviewStatus
+    reviewed_at: AwareDatetime
+    read_at: AwareDatetime | None
+
+
+class UserNotificationsData(BaseModel):
+    unread_count: int = Field(ge=0)
+    items: list[UserFeedbackNotification]
+
+
+class UserNotificationsResponse(BaseModel):
+    status: Literal["success"] = "success"
+    data: UserNotificationsData
+
+
+class UserFeedbackReadItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    feedback_id: UUID
+    reviewed_at: AwareDatetime
+
+
+class UserNotificationsReadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[UserFeedbackReadItem] = Field(min_length=1, max_length=USER_NOTIFICATION_LIMIT)
+
 
 # ADMIN SCHEMAS
 ADMIN_NOTIFICATION_LIMIT = 20

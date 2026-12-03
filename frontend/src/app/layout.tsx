@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import OpeningScreen  from "@/components/shared/OpeningScreen";
 import { UserSidebarProvider } from "@/components/layout/UserSidebarProvider";
 import "./globals.css";
 
@@ -18,7 +19,10 @@ export default function RootLayout({
     return (
         <html lang="id">
             <body className="bg-[#f1f5f5] text-slate-800 antialiased min-h-screen">
-                <UserSidebarProvider>{children}</UserSidebarProvider>
+                {/* Pasang OpeningScreen di sini */}
+                <OpeningScreen>
+                    <UserSidebarProvider>{children}</UserSidebarProvider>
+                </OpeningScreen>
             </body>
         </html>
     );

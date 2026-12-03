@@ -7,6 +7,7 @@ import Footer from "@/components/shared/footer";
 
 interface UserShellProps {
     guest?: boolean;
+    userId?: string;
     userName?: string;
     userRole?: string;
     title?: string;
@@ -17,6 +18,7 @@ interface UserShellProps {
 
 export default function UserShell({
     guest = false,
+    userId,
     userName = "Pengguna",
     userRole = "USER",
     title,
@@ -39,6 +41,7 @@ export default function UserShell({
                 {/* TOPBAR KACA — menumpuk di atas konten agar blur terlihat */}
                 <UserTopbar
                     overlay
+                    userId={userId}
                     title={title}
                     subtitle={subtitle}
                     userName={userName}

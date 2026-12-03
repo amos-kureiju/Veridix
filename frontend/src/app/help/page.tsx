@@ -47,6 +47,7 @@ export default function HelpPage() {
   return (
     <UserShell
       guest={isGuest}
+      userId={user?.id}
       userName={user?.name?.trim() || (isGuest ? "Tamu" : "Pengguna")}
       userRole={user?.role || "USER"}
       onLogout={logout}

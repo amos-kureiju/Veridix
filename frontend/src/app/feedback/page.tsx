@@ -124,6 +124,7 @@ export default function UserFeedbackPage() {
     return (
         <UserShell
             guest={isGuest}
+            userId={user?.id}
             userName={displayName}
             userRole={user?.role || "USER"}
             onLogout={logout}

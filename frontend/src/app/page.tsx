@@ -86,6 +86,7 @@ export default function Home() {
     return (
         <UserShell
             guest={isGuest}
+            userId={user?.id}
             userName={user?.name || "Pengunjung"}
             userRole={user?.role || "USER"}
             onLogout={logout}

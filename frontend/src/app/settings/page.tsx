@@ -73,6 +73,7 @@ export default function SettingsPage() {
     return (
         <UserShell
             guest={isGuest}
+            userId={user?.id}
             userName={user?.name?.trim() || (isGuest ? "Tamu" : "Pengguna")}
             userRole={user?.role || (isGuest ? "TAMU" : "USER")}
             onLogout={logout}
@@ -238,7 +239,7 @@ export default function SettingsPage() {
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-slate-900">Notifikasi & Evaluasi Feedback</h3>
-                            <p className="text-xs text-slate-400">Informasi ketersediaan notifikasi feedback.</p>
+                            <p className="text-xs text-slate-500">Hasil tinjauan feedback Anda.</p>
                         </div>
                     </div>
 
@@ -247,12 +248,9 @@ export default function SettingsPage() {
                             <div className="max-w-xl">
                                 <p className="font-bold text-slate-800">Pemberitahuan Hasil Tinjauan Feedback</p>
                                 <p className="text-slate-500 text-[11px] mt-0.5 leading-relaxed">
-                                    Notifikasi hasil tinjauan feedback belum tersedia.
+                                    Buka ikon lonceng untuk melihat pemberitahuan saat admin meninjau feedback Anda.
                                 </p>
                             </div>
-                            <span className="shrink-0 text-[11px] font-semibold text-slate-500">
-                                Belum tersedia
-                            </span>
                         </div>
                     </div>
                 </div>

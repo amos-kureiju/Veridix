@@ -106,7 +106,10 @@ apiClient.interceptors.response.use(
             const isAdminNotificationRequest =
                 (diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/notifications") ||
                 (diagnostic.method === "PATCH" && diagnostic.endpoint === "/api/v1/admin/notifications/read");
-            const handledServiceFailure = (isOcrRequest || isAdminNotificationRequest) &&
+            const isUserNotificationRequest =
+                (diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/users/notifications") ||
+                (diagnostic.method === "PATCH" && diagnostic.endpoint === "/api/v1/users/notifications/read");
+            const handledServiceFailure = (isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest) &&
                 ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null);
             if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {
                 console.warn("[API Validation]:", diagnostic);

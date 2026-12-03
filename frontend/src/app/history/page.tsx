@@ -212,7 +212,7 @@ export default function HistoryPage() {
     const safeClarification = clarification && /^https?:\/\//i.test(clarification) ? clarification : null;
 
     return (
-        <UserShell guest={isGuest} userName={user?.name} userRole={user?.role} onLogout={logout}>
+        <UserShell guest={isGuest} userId={user?.id} userName={user?.name} userRole={user?.role} onLogout={logout}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-slate-500">Tinjau naskah yang dianalisis, hasil model, dan feedback Anda.</p>
                 <div className="flex gap-2">

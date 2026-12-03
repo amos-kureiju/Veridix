@@ -177,6 +177,7 @@ export default function ProfilePage() {
     return (
         <UserShell
             guest={isGuest}
+            userId={user?.id}
             userName={currentName}
             userRole={currentRole}
             onLogout={logout}

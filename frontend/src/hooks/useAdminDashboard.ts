@@ -99,18 +99,6 @@ export function useAdminDashboard() {
         fetchDashboardData();
     }, [fetchDashboardData]);
 
-    const updateThreshold = async (newValue: number) => {
-        try {
-            await apiClient.put("/api/v1/admin/threshold", { new_threshold: newValue });
-            setThreshold(newValue);
-            setStats((prev: any) => (prev ? { ...prev, active_threshold: newValue } : null));
-            return { success: true, message: "Threshold AI berhasil diperbarui ke server." };
-        } catch (err: any) {
-            const message = err.response?.data?.detail || "Gagal menyimpan perubahan threshold ke server.";
-            return { success: false, message };
-        }
-    };
-
     const rawTrends = stats?.detection_trends;
     const trends = isDataTren(rawTrends) ? rawTrends : null;
     const trendError = rawTrends !== undefined && !trends ? "Format data tren dari server tidak valid." : null;
@@ -124,7 +112,6 @@ export function useAdminDashboard() {
         loading,
         error,
         logsError, // Ditampilkan ke UI agar kegagalan log transparan
-        updateThreshold,
         reload: fetchDashboardData,
     };
 }

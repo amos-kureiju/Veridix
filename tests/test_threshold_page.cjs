@@ -9,8 +9,9 @@ const { createRequire } = require('node:module');
 const frontend = path.resolve(__dirname, '../frontend');
 const frontendRequire = createRequire(path.join(frontend, 'package.json'));
 const ts = frontendRequire('typescript');
+const rulesProviderPath = 'components/layout/AdminModelRulesProvider.tsx';
+
 function pageHarness(get, relativePath = 'app/admin/threshold/page.tsx', exportName = 'default') {
-    const filename = path.join(frontend, 'src', relativePath);
     const state = [];
     const effects = [];
     const callbacks = [];
@@ -23,6 +24,17 @@ function pageHarness(get, relativePath = 'app/admin/threshold/page.tsx', exportN
     const requests = [];
     const writes = [];
     const react = {
+        createContext(value) {
+            const context = { value };
+            context.Provider = props => {
+                context.value = props.value;
+                return props.children;
+            };
+            return context;
+        },
+        useContext(context) {
+            return context.value;
+        },
         useState(initial) {
             const slot = stateIndex++;
             if (!(slot in state)) state[slot] = initial;
@@ -64,19 +76,29 @@ function pageHarness(get, relativePath = 'app/admin/threshold/page.tsx', exportN
             throw new Error('Threshold page must not write settings');
         };
     }
-    const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-        fileName: filename,
-        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-    });
-    const module = { exports: {} };
-    vm.runInNewContext(outputText, {
-        module, exports: module.exports, AbortController,
-        require(name) {
-            if (name === 'react') return react;
-            if (name === '@/lib/apiClient') return { apiClient };
-            return frontendRequire(name);
-        },
-    }, { filename });
+    const modules = new Map();
+    function load(relativeModule) {
+        if (modules.has(relativeModule)) return modules.get(relativeModule);
+        const filename = path.join(frontend, 'src', relativeModule);
+        const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+            fileName: filename,
+            compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+        });
+        const module = { exports: {} };
+        vm.runInNewContext(outputText, {
+            module, exports: module.exports, AbortController,
+            require(name) {
+                if (name === 'react') return react;
+                if (name === '@/lib/apiClient') return { apiClient };
+                if (name === '@/components/layout/AdminModelRulesProvider') return load(rulesProviderPath);
+                return frontendRequire(name);
+            },
+        }, { filename });
+        modules.set(relativeModule, module.exports);
+        return module.exports;
+    }
+    const component = load(relativePath)[exportName];
+    const rulesProvider = modules.get(rulesProviderPath)?.AdminModelRulesProvider;
     return {
         requests, writes,
         get updates() { return updates; },
@@ -85,7 +107,11 @@ function pageHarness(get, relativePath = 'app/admin/threshold/page.tsx', exportN
             effectIndex = 0;
             callbackIndex = 0;
             refIndex = 0;
-            return module.exports[exportName]();
+            if (rulesProvider) {
+                const provider = rulesProvider({ children: null });
+                provider.type(provider.props);
+            }
+            return component();
         },
         flushEffects() {
             for (const effect of effects) {
@@ -118,11 +144,25 @@ function text(node) {
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const result = threshold => ({
-    data: { status: 'success', data: {
-        threshold, editable: false, note: 'Ambang tetap pada model beku (per seed).',
-    } },
-});
+function result(threshold, decisionRule = 'unanimous', overrides = {}) {
+    const nonHoax = { status: 'dinilai', label: 'TIDAK BERPOLA HOAKS' };
+    const hoax = { status: 'dinilai', label: 'BERPOLA HOAKS' };
+    const ambiguous = { status: 'ambigu', label: 'PERLU VERIFIKASI (SEED TIDAK SEPAKAT)' };
+    const outcomes = decisionRule === 'unanimous'
+        ? [nonHoax, ambiguous, ambiguous, hoax]
+        : [nonHoax, nonHoax, hoax, hoax];
+    return { data: { status: 'success', data: {
+        threshold,
+        editable: false,
+        comparison: '>=',
+        model_name: 'indobenchmark/indobert-base-p1',
+        model_label: 'IndoBERT Cross-Entropy',
+        seeds: [42, 123, 999],
+        decision_rule: decisionRule,
+        outcomes: outcomes.map((outcome, hoax_votes) => ({ hoax_votes, ...outcome })),
+        ...overrides,
+    } } };
+}
 
 function assertReadOnly(tree, harness) {
     assert.equal([...elements(tree)].some(node => node.type === 'input'), false);
@@ -137,16 +177,19 @@ test('threshold page reads the actual configuration and has no save controls', a
     const harness = pageHarness(async () => result(0.5));
     const initial = harness.render();
     assert.match(text(initial), /Memuat konfigurasi/);
-    assert.doesNotMatch(text(initial), /0\.50|0\.60/);
+    assert.doesNotMatch(text(initial), /0[.,]50|0[.,]60/);
     harness.flushEffects();
     await settle();
     const tree = harness.render();
     assert.equal(harness.requests.length, 1);
     assert.equal(harness.requests[0].url, '/api/v1/admin/threshold');
     assert.equal(harness.requests[0].config.signal.aborted, false);
-    assert.match(text(tree), /0\.50/);
+    assert.match(text(tree), /≥\s+0,50/);
     assert.match(text(tree), /Hanya baca/);
-    assert.match(text(tree), /Ambang tetap pada model beku/);
+    assert.match(text(tree), /IndoBERT Cross-Entropy/);
+    assert.match(text(tree), /Suara bulat/);
+    assert.match(text(tree), /42 · 123 · 999/);
+    assert.match(text(tree), /2\s*\/\s*3\s+PERLU VERIFIKASI/);
     assertReadOnly(tree, harness);
     harness.unmount();
 });
@@ -162,7 +205,7 @@ test('unavailable configuration shows a readable error and can be retried', asyn
     await settle();
     const failed = harness.render();
     assert.match(text(failed), /Layanan belum tersedia/);
-    assert.doesNotMatch(text(failed), /0\.50|0\.60/);
+    assert.doesNotMatch(text(failed), /0[.,]50|0[.,]60/);
     assert.ok([...elements(failed)].some(node => node.props.role === 'alert'));
     const retry = [...elements(failed)].find(node => node.type === 'button');
     assert.match(text(retry), /Coba lagi/);
@@ -175,7 +218,7 @@ test('unavailable configuration shows a readable error and can be retried', asyn
     const recovered = harness.render();
     assert.equal(harness.requests.length, 2);
     assert.equal(harness.requests[0].config.signal.aborted, true);
-    assert.match(text(recovered), /0\.50/);
+    assert.match(text(recovered), /0,50/);
     assert.doesNotMatch(text(recovered), /Layanan belum tersedia/);
     assertReadOnly(recovered, harness);
     harness.unmount();
@@ -184,8 +227,12 @@ test('unavailable configuration shows a readable error and can be retried', asyn
 test('malformed values and unexpected editable settings are not displayed as active', async () => {
     const payloads = [
         ...[NaN, Infinity, -0.1, 1.1, '0.5', null].map(threshold => result(threshold)),
-        { data: { status: 'success', data: { threshold: 0.5, editable: true } } },
-        { data: { status: 'success', data: { threshold: 0.5 } } },
+        result(0.5, 'unanimous', { editable: true }),
+        result(0.5, 'unanimous', { editable: undefined }),
+        result(0.5, 'unanimous', { comparison: '>' }),
+        result(0.5, 'unknown'),
+        result(0.5, 'unanimous', { seeds: [42, 42, 999] }),
+        result(0.5, 'unanimous', { outcomes: [] }),
         { data: { status: 'success' } },
     ];
     for (const payload of payloads) {
@@ -194,21 +241,23 @@ test('malformed values and unexpected editable settings are not displayed as act
         harness.flushEffects();
         await settle();
         const tree = harness.render();
-        assert.match(text(tree), /Konfigurasi ambang belum dapat dimuat/);
-        assert.doesNotMatch(text(tree), /Hanya baca|0\.50|0\.60/);
+        assert.match(text(tree), /Konfigurasi aturan model belum dapat dimuat/);
+        assert.doesNotMatch(text(tree), /Hanya baca|0[.,]50|0[.,]60|Keputusan berdasarkan suara/);
         assertReadOnly(tree, harness);
         harness.unmount();
     }
 });
 
-test('displayed value comes from the response rather than a hardcoded fallback', async () => {
-    const harness = pageHarness(async () => result(0.75));
+test('the threshold, majority rule, and vote table follow the API response', async () => {
+    const harness = pageHarness(async () => result(0.75, 'majority'));
     harness.render();
     harness.flushEffects();
     await settle();
     const tree = harness.render();
-    assert.match(text(tree), /0\.75/);
-    assert.doesNotMatch(text(tree), /0\.50|0\.60/);
+    assert.match(text(tree), /0,75/);
+    assert.match(text(tree), /Mayoritas/);
+    assert.match(text(tree), /2\s*\/\s*3\s+BERPOLA HOAKS/);
+    assert.doesNotMatch(text(tree), /0[.,]50|0[.,]60|PERLU VERIFIKASI/);
     assertReadOnly(tree, harness);
     harness.unmount();
 });

@@ -4,11 +4,12 @@ import Link from "@/components/shared/NavigationLink";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
+import { useAdminModelRules } from "./AdminModelRulesProvider";
 import {
     LayoutDashboard,
     FileText,
     MessageSquare,
-    Sliders,
+    LockKeyhole,
     Users,
     Download,
     LogOut,
@@ -36,6 +37,10 @@ export default function AdminSidebar({
     userRole = "Admin",
 }: AdminSidebarProps) {
     const pathname = usePathname();
+    const { state: modelRules } = useAdminModelRules();
+    const modelLabel = modelRules.status === "ready" ? modelRules.data.model_label : "Aturan model";
+    const modelDetail = modelRules.status === "ready" ? "Konfigurasi hanya baca"
+        : modelRules.status === "loading" ? "Memuat konfigurasi" : "Konfigurasi belum tersedia";
     const [internalCollapsed, setInternalCollapsed] = useState(false);
     const collapsed = collapsedProp ?? internalCollapsed;
     const toggleCollapsed = () => {
@@ -47,7 +52,7 @@ export default function AdminSidebar({
         { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
         { label: "Log Deteksi Global", href: "/admin/logs", icon: FileText },
         { label: "Kelola Masukan", href: "/admin/feedback", icon: MessageSquare },
-        { label: "Kontrol Threshold", href: "/admin/threshold", icon: Sliders },
+        { label: "Aturan Model", href: "/admin/threshold", icon: LockKeyhole },
         { label: "Kelola Pengguna", href: "/admin/users", icon: Users },
         { label: "Ekspor Laporan", href: "/admin/export", icon: Download },
     ];
@@ -112,9 +117,9 @@ export default function AdminSidebar({
                     </button>
                 </div>
 
-                {/* Status AI Engine Banner */}
+                {/* Konfigurasi model */}
                 <div
-                    title={collapsed ? "IndoBERT Engine v2 — Siap Inferensi" : undefined}
+                    title={`${modelLabel} · ${modelDetail}`}
                     className={`group bg-white/60 border border-white/90 rounded-2xl flex items-center text-xs text-slate-700 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-300 hover:bg-emerald-50/90 hover:border-emerald-300/60 hover:shadow-[0_6px_20px_-8px_rgba(16,185,129,0.35)] ${collapsed ? "justify-center p-2.5" : "p-3 gap-2.5"
                         }`}
                 >
@@ -122,13 +127,10 @@ export default function AdminSidebar({
                         <AIAnalysisIcon className="h-6 w-6 stroke-[2.2]" />
                     </div>
                     {!collapsed && (
-                        <>
-                            <div className="leading-tight truncate">
-                                <p className="font-bold text-slate-900 truncate">IndoBERT Engine v2</p>
-                                <p className="text-[10px] text-slate-500 truncate transition-colors duration-200 group-hover:text-emerald-700 motion-reduce:transition-none">Status: Siap Inferensi</p>
-                            </div>
-                            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] animate-pulse shrink-0" />
-                        </>
+                        <div className="min-w-0 leading-tight">
+                            <p className="font-bold text-slate-900">{modelLabel}</p>
+                            <p className="mt-0.5 text-[10px] text-slate-500">{modelDetail}</p>
+                        </div>
                     )}
                 </div>
 

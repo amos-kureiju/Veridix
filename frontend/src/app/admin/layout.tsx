@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import AdminShell from "@/components/layout/AdminShell";
+import { AdminModelRulesProvider } from "@/components/layout/AdminModelRulesProvider";
 import { ShieldAlert } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -64,5 +65,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         return null;
     }
 
-    return <AdminShell>{children}</AdminShell>;
+    return (
+        <AdminModelRulesProvider key={user.id}>
+            <AdminShell>{children}</AdminShell>
+        </AdminModelRulesProvider>
+    );
 }

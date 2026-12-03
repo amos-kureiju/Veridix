@@ -15,7 +15,7 @@ export interface GlobalStats {
     hoax_detected_today: number;
     hoax_ratio_percent: number;
     pending_feedbacks: number;
-    active_threshold: number; // default: 0.50
+    active_threshold: number;
     active_users_count: number;
     detection_trends?: DataTren;
 }
@@ -44,11 +44,21 @@ export interface AdminFeedbackItem {
     created_at: string;
 }
 
-export interface ThresholdConfig {
-    current_threshold: number;
-    default_threshold: number;
-    last_updated_at: string;
-    updated_by_admin: string;
+export interface ModelVoteOutcome {
+    hoax_votes: number;
+    status: "dinilai" | "ambigu";
+    label: string;
+}
+
+export interface AdminModelRules {
+    threshold: number;
+    comparison: ">=";
+    editable: false;
+    model_name: string;
+    model_label: string;
+    seeds: number[];
+    decision_rule: "unanimous" | "majority";
+    outcomes: ModelVoteOutcome[];
 }
 
 export interface ManagedUser {

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import AdminSidebar from "./AdminSidebar";
+import { useAdminModelRules } from "./AdminModelRulesProvider";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import {
     Search,
@@ -40,6 +41,7 @@ export default function AdminShell({ children }: AdminShellProps) {
     const pathname = usePathname();
     const router = useRouter();
     const { user, logout } = useAuth();
+    const { state: modelRules } = useAdminModelRules();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
@@ -91,7 +93,7 @@ export default function AdminShell({ children }: AdminShellProps) {
         if (pathname === "/admin") return "OVERVIEW";
         if (pathname.startsWith("/admin/logs")) return "LOG DETEKSI GLOBAL";
         if (pathname.startsWith("/admin/feedback")) return "KELOLA MASUKAN (RETRAINING)";
-        if (pathname.startsWith("/admin/threshold")) return "KONTROL THRESHOLD MODEL";
+        if (pathname.startsWith("/admin/threshold")) return "ATURAN KEPUTUSAN MODEL";
         if (pathname.startsWith("/admin/users")) return "MANAJEMEN PENGGUNA";
         if (pathname.startsWith("/admin/export")) return "EKSPOR LAPORAN SISTEM";
         if (pathname.startsWith("/admin/profile")) return "PROFIL ADMIN";
@@ -141,12 +143,12 @@ export default function AdminShell({ children }: AdminShellProps) {
                             />
                         </div>
 
-                        {/* Model Badge */}
+                        {/* Identitas model pada konfigurasi server */}
                         <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-white text-emerald-800 shadow-[0_2px_8px_rgba(6,95,70,0.06)]">
                                 <AIAnalysisIcon className="h-6 w-6 stroke-[2.2]" />
                             </span>
-                            <span>IndoBERT Focal Loss</span>
+                            <span>{modelRules.status === "ready" ? modelRules.data.model_label : "Aturan model"}</span>
                         </div>
 
                         {/* Notifikasi Admin */}

@@ -6,7 +6,7 @@ import {
     ShieldAlert,
     CheckCircle,
     Clock,
-    Sliders,
+    LockKeyhole,
     ArrowUpRight,
     Eye,
     Download,
@@ -22,6 +22,10 @@ const PILL = "text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 round
 
 export default function AdminDashboardPage() {
     const { stats, trends, trendError, recentLogs, threshold, loading, logsError, error, reload } = useAdminDashboard();
+    const formattedThreshold = threshold?.toLocaleString("id-ID", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 20,
+    });
 
     const safeStats = {
         total_detections_today: (stats as any)?.total_detections ?? stats?.total_detections_today ?? 0,
@@ -29,7 +33,6 @@ export default function AdminDashboardPage() {
         hoax_detected_today: (stats as any)?.total_hoaxes ?? stats?.hoax_detected_today ?? 0,
         hoax_ratio_percent: (stats as any)?.hoax_percentage ?? stats?.hoax_ratio_percent ?? 0,
         pending_feedbacks: (stats as any)?.feedbacks?.pending_review ?? stats?.pending_feedbacks ?? 0,
-        active_threshold: threshold,
         active_users_count: (stats as any)?.total_users ?? stats?.active_users_count ?? 0,
     };
 
@@ -86,8 +89,8 @@ export default function AdminDashboardPage() {
                             href="/admin/threshold"
                             className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-white/15 backdrop-blur-xs transition"
                         >
-                            <Sliders className="w-3.5 h-3.5 text-emerald-300" />
-                            <span>Threshold: {safeStats.active_threshold === null ? "—" : safeStats.active_threshold.toFixed(2)}</span>
+                            <LockKeyhole aria-hidden="true" className="w-3.5 h-3.5 text-emerald-300" />
+                            <span>{formattedThreshold ? `Ambang ≥ ${formattedThreshold}` : "Aturan Model"}</span>
                         </Link>
 
                         <Link

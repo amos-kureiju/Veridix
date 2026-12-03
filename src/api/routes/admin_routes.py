@@ -10,6 +10,9 @@ from src.database.models import PredictionLog, UserFeedback, User
 from src.core.auth_deps import require_admin
 from src.api.schemas import (
     AdminDetectionTrendPoint,
+    AdminModelRules,
+    AdminModelRulesResponse,
+    AdminVoteOutcome,
     ThresholdUpdateRequest,
     ManagedUserItem,
     AdminUserListResponse,
@@ -17,11 +20,10 @@ from src.api.schemas import (
     UserStatusUpdateData,
     UserStatusUpdateResponse,
 )
+from src.ml import model_policy
 
 router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 
-# Ambang keputusan per seed pada model beku (lihat src/ml/inference.py: probs >= 0.5)
-FROZEN_THRESHOLD = 0.5
 HOAX_LABELS = ("BERPOLA HOAKS", "HOAKS", "HOAX")
 NON_HOAX_LABELS = ("TIDAK BERPOLA HOAKS", "FACT", "FAKTA")
 WIB = timezone(timedelta(hours=7), "WIB")
@@ -114,7 +116,7 @@ def get_admin_dashboard_stats(
             "total_facts": total_facts,
             "total_ambiguous": total_ambiguous,
             "detection_trends": _detection_trends(db, datetime.now(timezone.utc)),
-            "active_threshold": FROZEN_THRESHOLD,
+            "active_threshold": model_policy.SEED_HOAX_THRESHOLD,
             "threshold_editable": False,
             "hoax_percentage": round((total_hoaxes / total_detections * 100), 1) if total_detections > 0 else 0.0,
             "input_distribution": {
@@ -130,21 +132,31 @@ def get_admin_dashboard_stats(
     }
 
 
-@router.get("/threshold")
+@router.get("/threshold", response_model=AdminModelRulesResponse)
 def get_current_threshold(
     admin_user: User = Depends(require_admin)
 ):
-    # Ambang tetap pada model beku; tidak membaca nilai database yang tidak dipakai inferensi
-    return {
-        "status": "success",
-        "data": {
-            "key": "classification_threshold",
-            "threshold": FROZEN_THRESHOLD,
-            "editable": False,
-            "note": "Ambang tetap pada model beku (per seed).",
-            "updated_at": None
-        }
-    }
+    rule = model_policy.DECISION_RULE
+    if rule not in ("unanimous", "majority"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Aturan voting pada konfigurasi server tidak didukung.",
+        )
+
+    seed_count = len(model_policy.SEEDS)
+    outcomes = []
+    for votes in range(seed_count + 1):
+        process_status, label = model_policy.putuskan(votes, seed_count, rule)
+        outcomes.append(AdminVoteOutcome(hoax_votes=votes, status=process_status, label=label))
+
+    return AdminModelRulesResponse(data=AdminModelRules(
+        threshold=model_policy.SEED_HOAX_THRESHOLD,
+        model_name=model_policy.MODEL_NAME,
+        model_label=model_policy.MODEL_LABEL,
+        seeds=model_policy.SEEDS,
+        decision_rule=rule,
+        outcomes=outcomes,
+    ))
 
 
 @router.put("/threshold")
@@ -156,8 +168,8 @@ def update_threshold(
     raise HTTPException(
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
         detail=(
-            "Perubahan threshold dinonaktifkan: model beku memakai ambang tetap 0,5 "
-            "per seed. Pengaturan ini tidak memengaruhi inferensi."
+            "Perubahan ambang dinonaktifkan. "
+            f"Model beku memakai ambang tetap {model_policy.SEED_HOAX_THRESHOLD:g} per seed."
         ),
     )
 

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
+import numpy as np
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import event
@@ -15,6 +16,7 @@ from sqlalchemy.exc import OperationalError
 from tests import test_auth_roles as auth_fixture
 from src.api.routes import admin_routes, user_routes
 from src.database.models import AdminSetting, PredictionLog, ThresholdHistory
+from src.ml import document_analysis, inference, model_policy
 
 
 class TestReportingIntegrity(unittest.TestCase):
@@ -148,10 +150,75 @@ class TestReportingIntegrity(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()["data"]
         self.assertEqual(data["threshold"], 0.5)
+        self.assertEqual(data["comparison"], ">=")
+        self.assertEqual(data["seeds"], [42, 123, 999])
+        self.assertEqual(data["model_name"], "indobenchmark/indobert-base-p1")
+        self.assertEqual(data["model_label"], "IndoBERT Cross-Entropy")
         self.assertIs(data["editable"], False)
         self.assertIsNone(data["updated_at"])
         self.assert_only_auth_reads(statements)
         self.assertEqual(self.threshold_snapshot(), before)
+
+    def test_threshold_and_voting_match_claims_and_document_segments(self):
+        headers = self.memory.login("ADMIN")
+        text = (
+            "Presiden Joko Widodo bersama jajaran menteri dan anggota DPR menggelar rapat "
+            "evaluasi anggaran bantuan sosial pangan nasional di Jakarta."
+        )
+        block = {"text": text, "start_char": 0, "pages": []}
+        scores = np.array([[0.5, np.nextafter(0.5, 0.0), 0.8]])
+        backend = Mock(seeds=[42, 123, 999])
+        backend.seed_probs_each.return_value = scores
+        backend.seed_probs_each_untruncated.return_value = scores
+        backend.count_tokens.side_effect = lambda value: len(value.split()) + 2
+
+        non_hoax = ("dinilai", "TIDAK BERPOLA HOAKS")
+        hoax = ("dinilai", "BERPOLA HOAKS")
+        ambiguous = ("ambigu", "PERLU VERIFIKASI (SEED TIDAK SEPAKAT)")
+        unanimous = [non_hoax, ambiguous, ambiguous, hoax]
+        majority = [non_hoax, non_hoax, hoax, hoax]
+        for rule, threshold, votes, decisions, expected_outcomes in (
+            ("unanimous", 0.5, 2, {42: 1, 123: 0, 999: 1}, unanimous),
+            ("majority", 0.5, 2, {42: 1, 123: 0, 999: 1}, majority),
+            ("majority", 0.6, 1, {42: 0, 123: 0, 999: 1}, majority),
+        ):
+            with (
+                self.subTest(rule=rule, threshold=threshold),
+                patch.object(model_policy, "DECISION_RULE", rule),
+                patch.object(model_policy, "SEED_HOAX_THRESHOLD", threshold),
+                patch.object(inference, "_PRED", None),
+                patch.object(inference, "BackendIndoBERT", return_value=backend) as load_backend,
+            ):
+                response = self.client.get("/api/v1/admin/threshold", headers=headers)
+                self.assertEqual(response.status_code, 200)
+                data = response.json()["data"]
+                load_backend.assert_not_called()
+                self.assertEqual(data["threshold"], threshold)
+                self.assertEqual(data["decision_rule"], rule)
+                self.assertEqual(data["outcomes"], [
+                    {"hoax_votes": count, "status": result[0], "label": result[1]}
+                    for count, result in enumerate(expected_outcomes)
+                ])
+
+                stats = self.client.get("/api/v1/admin/stats", headers=headers)
+                self.assertEqual(stats.status_code, 200)
+                self.assertEqual(stats.json()["data"]["active_threshold"], threshold)
+
+                predictor = inference.get_predictor()
+                claim = predictor.nilai(text)
+                segment, = document_analysis.analyze_document([block], predictor)
+                self.assertTrue(claim["success"])
+                self.assertEqual(claim["seed_decisions"], decisions)
+                for result in (claim, segment):
+                    self.assertEqual(result["votes_hoax"], f"{votes}/3")
+                    self.assertEqual((result["status"], result["label"]), expected_outcomes[votes])
+
+    def test_threshold_get_rejects_unsupported_voting_configuration(self):
+        headers = self.memory.login("ADMIN")
+        with patch.object(model_policy, "DECISION_RULE", "unknown"):
+            response = self.client.get("/api/v1/admin/threshold", headers=headers)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn("data", response.json())
 
     def test_threshold_put_rejects_change_without_writes_or_audit_rows(self):
         self.add_legacy_threshold()

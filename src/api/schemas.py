@@ -146,6 +146,31 @@ class FeedbackResponse(BaseModel):
     data: Optional[FeedbackResponseData] = None
 
 # ADMIN SCHEMAS
+class AdminVoteOutcome(BaseModel):
+    hoax_votes: int = Field(ge=0)
+    status: Literal["dinilai", "ambigu"]
+    label: str
+
+
+class AdminModelRules(BaseModel):
+    key: Literal["classification_threshold"] = "classification_threshold"
+    threshold: float = Field(ge=0.0, le=1.0, allow_inf_nan=False)
+    comparison: Literal[">="] = ">="
+    editable: Literal[False] = False
+    note: str = "Ambang tetap pada model beku (per seed)."
+    updated_at: None = None
+    model_name: str
+    model_label: str
+    seeds: list[int] = Field(min_length=1)
+    decision_rule: Literal["unanimous", "majority"]
+    outcomes: list[AdminVoteOutcome]
+
+
+class AdminModelRulesResponse(BaseModel):
+    status: Literal["success"] = "success"
+    data: AdminModelRules
+
+
 class ThresholdUpdateRequest(BaseModel):
     new_threshold: float = Field(..., ge=0.0, le=1.0)
     reason: Optional[str] = Field(None, max_length=500)

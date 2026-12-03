@@ -16,7 +16,6 @@ class Settings(BaseSettings):
     AUTO_SEED_DEMO: bool = False
     
     # Setting Deteksi
-    DEFAULT_HOAX_THRESHOLD: float = 0.60
     MODEL_NAME_OR_PATH: str = "indobenchmark/indobert-base-p1"
     SAVED_MODEL_PATH: str = "saved_models/indobert_focal_loss/best_model.pt"
     

@@ -12,9 +12,8 @@ from sqlalchemy.exc import (
 
 from src.core.config import settings
 from src.database.session import engine, SessionLocal
-from src.database.models import Base, User, AdminSetting
+from src.database.models import Base, User
 from src.core.security import hash_password
-from src.ml.inference import predictor
 
 # Import modul rute (termasuk user_routes)
 from src.api.routes import detection_routes, auth_routes, feedback_routes, admin_routes, user_routes
@@ -61,38 +60,6 @@ def seed_default_accounts():
         db.close()
 
 
-def sync_initial_threshold():
-    """Sinkronisasi threshold dari database ke in-memory predictor saat startup."""
-    db = SessionLocal()
-    try:
-        setting = db.query(AdminSetting).filter(AdminSetting.setting_key == "classification_threshold").first()
-        if setting:
-            val = float(setting.setting_value)
-            applied = False
-
-            if hasattr(predictor, "set_threshold"):
-                predictor.set_threshold(val)
-                applied = True
-            elif hasattr(predictor, "threshold"):
-                predictor.threshold = val
-                applied = True
-
-            # PERBAIKAN AUDIT: Log mencatat fakta yang sebenarnya terjadi
-            if applied:
-                logger.info(f"Threshold AI ({val}) berhasil dimuat dan diterapkan ke predictor.")
-            else:
-                logger.info(
-                    f"Threshold AI ({val}) terbaca dari DB, namun predictor aktif tidak mendukung "
-                    "threshold dinamis (berjalan pada aturan konsensus voting beku)."
-                )
-        else:
-            logger.info("Pengaturan classification_threshold tidak ditemukan di DB, menggunakan nilai bawaan.")
-    except Exception as e:
-        logger.warning(f"Gagal memuat threshold awal: {e}")
-    finally:
-        db.close()
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Memeriksa skema database...")
@@ -102,7 +69,6 @@ async def lifespan(app: FastAPI):
     if settings.AUTO_SEED_DEMO:
         seed_default_accounts()
         
-    sync_initial_threshold()
     yield
     logger.info("Mematikan server API...")
 

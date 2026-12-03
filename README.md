@@ -6,7 +6,7 @@
 
 ### IndoBERT + XAI + LIME
 
-> Sistem verifikasi berita politik berbasis **Fine-Tuning IndoBERT + Focal Loss** dengan penjelasan transparan (**Explainable AI / LIME**), dilengkapi antarmuka publik (Next.js) dan portal verifikator (Admin Dashboard).
+> Sistem deteksi pola bahasa klaim politik Indonesia berbasis **IndoBERT Cross-Entropy** dengan penjelasan **LIME**, antarmuka publik (Next.js), dan portal admin.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
@@ -40,7 +40,7 @@ Penyebaran **hoaks politik** di Indonesia meningkat signifikan setiap siklus pem
 
 **Veridix** hadir sebagai solusi **end-to-end**:
 
-1. **Deteksi otomatis** berita politik menggunakan **IndoBERT** yang di-*fine-tune* dengan **Focal Loss** untuk menangani *class imbalance*.
+1. **Deteksi pola bahasa** dengan tiga checkpoint **IndoBERT** yang dilatih menggunakan **Cross-Entropy**.
 2. **Explainable AI (XAI)** dengan **LIME** — menyoroti kata-kata yang paling memengaruhi keputusan model.
 3. **Guardrail domain politik** — menolak input non-politik menggunakan kamus leksikal entitas politik (KPU, DPR, MK, dll).
 4. **Deteksi clickbait** — heuristik untuk judul sensasional (CAPSLOCK, tanda seru ganda).
@@ -62,7 +62,7 @@ Penyebaran **hoaks politik** di Indonesia meningkat signifikan setiap siklus pem
 
 - 📈 **Dashboard analitik riil** — total cek, rasio hoaks harian, dan metrik sistem.
 - 📋 **Riwayat log inferensi** — audit trail seluruh aktivitas deteksi di database.
-- ⚙️ **Kontrol threshold AI** — atur ambang batas sensitivitas klasifikasi hoaks secara dinamis.
+- ⚙️ **Aturan Model** — lihat ambang per seed, identitas model, dan hasil voting dari konfigurasi server.
 - ✅ **Review feedback pengguna** — verifikasi sanggahan dan laporan masyarakat.
 
 ---
@@ -109,7 +109,7 @@ veridix/
 ├── src/                        # SOURCE CODE BACKEND
 │   ├── core/                   # Config, security (bcrypt/JWT), & auth deps
 │   ├── database/               # ORM models & session database
-│   ├── ml/                     # IndoBERT, Focal Loss, LIME, Inference pipeline
+│   ├── ml/                     # IndoBERT, aturan voting, LIME, pipeline inferensi
 │   ├── utils/                  # Helper (preprocessor, guardrail, OCR)
 │   └── api/                    # FastAPI routes & schemas
 │       ├── routes/             # detection, auth, user, feedback, admin
@@ -176,7 +176,7 @@ Daftar variabel penting pada `.env`:
 |---|---|---|
 | `DATABASE_URL` | String koneksi SQLite lokal atau PostgreSQL Supabase | `sqlite:///./hoax_inspect.db` |
 | `JWT_SECRET_KEY` | Kunci rahasia penandatanganan token JWT | `VERIDIX_POLITICAL_AI_SECRET_KEY_2026` |
-| `DEFAULT_HOAX_THRESHOLD` | Ambang batas sensitivitas klasifikasi hoaks (0.0 - 1.0) | `0.60` |
+| `VERIDIX_DECISION_RULE` | Aturan voting saat server mulai. Opsi `unanimous` atau `majority` | `unanimous` |
 | `CORS_ORIGINS` | Daftar domain frontend yang diizinkan mengakses API | `["http://localhost:3000","http://127.0.0.1:3000"]` |
 
 ### 4. Setup Frontend (Next.js)
@@ -279,7 +279,8 @@ Aplikasi backend berjalan pada port `8000`. Dokumentasi interaktif Swagger UI te
 |---|---|---|---|
 | `GET` | `/api/v1/admin/stats` | Statistik monitoring riil (total deteksi, rasio hoaks, user aktif) | Admin |
 | `GET` | `/api/v1/admin/logs/recent` | Riwayat log inferensi riil yang tersimpan di database | Admin |
-| `POST` | `/api/v1/admin/threshold` | Kontrol dinamis ambang batas sensitivitas AI | Admin |
+| `GET` | `/api/v1/admin/threshold` | Konfigurasi hanya baca dengan ambang `>= 0.5` per seed dan tabel keputusan dari aturan server | Admin |
+| `PUT` | `/api/v1/admin/threshold` | Rute lama untuk perubahan ambang. Permintaan valid ditolak dengan HTTP 501 | Admin |
 
 ### Contoh Request Deteksi Teks
 

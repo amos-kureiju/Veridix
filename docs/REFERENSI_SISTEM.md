@@ -63,19 +63,19 @@ Jika ada ambang pada tahap tertentu, dokumentasikan fungsi dan konfigurasinya. J
 
 ### 1.4 Baseline model dan arti angka
 
-Pembacaan konstanta [inference.py](../src/ml/inference.py) dan [praproses.py](../src/utils/praproses.py) mencatat:
+Aturan model didefinisikan di [model_policy.py](../src/ml/model_policy.py). Penilai klaim dan segmen naskah memakai fungsi pembanding skor dan keputusan voting yang sama. Praproses dan tokenisasi mengikuti jalur masing-masing. [Inferensi klaim](../src/ml/inference.py) · [Analisis naskah](../src/ml/document_analysis.py)
 
 | Unsur | Nilai/perilaku bawaan |
 | --- | --- |
-| Model dasar | indobenchmark/indobert-base-p1; revisi dipatok pada kode. |
+| Model dasar | `indobenchmark/indobert-base-p1` dengan revisi yang dipatok pada kode. |
 | Checkpoint | CE, seed 42/123/999, dengan pemeriksaan hash. |
 | Praproses | tp.clean -> tp.ensure_end -> tp.cap_sentences(60), pipeline tp-1.6. |
 | Tokenisasi | max_length 128, padding tetap; batch 32. |
-| Keputusan per seed | Hoaks jika probabilitas kelas hoaks >= 0.5. |
-| Aturan bawaan | unanimous; VERIDIX_DECISION_RULE dapat mengubah konfigurasi. |
+| Keputusan per seed | Satu suara berpola hoaks jika skor kelas hoaks `>= 0.5`. Perbandingan memakai skor sebelum pembulatan. |
+| Aturan voting | `VERIDIX_DECISION_RULE` dibaca saat proses dimulai. Pilihannya `unanimous` (bawaan) dan `majority`. |
 | LIME | Rerata probabilitas kelas hoaks; VERIDIX_LIME_SAMPLES bawaan 200. |
 
-Untuk unanimous: 3/3 menghasilkan BERPOLA HOAKS, 0/3 TIDAK BERPOLA HOAKS, dan 1/3 atau 2/3 berstatus ambigu. LIME menjelaskan rerata probabilitas, bukan langsung fungsi keputusan voting.
+Pada `unanimous`, 3/3 menghasilkan `BERPOLA HOAKS`, 0/3 menghasilkan `TIDAK BERPOLA HOAKS`, dan 1/3 atau 2/3 berstatus `ambigu`. Pada `majority`, sedikitnya 2 dari 3 suara menghasilkan `BERPOLA HOAKS`. LIME menjelaskan rerata skor kelas hoaks.
 
 agreement_ratio = max(suara_hoaks, jumlah_seed - suara_hoaks) / jumlah_seed. Nilai 1.0 berarti seluruh seed sepakat; nilainya tidak menyatakan probabilitas atau akurasi. Cross-Entropy adalah loss saat pelatihan.
 
@@ -121,11 +121,15 @@ Rujukan implementasi yang dibaca:
 | Feedback milik pengguna | `GET /api/v1/feedback/my` | Sesi terverifikasi; query dibatasi `UserFeedback.user_id`, dengan konteks `PredictionLog`. |
 | Daftar feedback admin | `GET /api/v1/admin/feedbacks` | Role serta parameter `status_filter`, `skip`, dan `limit`. |
 | Review admin | `PUT /api/v1/feedback/{feedback_id}/review` | Status, catatan, reviewer, dan waktu tinjauan. |
-| Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. |
+| Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. `active_threshold` memakai sumber aturan yang sama dengan inferensi. |
+| Aturan keputusan model | `GET /api/v1/admin/threshold` | Khusus admin. Menyajikan identitas model, ambang dan pembanding, daftar seed, aturan voting, dan hasil setiap jumlah suara. |
+| Rute lama perubahan ambang | `PUT /api/v1/admin/threshold` | Khusus admin. Permintaan valid menerima HTTP 501. Catatan pengaturan dan histori lama tidak dibaca atau ditulis oleh rute ambang. |
 
 Tabel mencatat deklarasi route pada sumber, bukan keberhasilan server/database produksi. Kontrak lengkap riwayat, pagination, detail, dan penghapusan dikelola di [Panduan Riwayat](PANDUAN_RIWAYAT.md); tabel ini hanya inventaris lintas fitur.
 
 Seri tren mengelompokkan `PredictionLog.created_at` dalam WIB. `minggu` berisi tujuh hari termasuk hari ini, `bulan` berisi pekan kalender Senin–Minggu yang dibatasi oleh bulan berjalan, dan `tahun` berisi bulan sejak Januari. Semua seri berhenti pada hari ini. Setiap kelompok mengirim `start_date` dan `end_date` inklusif, serta jumlah `non_hoax` dan `hoax` dari hasil definitif berstatus `dinilai` (termasuk `DINILAI` lama). Jumlah nol berarti tidak ada hasil definitif dalam kelompok yang berhasil dihitung. Dashboard menampilkan keadaan tersendiri untuk seri yang belum tersedia dan respons yang gagal.
+
+Panel **Aturan Model** memakai `data.model_name`, `model_label`, `threshold`, `comparison`, `editable`, `seeds`, `decision_rule`, dan `outcomes` dari `GET /api/v1/admin/threshold`. Setiap baris `outcomes` berisi `hoax_votes`, `status`, dan `label` yang dihasilkan fungsi voting inferensi. API konfigurasi ini berjalan tanpa memuat checkpoint. Nilai `VERIDIX_DECISION_RULE` yang tidak didukung menghasilkan HTTP 503.
 
 ### 2.2 Fitur yang perlu dinyatakan ketersediaannya
 
@@ -135,7 +139,7 @@ Seri tren mengelompokkan `PredictionLog.created_at` dalam WIB. `minggu` berisi t
 | PDF admin | Ada helper ReportLab di source; keberadaan helper tidak membuktikan endpoint/alur ekspor admin sudah terhubung. |
 | PDF hasil deteksi | Tombol pada kode yang pernah diperiksa dinonaktifkan; pisahkan dari PDF admin. |
 | CSV riwayat | Terdapat fungsi ekspor frontend; cakupan data yang dimuat dijelaskan di [Panduan Riwayat](PANDUAN_RIWAYAT.md). |
-| Pengaturan ambang | Utamakan tampilan aturan aktif yang hanya dapat dibaca. |
+| Aturan Model | Konfigurasi hanya baca di `/admin/threshold`. Muat ulang mengambil konfigurasi terbaru dari server. |
 | Notifikasi feedback | Jangan ditampilkan sebagai layanan aktif sebelum terhubung. |
 | Sinkronisasi preferensi cloud | Penyimpanan browser tidak berarti sinkronisasi lintas perangkat. |
 | Bahasa Inggris | Pilihan bahasa memerlukan penerjemahan yang benar-benar tersedia. |

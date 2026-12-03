@@ -123,6 +123,8 @@ Rujukan implementasi yang dibaca:
 | Review admin | `PUT /api/v1/feedback/{feedback_id}/review` | Status, catatan, reviewer, dan waktu tinjauan. |
 | Notifikasi masukan admin | `GET /api/v1/admin/notifications` | Khusus admin. Hingga 20 entri feedback, mendahulukan yang belum dibaca. `unread_count` menghitung seluruh masukan yang belum dibaca akun tersebut. |
 | Tandai notifikasi admin dibaca | `PATCH /api/v1/admin/notifications/read` | Khusus admin. Terima satu sampai 20 `feedback_ids` dan kembalikan HTTP 204 setelah penanda baca tersimpan. |
+| Notifikasi tinjauan pengguna | `GET /api/v1/users/notifications` | Ambil hasil tinjauan terbaru dari feedback milik akun aktif. Maksimal 20 entri dengan yang belum dibaca tampil lebih dulu. `unread_count` mencakup seluruh hasil tinjauan milik akun tersebut yang belum dibaca. |
+| Tandai notifikasi pengguna dibaca | `PATCH /api/v1/users/notifications/read` | Terima satu sampai 20 pasangan `feedback_id` dan `reviewed_at`. Simpan penanda untuk versi tinjauan aktif yang cocok dan dimiliki akun, lalu kembalikan HTTP 204. |
 | Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. `active_threshold` memakai sumber aturan yang sama dengan inferensi. |
 | Aturan keputusan model | `GET /api/v1/admin/threshold` | Khusus admin. Menyajikan identitas model, ambang dan pembanding, daftar seed, aturan voting, dan hasil setiap jumlah suara. |
 | Rute lama perubahan ambang | `PUT /api/v1/admin/threshold` | Khusus admin. Permintaan valid menerima HTTP 501. Catatan pengaturan dan histori lama tidak dibaca atau ditulis oleh rute ambang. |
@@ -137,6 +139,10 @@ Lonceng admin memuat data saat area admin dibuka dan saat lonceng dibuka kembali
 
 Untuk PostgreSQL yang sudah berjalan, terapkan [migrasi `admin_feedback_reads`](../scripts/sql/001_admin_feedback_reads.sql) sebelum memakai lonceng baru. Migrasi menambah tabel penanda baca dan mengaktifkan RLS. Backend mengaksesnya lewat koneksi database yang berwenang. Pada SQLite pengembangan, pembuatan skema yang dikelola tim dapat menambah tabel dari model ORM. [Panduan setup tim](PANDUAN_SETUP_TIM.md)
 
+Lonceng pengguna mengambil status dan waktu tinjauan dari `user_feedbacks` berdasarkan akun yang terautentikasi. Setiap feedback menampilkan hasil tinjauan aktif saat `reviewed_at` tersedia. Pengiriman ulang mengembalikan feedback ke `PENDING`, sehingga hasil tinjauan muncul lagi setelah admin meninjau ulang. Versi tinjauan terbaru memiliki status baca sendiri. Klik notifikasi membuka **Feedback Saya**.
+
+Untuk PostgreSQL yang sudah berjalan, terapkan [migrasi `user_feedback_reads`](../scripts/sql/002_user_feedback_reads.sql) sebelum memakai lonceng pengguna. Tabel menyimpan versi tinjauan yang sudah dibaca, ikut terhapus bersama feedback, dan memakai RLS. Pada SQLite pengembangan, tabel tersedia melalui pembuatan skema dari model ORM. [Panduan setup tim](PANDUAN_SETUP_TIM.md)
+
 ### 2.2 Fitur yang perlu dinyatakan ketersediaannya
 
 | Fitur | Ketentuan |
@@ -146,7 +152,7 @@ Untuk PostgreSQL yang sudah berjalan, terapkan [migrasi `admin_feedback_reads`](
 | PDF hasil deteksi | Tombol pada kode yang pernah diperiksa dinonaktifkan; pisahkan dari PDF admin. |
 | CSV riwayat | Terdapat fungsi ekspor frontend; cakupan data yang dimuat dijelaskan di [Panduan Riwayat](PANDUAN_RIWAYAT.md). |
 | Aturan Model | Konfigurasi hanya baca di `/admin/threshold`. Muat ulang mengambil konfigurasi terbaru dari server. |
-| Notifikasi feedback | Lonceng admin membaca masukan tersimpan dan status baca akun admin. Notifikasi hasil tinjauan di area user belum tersedia. |
+| Notifikasi feedback | Lonceng admin membaca masukan tersimpan. Lonceng pengguna membaca hasil tinjauan feedback miliknya. Status baca disimpan melalui rute masing-masing. |
 | Sinkronisasi preferensi cloud | Penyimpanan browser tidak berarti sinkronisasi lintas perangkat. |
 | Bahasa Inggris | Pilihan bahasa memerlukan penerjemahan yang benar-benar tersedia. |
 | Kelola pengguna admin | Pada pembacaan 16 November 2026, schema/endpoint daftar/status dan hook sudah ada, tetapi tabel masih memakai tiga akun contoh, status lokal, dan alert reset. Integrasi tabel/database belum dibuktikan; lihat [Panduan Kelola Pengguna](PANDUAN_KELOLA_PENGGUNA.md). |

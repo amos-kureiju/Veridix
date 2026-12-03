@@ -81,7 +81,7 @@ export default function RegisterPage() {
     };
 
     const handleGoogleCredential = async (challengeId: string, credential: string) => {
-        if (isBusy) return;
+        if (isBusy) return false;
         setError("");
         setIsConflictError(false);
         setGoogleLoading(true);
@@ -95,11 +95,13 @@ export default function RegisterPage() {
                     msg.toLowerCase().includes("sudah terdaftar dengan akun kata sandi");
                 setIsConflictError(conflict);
                 setError(msg);
-                return;
+                return false;
             }
             router.push("/");
+            return true;
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal mendaftar dengan Google.");
+            return false;
         } finally {
             setGoogleLoading(false);
         }

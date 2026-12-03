@@ -3,6 +3,7 @@ import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -61,12 +62,12 @@ class GoogleChallengeRequest(BaseModel):
 
 
 class GoogleLoginRequest(BaseModel):
-    challenge_id: str = Field(..., min_length=1)
+    challenge_id: UUID
     credential: str = Field(..., min_length=1)
 
 
 class GoogleLinkRequest(BaseModel):
-    challenge_id: str = Field(..., min_length=1)
+    challenge_id: UUID
     credential: str = Field(..., min_length=1)
     current_password: str = Field(..., min_length=1)
 
@@ -115,16 +116,21 @@ def _user_payload(user: User, db: Session) -> dict:
     }
 
 
+def _google_challenge_cookie_name(challenge_id: UUID) -> str:
+    # Setiap percobaan punya cookie sendiri: respons/tab lain tidak menimpanya.
+    return f"{settings.GOOGLE_CHALLENGE_COOKIE_NAME}_{challenge_id.hex}"
+
+
 def _consume_google_challenge(
     db: Session,
     request: Request,
-    challenge_id: str,
+    challenge_id: UUID,
     purpose: str,
     nonce_from_google: Optional[str],
     expected_user_id=None,
 ) -> GoogleAuthChallenge:
     """Validasi dan konsumsi tantangan secara atomik (hanya berlaku 1x)."""
-    cookie_val = request.cookies.get(settings.GOOGLE_CHALLENGE_COOKIE_NAME)
+    cookie_val = request.cookies.get(_google_challenge_cookie_name(challenge_id))
     if not cookie_val or not nonce_from_google:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -430,7 +436,7 @@ def create_google_challenge(
     db.refresh(challenge)
 
     response.set_cookie(
-        key=settings.GOOGLE_CHALLENGE_COOKIE_NAME,
+        key=_google_challenge_cookie_name(challenge.id),
         value=raw_browser_secret,
         httponly=True,
         secure=settings.COOKIE_SECURE,
@@ -517,7 +523,7 @@ def login_with_google(
         )
 
     response.delete_cookie(
-        key=settings.GOOGLE_CHALLENGE_COOKIE_NAME,
+        key=_google_challenge_cookie_name(req.challenge_id),
         path="/api/v1/auth/google",
         httponly=True,
         secure=settings.COOKIE_SECURE,
@@ -625,7 +631,7 @@ def link_google_account(
         )
 
     response.delete_cookie(
-        key=settings.GOOGLE_CHALLENGE_COOKIE_NAME,
+        key=_google_challenge_cookie_name(req.challenge_id),
         path="/api/v1/auth/google",
         httponly=True,
         secure=settings.COOKIE_SECURE,

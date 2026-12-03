@@ -38,7 +38,7 @@ interface GoogleSignInButtonProps {
         | { success: true; challenge_id: string; nonce: string; expires_at: string }
         | { success: false; message: string }
     >;
-    onCredential: (challengeId: string, credential: string) => Promise<void> | void;
+    onCredential: (challengeId: string, credential: string) => Promise<boolean> | boolean;
     onError?: (message: string) => void;
     disabled?: boolean;
     text?: "continue_with" | "signin_with" | "signup_with";
@@ -101,6 +101,10 @@ export default function GoogleSignInButton({
     const activeChallengeRef = useRef<{ id: string; expiresAt: number } | null>(null);
     const isMountedRef = useRef<boolean>(true);
     const initSeqRef = useRef<number>(0);
+    const pendingChallengeRef = useRef<{
+        purpose: GoogleSignInButtonProps["purpose"];
+        promise: ReturnType<GoogleSignInButtonProps["requestChallenge"]>;
+    } | null>(null);
 
     // Simpan callback di ref agar tidak memicu ulang fetch challenge saat user mengetik di form
     const requestChallengeRef = useRef(requestChallenge);
@@ -137,10 +141,25 @@ export default function GoogleSignInButton({
             if (!clientId) {
                 throw new Error("Login Google belum tersedia. Silakan coba lagi nanti.");
             }
+            // React StrictMode dapat menjalankan ulang effect saat request masih berjalan.
+            // Gunakan request yang sama untuk tujuan yang sama sampai respons diterima.
+            let pending = pendingChallengeRef.current;
+            if (!pending || pending.purpose !== purpose) {
+                const request = {
+                    purpose,
+                    promise: Promise.resolve().then(() => requestChallengeRef.current(purpose)),
+                };
+                pendingChallengeRef.current = request;
+                const clearPending = () => {
+                    if (pendingChallengeRef.current === request) pendingChallengeRef.current = null;
+                };
+                void request.promise.then(clearPending, clearPending);
+                pending = request;
+            }
             // 1. Muat skrip GIS dan minta tantangan nonce secara paralel
             const [, challengeRes] = await Promise.all([
                 loadGisScript(),
-                requestChallengeRef.current(purpose),
+                pending.promise,
             ]);
 
             if (!isMountedRef.current || initSeqRef.current !== seq) return;
@@ -180,15 +199,17 @@ export default function GoogleSignInButton({
                     activeChallengeRef.current = null;
                     setReady(false);
                     setInitializing(true);
+                    let succeeded = false;
                     try {
-                        await onCredentialRef.current(currentChallengeId, response.credential);
+                        succeeded = await onCredentialRef.current(currentChallengeId, response.credential);
                     } catch (error: unknown) {
                         if (isMountedRef.current && initSeqRef.current === seq) {
                             notifyError(error instanceof Error ? error.message : "Login Google gagal. Silakan coba lagi.");
                         }
                     } finally {
                         if (isMountedRef.current && initSeqRef.current === seq) {
-                            void setupGoogleButton();
+                            if (succeeded) setInitializing(false);
+                            else void setupGoogleButton();
                         }
                     }
                 },

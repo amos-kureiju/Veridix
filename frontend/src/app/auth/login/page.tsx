@@ -49,7 +49,7 @@ export default function LoginPage() {
     };
 
     const handleGoogleCredential = async (challengeId: string, credential: string) => {
-        if (isBusy) return;
+        if (isBusy) return false;
         setError("");
         setIsConflictError(false);
         setGoogleLoading(true);
@@ -63,12 +63,14 @@ export default function LoginPage() {
                     msg.toLowerCase().includes("sudah terdaftar dengan akun kata sandi");
                 setIsConflictError(conflict);
                 setError(msg);
-                return;
+                return false;
             }
 
             redirectByRole(result.user.role);
+            return true;
         } catch (err) {
             setError(err instanceof Error ? err.message : "Gagal masuk dengan Google.");
+            return false;
         } finally {
             setGoogleLoading(false);
         }

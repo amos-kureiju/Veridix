@@ -167,6 +167,26 @@ Kontrak daftar memakai `analysis_count`, `has_password`, `google_linked`, dan me
 
 [Panduan Kelola Pengguna](PANDUAN_KELOLA_PENGGUNA.md) memuat status berkas dan hasil tes mock hook. Transaksi/idempotensi endpoint status masih perlu diselaraskan dengan target; tes frontend tidak membuktikan penyimpanan atau konkurensi PostgreSQL. Perbarui kedua dokumen ketika integrasi tabel dan pemeriksaan backend selesai.
 
+### 2.4 Login dan penautan Google: challenge yang terisolasi
+
+Penyesuaian **3 Desember 2026**, berdasarkan [rute autentikasi](../src/api/routes/auth_routes.py), [tombol Google](../frontend/src/components/auth/GoogleSignInButton.tsx), dan tiga pemakainya: halaman login, daftar, serta profil.
+
+| Endpoint POST | Permintaan dan batas akses |
+| --- | --- |
+| `/api/v1/auth/google/challenge` | `purpose: login` atau `link`. Penautan memerlukan sesi USER; respons memuat `challenge_id` UUID, nonce, dan waktu kedaluwarsa. |
+| `/api/v1/auth/google` | `challenge_id` UUID dan `credential` Google. Ini alur login; email lokal yang belum ditautkan tidak digabung otomatis. |
+| `/api/v1/auth/google/link` | Sesi USER, `challenge_id` UUID, `credential`, dan `current_password`. Challenge harus berjenis `link` dan milik akun yang sedang login. UUID akun aplikasi tetap sama. |
+
+Sebelumnya semua challenge memakai satu nama cookie browser. Challenge baru dapat menimpa cookie percobaan yang masih berjalan; kombinasi nonce lama dengan cookie baru ditolak sebagai **Verifikasi keamanan tantangan Google gagal**. Regresi ini direproduksi pada fixture terisolasi.
+
+Nama cookie sekarang berupa `GOOGLE_CHALLENGE_COOKIE_NAME` ditambah `_` dan UUID challenge tanpa tanda hubung. Backend membaca serta menghapus hanya cookie challenge yang bersangkutan. Cookie tetap HttpOnly, dengan Secure/SameSite sesuai konfigurasi, path `/api/v1/auth/google`, dan Max-Age sesuai masa berlaku challenge. Database tetap menyimpan hash nonce dan hash browser binding. Pembandingan hash, kedaluwarsa, purpose, pemilik, row lock, serta konsumsi dalam transaksi dipertahankan. Cookie challenge yang belum selesai berakhir sesuai TTL; cookie bernama tunggal versi lama tidak dipakai sebagai fallback. Tidak diperlukan perubahan skema database.
+
+Tombol memakai satu promise challenge selama permintaan untuk tujuan yang sama masih berjalan, termasuk ketika effect diulang oleh React StrictMode. Respons/callback yang sudah digantikan tetap diabaikan. `onCredential` sekarang mengembalikan boolean: `true` hanya setelah server mengonfirmasi keberhasilan. Tombol menyiapkan challenge baru setelah kegagalan dan tidak meminta challenge tambahan setelah sukses. Memuat skrip Google dan meminta challenge tetap berjalan paralel. Ini mengurangi permintaan berulang; belum merupakan pengukuran latensi Google atau database nyata.
+
+Verifikasi: **24 tes backend lulus** (`tests.test_google_auth_challenges` dan `tests.test_auth_roles`), **38 tes frontend lulus** (`test_google_signin_button.cjs` dan `test_frontend_guest_access.cjs`), serta TypeScript lulus. Backend menggunakan SQLite memori dan verifikasi Google tiruan; frontend menggunakan harness SDK/effect tiruan. Skenario mencakup respons terbalik, dua challenge aktif, nonce/cookie salah, replay, kedaluwarsa, UUID tidak valid, pemilik/purpose penautan, dan callback ganda. SQLite tidak membuktikan konkurensi row lock PostgreSQL. Peringatan deprecation TestClient/httpx dan `datetime.utcnow()` muncul tanpa menggagalkan tes.
+
+Sesudah pembaruan, restart backend dan frontend, lalu muat ulang halaman untuk memperoleh challenge baru. Challenge yang dibuat oleh versi cookie lama perlu diulang dari halaman yang sudah dimuat ulang. Login/penautan Google melalui HP, tunnel, dan database pengguna belum diuji pada perubahan ini.
+
 ## 3. Relasi data dan kepemilikan
 
 Rujukan struktur adalah [model ORM](../src/database/models.py); aturan pemilik dibaca pada [route feedback](../src/api/routes/feedback_routes.py) dan [route pengguna](../src/api/routes/user_routes.py).

@@ -134,14 +134,14 @@ export default function ProfilePage() {
 
     // Handler Penautan Akun Google
     const handleGoogleLinkCredential = async (challengeId: string, credential: string) => {
-        if (!canEdit || linkLoading) return;
+        if (!canEdit || linkLoading) return false;
         const currentPw = linkPasswordRef.current;
         if (!currentPw) {
             setLinkMsg({
                 type: "error",
                 text: "Masukkan kata sandi saat ini terlebih dahulu sebelum menautkan Google.",
             });
-            return;
+            return false;
         }
 
         setLinkMsg(null);
@@ -155,17 +155,20 @@ export default function ProfilePage() {
                     type: "success",
                     text: "Akun Google berhasil ditautkan ke akun Anda.",
                 });
+                return true;
             } else {
                 setLinkMsg({
                     type: "error",
                     text: res.message || "Gagal menautkan akun Google.",
                 });
+                return false;
             }
         } catch (err) {
             setLinkMsg({
                 type: "error",
                 text: err instanceof Error ? err.message : "Gagal menautkan akun Google.",
             });
+            return false;
         } finally {
             setLinkLoading(false);
         }

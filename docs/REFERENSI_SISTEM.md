@@ -121,6 +121,8 @@ Rujukan implementasi yang dibaca:
 | Feedback milik pengguna | `GET /api/v1/feedback/my` | Sesi terverifikasi; query dibatasi `UserFeedback.user_id`, dengan konteks `PredictionLog`. |
 | Daftar feedback admin | `GET /api/v1/admin/feedbacks` | Role serta parameter `status_filter`, `skip`, dan `limit`. |
 | Review admin | `PUT /api/v1/feedback/{feedback_id}/review` | Status, catatan, reviewer, dan waktu tinjauan. |
+| Notifikasi masukan admin | `GET /api/v1/admin/notifications` | Khusus admin. Hingga 20 entri feedback, mendahulukan yang belum dibaca. `unread_count` menghitung seluruh masukan yang belum dibaca akun tersebut. |
+| Tandai notifikasi admin dibaca | `PATCH /api/v1/admin/notifications/read` | Khusus admin. Terima satu sampai 20 `feedback_ids` dan kembalikan HTTP 204 setelah penanda baca tersimpan. |
 | Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. `active_threshold` memakai sumber aturan yang sama dengan inferensi. |
 | Aturan keputusan model | `GET /api/v1/admin/threshold` | Khusus admin. Menyajikan identitas model, ambang dan pembanding, daftar seed, aturan voting, dan hasil setiap jumlah suara. |
 | Rute lama perubahan ambang | `PUT /api/v1/admin/threshold` | Khusus admin. Permintaan valid menerima HTTP 501. Catatan pengaturan dan histori lama tidak dibaca atau ditulis oleh rute ambang. |
@@ -131,6 +133,10 @@ Seri tren mengelompokkan `PredictionLog.created_at` dalam WIB. `minggu` berisi t
 
 Panel **Aturan Model** memakai `data.model_name`, `model_label`, `threshold`, `comparison`, `editable`, `seeds`, `decision_rule`, dan `outcomes` dari `GET /api/v1/admin/threshold`. Setiap baris `outcomes` berisi `hoax_votes`, `status`, dan `label` yang dihasilkan fungsi voting inferensi. API konfigurasi ini berjalan tanpa memuat checkpoint. Nilai `VERIDIX_DECISION_RULE` yang tidak didukung menghasilkan HTTP 503.
 
+Lonceng admin memuat data saat area admin dibuka dan saat lonceng dibuka kembali. Setiap entri mengambil nama pengirim dan waktu `created_at` dari pengiriman awal feedback. Feedback yang sudah tersimpan dapat muncul dengan waktu aslinya. Tindakan baca menyimpan `read_at` per pasangan admin dan feedback. Klik entri membuka Kelola Masukan. **Tandai yang tampil dibaca** mengirim ID masukan yang sedang ditampilkan. Status tinjauan tetap dikelola dari Kelola Masukan.
+
+Untuk PostgreSQL yang sudah berjalan, terapkan [migrasi `admin_feedback_reads`](../scripts/sql/001_admin_feedback_reads.sql) sebelum memakai lonceng baru. Migrasi menambah tabel penanda baca dan mengaktifkan RLS. Backend mengaksesnya lewat koneksi database yang berwenang. Pada SQLite pengembangan, pembuatan skema yang dikelola tim dapat menambah tabel dari model ORM. [Panduan setup tim](PANDUAN_SETUP_TIM.md)
+
 ### 2.2 Fitur yang perlu dinyatakan ketersediaannya
 
 | Fitur | Ketentuan |
@@ -140,7 +146,7 @@ Panel **Aturan Model** memakai `data.model_name`, `model_label`, `threshold`, `c
 | PDF hasil deteksi | Tombol pada kode yang pernah diperiksa dinonaktifkan; pisahkan dari PDF admin. |
 | CSV riwayat | Terdapat fungsi ekspor frontend; cakupan data yang dimuat dijelaskan di [Panduan Riwayat](PANDUAN_RIWAYAT.md). |
 | Aturan Model | Konfigurasi hanya baca di `/admin/threshold`. Muat ulang mengambil konfigurasi terbaru dari server. |
-| Notifikasi feedback | Jangan ditampilkan sebagai layanan aktif sebelum terhubung. |
+| Notifikasi feedback | Lonceng admin membaca masukan tersimpan dan status baca akun admin. Notifikasi hasil tinjauan di area user belum tersedia. |
 | Sinkronisasi preferensi cloud | Penyimpanan browser tidak berarti sinkronisasi lintas perangkat. |
 | Bahasa Inggris | Pilihan bahasa memerlukan penerjemahan yang benar-benar tersedia. |
 | Kelola pengguna admin | Pada pembacaan 16 November 2026, schema/endpoint daftar/status dan hook sudah ada, tetapi tabel masih memakai tiga akun contoh, status lokal, dan alert reset. Integrasi tabel/database belum dibuktikan; lihat [Panduan Kelola Pengguna](PANDUAN_KELOLA_PENGGUNA.md). |

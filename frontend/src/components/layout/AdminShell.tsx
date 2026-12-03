@@ -3,35 +3,21 @@
 import { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import AdminSidebar from "./AdminSidebar";
+import AdminNotifications from "./AdminNotifications";
 import { useAdminModelRules } from "./AdminModelRulesProvider";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import {
     Search,
-    Bell,
-    Cpu,
     ChevronDown,
     UserCircle,
     KeyRound,
     LogOut,
-    CheckCheck,
-    MessageSquare,
-    Users,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AdminShellProps {
     children: React.ReactNode;
 }
-
-type AdminNotification = {
-    id: string;
-    type: "feedback" | "user" | "system";
-    title: string;
-    desc: string;
-    time: string;
-    read: boolean;
-    href?: string;
-};
 
 // Format role dari backend (mis. "super_admin") menjadi label rapi ("Super Admin")
 const formatRole = (role?: string) =>
@@ -55,14 +41,6 @@ export default function AdminShell({ children }: AdminShellProps) {
     const adminRole = formatRole(u?.role);
     const adminInitial = adminName.charAt(0).toUpperCase();
 
-    // TODO: ganti data contoh ini dengan hasil fetch dari API notifikasi admin
-    const [notifications, setNotifications] = useState<AdminNotification[]>([
-        { id: "n1", type: "feedback", title: "Masukan baru menunggu review", desc: "Ada kandidat dataset baru dari sanggahan pengguna.", time: "2 menit lalu", read: false, href: "/admin/feedback" },
-        { id: "n2", type: "user", title: "Pengguna baru mendaftar", desc: "Akun baru terdaftar dalam 24 jam terakhir.", time: "1 jam lalu", read: false, href: "/admin/users" },
-        { id: "n3", type: "system", title: "IndoBERT Engine siap", desc: "Sinkronisasi model selesai, status siap inferensi.", time: "Kemarin", read: true, href: "/admin" },
-    ]);
-    const unreadCount = notifications.filter((n) => !n.read).length;
-
     // Tutup dropdown saat klik di luar
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -73,20 +51,6 @@ export default function AdminShell({ children }: AdminShellProps) {
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
-
-    const markAllRead = () => setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-
-    const openNotification = (n: AdminNotification) => {
-        setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, read: true } : item)));
-        setNotifOpen(false);
-        if (n.href) router.push(n.href);
-    };
-
-    const notifIcon = (type: AdminNotification["type"]) => {
-        if (type === "feedback") return MessageSquare;
-        if (type === "user") return Users;
-        return Cpu;
-    };
 
     // Otomatis tentukan judul header admin berdasarkan rute aktif
     const getPageTitle = () => {
@@ -153,65 +117,11 @@ export default function AdminShell({ children }: AdminShellProps) {
 
                         {/* Notifikasi Admin */}
                         <div className="relative" ref={notifRef}>
-                            <button
-                                type="button"
-                                onClick={() => { setNotifOpen((prev) => !prev); setAccountOpen(false); }}
-                                className="relative p-2 text-slate-500 hover:text-emerald-800 bg-white/40 hover:bg-white/70 border border-white/60 rounded-xl backdrop-blur-md transition"
-                                title="Notifikasi"
-                                aria-label="Notifikasi"
-                            >
-                                <Bell className="w-4 h-4" />
-                                {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center text-[9px] font-bold bg-rose-500 text-white rounded-full ring-2 ring-white">
-                                        {unreadCount > 9 ? "9+" : unreadCount}
-                                    </span>
-                                )}
-                            </button>
-
-                            {notifOpen && (
-                                <div className="absolute right-0 mt-2 w-80 bg-white/90 backdrop-blur-2xl border border-white rounded-2xl shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 text-xs text-slate-700 z-50 overflow-hidden">
-                                    <div className="flex items-center justify-between px-4 py-3 border-b border-emerald-900/10">
-                                        <p className="font-bold text-emerald-950">Notifikasi</p>
-                                        <button
-                                            type="button"
-                                            onClick={markAllRead}
-                                            disabled={unreadCount === 0}
-                                            className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 hover:text-emerald-800 disabled:opacity-40 disabled:hover:text-emerald-600 transition"
-                                        >
-                                            <CheckCheck className="w-3.5 h-3.5" />
-                                            Tandai dibaca
-                                        </button>
-                                    </div>
-
-                                    <div className="max-h-80 overflow-y-auto p-1.5">
-                                        {notifications.length === 0 ? (
-                                            <p className="text-center text-slate-400 py-8">Belum ada notifikasi</p>
-                                        ) : (
-                                            notifications.map((n) => {
-                                                const NIcon = notifIcon(n.type);
-                                                return (
-                                                    <button
-                                                        key={n.id}
-                                                        type="button"
-                                                        onClick={() => openNotification(n)}
-                                                        className={`w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition hover:bg-emerald-50 ${n.read ? "" : "bg-emerald-50/60"}`}
-                                                    >
-                                                        <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
-                                                            <NIcon className="w-4 h-4" strokeWidth={1.75} />
-                                                        </div>
-                                                        <div className="min-w-0 flex-1 leading-snug">
-                                                            <p className="font-semibold text-emerald-950 truncate">{n.title}</p>
-                                                            <p className="text-[11px] text-slate-500 line-clamp-2">{n.desc}</p>
-                                                            <p className="text-[10px] text-emerald-600/80 mt-0.5">{n.time}</p>
-                                                        </div>
-                                                        {!n.read && <span className="w-2 h-2 mt-1.5 rounded-full bg-emerald-500 shrink-0" />}
-                                                    </button>
-                                                );
-                                            })
-                                        )}
-                                    </div>
-                                </div>
-                            )}
+                            <AdminNotifications
+                                open={notifOpen}
+                                onToggle={() => { setNotifOpen(prev => !prev); setAccountOpen(false); }}
+                                onClose={() => setNotifOpen(false)}
+                            />
                         </div>
 
                         <div className="h-6 w-px bg-emerald-900/10" />

@@ -118,6 +118,16 @@ class UserFeedback(Base):
     reviewer = relationship("User", foreign_keys=[reviewed_by], back_populates="feedbacks_reviewed")
 
 
+class AdminFeedbackRead(Base):
+    __tablename__ = "admin_feedback_reads"
+
+    admin_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    feedback_id = Column(
+        UUID(as_uuid=True), ForeignKey("user_feedbacks.id", ondelete="CASCADE"), primary_key=True, index=True,
+    )
+    read_at = Column(DateTime(timezone=True), nullable=False)
+
+
 class AdminSetting(Base):
     __tablename__ = "admin_settings"
 

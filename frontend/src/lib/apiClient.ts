@@ -103,11 +103,14 @@ apiClient.interceptors.response.use(
                     (diagnostic.endpoint === "/api/v1/detect/document/explain" &&
                         (status === 404 || status === 409 || status === 503)));
             const isOcrRequest = diagnostic.method === "POST" && diagnostic.endpoint === "/api/v1/detect/image";
-            const ocrServiceFailure = isOcrRequest &&
+            const isAdminNotificationRequest =
+                (diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/notifications") ||
+                (diagnostic.method === "PATCH" && diagnostic.endpoint === "/api/v1/admin/notifications/read");
+            const handledServiceFailure = (isOcrRequest || isAdminNotificationRequest) &&
                 ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null);
             if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {
                 console.warn("[API Validation]:", diagnostic);
-            } else if (ocrServiceFailure) {
+            } else if (handledServiceFailure) {
                 // Hook menampilkan notifikasi layanan; pertahankan diagnostik tanpa overlay Next.
                 console.warn("[API Service]:", diagnostic);
             } else {

@@ -1,17 +1,24 @@
 from datetime import date, datetime, time, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 from uuid import UUID
-from sqlalchemy import and_, case, func, or_
+from sqlalchemy import and_, case, func, literal, or_, select
+from sqlalchemy.dialects.postgresql import insert as postgres_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from typing import Optional
 
 from src.database.session import get_db
-from src.database.models import PredictionLog, UserFeedback, User
+from src.database.models import AdminFeedbackRead, PredictionLog, UserFeedback, User
 from src.core.auth_deps import require_admin
 from src.api.schemas import (
+    ADMIN_NOTIFICATION_LIMIT,
     AdminDetectionTrendPoint,
+    AdminFeedbackNotification,
     AdminModelRules,
     AdminModelRulesResponse,
+    AdminNotificationsData,
+    AdminNotificationsReadRequest,
+    AdminNotificationsResponse,
     AdminVoteOutcome,
     ThresholdUpdateRequest,
     ManagedUserItem,
@@ -221,6 +228,70 @@ def list_feedbacks(
         "count": len(data),
         "data": data
     }
+
+def _notification_time(value: datetime) -> datetime:
+    # Nilai lama dan SQLite dapat mengembalikan timestamp UTC tanpa zona.
+    return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+@router.get("/notifications", response_model=AdminNotificationsResponse)
+def list_admin_notifications(
+    response: Response,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_admin),
+):
+    response.headers["Cache-Control"] = "private, no-store"
+    unread = AdminFeedbackRead.feedback_id.is_(None)
+    rows = (
+        db.query(
+            UserFeedback.id, User.full_name, UserFeedback.created_at, AdminFeedbackRead.read_at,
+            func.count(case((unread, 1))).over().label("unread_count"),
+        )
+        .select_from(UserFeedback)
+        .join(User, UserFeedback.user_id == User.id)
+        .outerjoin(AdminFeedbackRead, and_(
+            AdminFeedbackRead.feedback_id == UserFeedback.id,
+            AdminFeedbackRead.admin_id == admin_user.id,
+        ))
+        .order_by(unread.desc(), UserFeedback.created_at.desc(), UserFeedback.id.desc())
+        .limit(ADMIN_NOTIFICATION_LIMIT)
+        .all()
+    )
+    return AdminNotificationsResponse(data=AdminNotificationsData(
+        unread_count=rows[0].unread_count if rows else 0,
+        items=[
+            AdminFeedbackNotification(
+                feedback_id=row.id,
+                author_name=row.full_name,
+                created_at=_notification_time(row.created_at),
+                read_at=_notification_time(row.read_at) if row.read_at is not None else None,
+            )
+            for row in rows
+        ],
+    ))
+
+
+@router.patch("/notifications/read", status_code=status.HTTP_204_NO_CONTENT)
+def mark_admin_notifications_read(
+    payload: AdminNotificationsReadRequest,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_admin),
+):
+    # Baris yang sudah dihapus dilewati. Konflik saat klik ulang menjaga waktu baca pertama.
+    feedbacks = (
+        select(literal(admin_user.id), UserFeedback.id, literal(datetime.now(timezone.utc)))
+        .where(UserFeedback.id.in_(payload.feedback_ids))
+        .with_for_update(read=True, key_share=True, of=UserFeedback)
+    )
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else postgres_insert
+    statement = (
+        insert(AdminFeedbackRead)
+        .from_select(["admin_id", "feedback_id", "read_at"], feedbacks)
+        .on_conflict_do_nothing(index_elements=["admin_id", "feedback_id"])
+    )
+    db.execute(statement)
+    db.commit()
+
 
 @router.get("/logs/recent")
 def get_recent_admin_logs(

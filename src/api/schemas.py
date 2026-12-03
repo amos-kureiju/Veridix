@@ -146,6 +146,31 @@ class FeedbackResponse(BaseModel):
     data: Optional[FeedbackResponseData] = None
 
 # ADMIN SCHEMAS
+ADMIN_NOTIFICATION_LIMIT = 20
+
+
+class AdminFeedbackNotification(BaseModel):
+    feedback_id: UUID
+    author_name: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class AdminNotificationsData(BaseModel):
+    unread_count: int = Field(ge=0)
+    items: list[AdminFeedbackNotification]
+
+
+class AdminNotificationsResponse(BaseModel):
+    status: Literal["success"] = "success"
+    data: AdminNotificationsData
+
+
+class AdminNotificationsReadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    feedback_ids: list[UUID] = Field(min_length=1, max_length=ADMIN_NOTIFICATION_LIMIT)
+
+
 class AdminVoteOutcome(BaseModel):
     hoax_votes: int = Field(ge=0)
     status: Literal["dinilai", "ambigu"]

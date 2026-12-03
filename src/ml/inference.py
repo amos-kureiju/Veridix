@@ -25,10 +25,10 @@ if str(ROOT_DIR) not in sys.path:
 from src.utils.input_validation import validate_input_text  # noqa: E402
 from src.utils.political_guardrail import check_political_domain  # noqa: E402
 from src.utils.praproses import praproses, MAX_WORDS, sambung_tanda_hubung  # noqa: E402
+from src.ml import model_policy  # noqa: E402
+from src.ml.model_policy import DECISION_RULE, MODEL_NAME, SEEDS, putuskan  # noqa: E402
 import text_pipeline as tp  # noqa: E402
 
-MODEL_NAME = "indobenchmark/indobert-base-p1"
-SEEDS = [42, 123, 999]
 MAX_LEN, BATCH = 128, 32
 DOCUMENT_CPU_BATCH = 4  # Batasi memori aktivasi saat LIME menilai banyak variasi segmen.
 
@@ -41,7 +41,6 @@ EXPECTED_SHA256 = {
 EXPECTED_PIPELINE_SHA256 = "83dd3ee5188e3bc8c6faee3be50083eb2054be57102bb7abd43e71b52d3b2581"
 EXPECTED_BASE_REVISION = "c2cd0b51ddce6580eb35263b39b0a1e5fb0a39e2"
 
-DECISION_RULE = os.environ.get("VERIDIX_DECISION_RULE", "unanimous")   # unanimous | majority
 LIME_NUM_SAMPLES = int(os.environ.get("VERIDIX_LIME_SAMPLES", "200"))
 _DOCUMENT_LIME_POLICY = "segment-source-v1"
 
@@ -69,19 +68,6 @@ def _load_pretrained(loader, **kwargs):
         return loader.from_pretrained(
             MODEL_NAME, revision=EXPECTED_BASE_REVISION, local_files_only=False, **kwargs
         )
-
-
-def putuskan(votes_hoax: int, n: int, rule: str = DECISION_RULE):
-    """Kembalikan (status, label)."""
-    if rule == "unanimous":
-        if votes_hoax == n:
-            return "dinilai", "BERPOLA HOAKS"
-        if votes_hoax == 0:
-            return "dinilai", "TIDAK BERPOLA HOAKS"
-        return "ambigu", "PERLU VERIFIKASI (SEED TIDAK SEPAKAT)"
-    if rule == "majority":
-        return "dinilai", ("BERPOLA HOAKS" if votes_hoax * 2 > n else "TIDAK BERPOLA HOAKS")
-    raise ValueError(f"aturan keputusan tidak dikenal: {rule}")
 
 
 def validate_claim_result(result: dict) -> None:
@@ -338,7 +324,10 @@ class Penilai:
                                t0, sub_topik=topik, istilah=terms, input_flags=v["flags"])
 
         # 3. KEPUTUSAN BINER PER SEED: Murni 0 atau 1 sebelum pembulatan desimal
-        seed_decisions = {s: int(probs[j] >= 0.5) for j, s in enumerate(self.backend.seeds)}
+        hoax_votes = model_policy.hoax_vote_mask(probs)
+        seed_decisions = {
+            seed: int(vote) for seed, vote in zip(self.backend.seeds, hoax_votes)
+        }
         votes = sum(seed_decisions.values())
         status, label = putuskan(votes, n_seeds, self.rule)
 
@@ -464,7 +453,7 @@ class BackendIndoBERT:
         return Clf()
 
     def _muat(self, seed: int):
-        nama = f"ckpt_ce_{seed}.pt"
+        nama = f"{model_policy.CHECKPOINT_PREFIX}_{seed}.pt"
         path = next((d / nama for d in (ROOT_DIR / "saved_models" / "indobert_ce_final", ROOT_DIR / "saved_models", ROOT_DIR)
                      if (d / nama).exists()), None)
         if path is None:
@@ -536,7 +525,7 @@ def get_predictor() -> Penilai:
     global _PRED
     with _PRED_LOCK:
         if _PRED is None:
-            _PRED = Penilai(BackendIndoBERT(), decision_rule=DECISION_RULE)
+            _PRED = Penilai(BackendIndoBERT(), decision_rule=model_policy.DECISION_RULE)
     return _PRED
 
 

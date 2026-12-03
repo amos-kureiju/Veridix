@@ -6,7 +6,8 @@ from typing import Literal, Sequence, TypedDict
 
 import numpy as np
 
-from src.ml.inference import BATCH, MAX_LEN, Penilai, putuskan
+from src.ml import model_policy
+from src.ml.inference import BATCH, MAX_LEN, Penilai
 from src.utils.praproses import MAX_WORDS
 
 MAX_DOCUMENT_SEGMENTS = 64
@@ -99,9 +100,9 @@ def _score_segments(segments: list[DocumentSegment], predictor: Penilai) -> None
             if not np.all(np.isfinite(row) & (row >= 0) & (row <= 1)):
                 segment.update(status="gagal", reason="Skor model untuk segmen ini tidak valid.")
                 continue
-            votes = int(np.count_nonzero(row >= 0.5))
+            votes = int(np.count_nonzero(model_policy.hoax_vote_mask(row)))
             try:
-                status, label = putuskan(votes, n_seeds, rule=predictor.rule)
+                status, label = model_policy.putuskan(votes, n_seeds, rule=predictor.rule)
             except ValueError:
                 segment.update(status="gagal", reason="Aturan voting model tidak valid.")
                 continue

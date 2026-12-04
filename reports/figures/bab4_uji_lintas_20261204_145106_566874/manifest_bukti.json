@@ -1,0 +1,132 @@
+{
+  "scope": "bukti_pengujian_tersimpan",
+  "dpi": 300,
+  "sumber": {
+    "ocr_acuan": {
+      "path": "reports/ocr/evaluasi_berpasangan_20261123_acuan_terverifikasi.json",
+      "sha256": "38cb0cb0d72cdb552ac274079aa3f51d572988b77ca92811d0570cd1b4fa4864",
+      "status": "terbaca"
+    },
+    "ocr_galat": {
+      "path": "reports/ocr/evaluasi_berpasangan_20261123_verifikasi_runner.json",
+      "sha256": "715ea2ba3e99f9ad65f37a3d973ce6804d9ee678b6af355be13c80b4c93cee41",
+      "status": "terbaca"
+    },
+    "lime_kesetiaan": {
+      "path": "hasil_kesetiaan_lime_v5_20261103_200108.json",
+      "sha256": "a0eff9d9e6d564f9d87379073d6e6c4ad07777085f0247486985330e64a9704b",
+      "status": "terbaca"
+    },
+    "lime_stabilitas": {
+      "path": "hasil_stabilitas_lime_20261104_144748_841546.json",
+      "sha256": "8a7490ab6dea00b115ca30d666d3ec78925d5bb62a1b8d43b0824d5518f48f0b",
+      "status": "terbaca"
+    },
+    "sistem_fixture": {
+      "path": "reports/uji_sistem_manual_20261125_070730_248494.json",
+      "sha256": "187984c6b170594f71719a93a0553db32edccb575b05ddcddaa4876f440152c0",
+      "status": "terbaca"
+    },
+    "sistem_ocr_pemulihan": {
+      "path": "reports/uji_sistem_manual_20261125_073308_498479.json",
+      "sha256": "b6c40c353eebf60658c0f6e3939d32f84d0fbf3d2b349910630c4d31e129cf4a",
+      "status": "terbaca"
+    },
+    "sistem_browser_awal": {
+      "path": "reports/uji_sistem_manual_20261126_161113_057438.json",
+      "sha256": "d37be805aea706432514ee71a5d4695ddd62d79b6a58fafbfae3df7441851ed7",
+      "status": "terbaca"
+    },
+    "sistem_browser_lime": {
+      "path": "reports/uji_sistem_manual_20261129_155010_094791.json",
+      "sha256": "13515b464786ab5b6676201b9c323b6d73e0411f9a5352ef3aa0be947d4a4212",
+      "status": "terbaca"
+    },
+    "performa": {
+      "path": "reports/audit_performa_ai_2026-10-31.json",
+      "sha256": "0e7e24dcabcef0e679ab1b54bb1a25926b23c93534802394fb0f0f0e370e8ae4",
+      "status": "terbaca"
+    },
+    "posisi_klaim": {
+      "path": "reports/uji_posisi_klaim_500_kata_2026-11-18.json",
+      "sha256": "1dfbc9e0ee4f72111528d42b41e85569d96d16391818a5c8ad84f7f2873a3b53",
+      "status": "terbaca"
+    },
+    "teks_200_kata": {
+      "path": "reports/uji_teks_200_kata_2026-11-18_885d7338.json",
+      "sha256": "7ee74e0973720bfabd0df03fa7d992463535b4917f6a5ec0a0c3f5240cdc222a",
+      "status": "terbaca"
+    },
+    "uji_validation": {
+      "path": "reports/uji_evaluator_validation_20261204_102813_114731.json",
+      "sha256": "d449d8e4d15ba6c1047c12b6e7f4eb9f6b81c4cad4145d7da03caa60d95db4da",
+      "status": "terbaca"
+    },
+    "gambar_U01": {
+      "path": "data/sample_probe.png",
+      "sha256": "622c4b5788abc3a569d8e1ef6569a3206550f11078676a90e1d6f6814702a5c6",
+      "status": "cocok dengan laporan OCR"
+    },
+    "gambar_U02": {
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c",
+      "status": "cocok dengan laporan OCR"
+    }
+  },
+  "figures": [
+    {
+      "file": "uji_ocr_gambar_diagnostik.png",
+      "sha256": "4c0c992558cedad540e6f69e7556a41a8cb9d978315b0d28f3df0ab3c5812719",
+      "sumber": [
+        "ocr_acuan",
+        "gambar_U01",
+        "gambar_U02"
+      ]
+    },
+    {
+      "file": "uji_lime_kesetiaan.png",
+      "sha256": "37e979c4b57bcac92f206240128b7c6d83bef819c40a77f05ebfeb30a283fa82",
+      "sumber": [
+        "lime_kesetiaan"
+      ]
+    },
+    {
+      "file": "uji_lime_stabilitas.png",
+      "sha256": "68f85f628f5e2c1d9e0d0eef31be5f6a677de1115b3e19393e7be9b862c46e91",
+      "sumber": [
+        "lime_stabilitas"
+      ]
+    },
+    {
+      "file": "uji_aplikasi_status_per_run.png",
+      "sha256": "516bc0306235237ccc91b0e024ad5de4d93b1a71df2c0da431f2c508e7878d3f",
+      "sumber": [
+        "sistem_fixture",
+        "sistem_ocr_pemulihan",
+        "sistem_browser_awal",
+        "sistem_browser_lime"
+      ]
+    },
+    {
+      "file": "uji_performa_lokal.png",
+      "sha256": "78d06fe3cb08f37443ee4622f0fe4a65b4ac715ed96e7b1811b75f5a054f3c57",
+      "sumber": [
+        "performa"
+      ]
+    },
+    {
+      "file": "uji_posisi_klaim_teks_panjang.png",
+      "sha256": "0c701b7f55348f97b7edb944bfffabe1db7a2b01f06ad589cb29588d804f71e6",
+      "sumber": [
+        "posisi_klaim"
+      ]
+    },
+    {
+      "file": "uji_evaluator_paritas_validation.png",
+      "sha256": "ce9e6f7125f976dd70ac67696151d18899a7fd814fed1b66b3d0535ad5c3247e",
+      "sumber": [
+        "uji_validation"
+      ]
+    }
+  ]
+}

@@ -109,12 +109,14 @@ apiClient.interceptors.response.use(
             const isUserNotificationRequest =
                 (diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/users/notifications") ||
                 (diagnostic.method === "PATCH" && diagnostic.endpoint === "/api/v1/users/notifications/read");
-            const handledServiceFailure = (isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest) &&
-                ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null);
+            const isAdminReportRequest = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/reports/export";
+            const handledServiceFailure = ((isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest || isAdminReportRequest) &&
+                ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null)) ||
+                (isAdminReportRequest && (status === 403 || status === 404));
             if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {
                 console.warn("[API Validation]:", diagnostic);
             } else if (handledServiceFailure) {
-                // Hook menampilkan notifikasi layanan; pertahankan diagnostik tanpa overlay Next.
+                // Tampilan fitur menampilkan kegagalan; pertahankan diagnostik tanpa overlay Next.
                 console.warn("[API Service]:", diagnostic);
             } else {
                 console.error("[API Error]:", diagnostic);

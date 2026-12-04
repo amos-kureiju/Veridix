@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import and_, case, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert as postgres_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from typing import Optional
+from typing import Literal, Optional
 
 from src.database.session import get_db
 from src.database.models import AdminFeedbackRead, PredictionLog, UserFeedback, User
@@ -29,6 +29,7 @@ from src.api.schemas import (
     UserStatusUpdateResponse,
 )
 from src.ml import model_policy
+from src.utils.admin_report_export import admin_report_csv, admin_report_pdf, build_admin_report_rows
 
 router = APIRouter(prefix="/admin", tags=["Admin Portal"])
 
@@ -157,6 +158,38 @@ def get_admin_dashboard_stats(
             "average_latency_seconds": round(float(avg_latency), 3)
         }
     }
+
+
+@router.get(
+    "/reports/export",
+    response_class=Response,
+    responses={200: {"content": {
+        "text/csv": {"schema": {"type": "string", "format": "binary"}},
+        "application/pdf": {"schema": {"type": "string", "format": "binary"}},
+    }}},
+)
+def export_admin_report(
+    period: Literal["today", "7days", "30days", "all"],
+    file_format: Literal["csv", "pdf"] = Query(alias="format"),
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_admin),
+):
+    cutoff = datetime.now(timezone.utc).astimezone(WIB)
+    days_back = {"today": 0, "7days": 6, "30days": 29}.get(period)
+    start = (
+        _utc_midnight_wib(cutoff.date() - timedelta(days=days_back)).astimezone(WIB)
+        if days_back is not None else None
+    )
+    rows = build_admin_report_rows(db, period, start, cutoff, HOAX_LABELS, NON_HOAX_LABELS)
+    content, media_type = (
+        (admin_report_csv(rows), "text/csv") if file_format == "csv"
+        else (admin_report_pdf(rows), "application/pdf")
+    )
+    filename = f"veridix-laporan-{period}-{cutoff:%Y%m%d-%H%M%S}.{file_format}"
+    return Response(content, media_type=media_type, headers={
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "private, no-store",
+    })
 
 
 @router.get("/threshold", response_model=AdminModelRulesResponse)

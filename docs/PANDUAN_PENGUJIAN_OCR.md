@@ -269,4 +269,30 @@ Lakukan satu percobaan awal satu gambar saat mesin OCR belum dipakai pada proses
 
 Untuk kamera, lakukan percobaan pada **HP fisik** dengan kamera bawaan browser. Catat perangkat, OS, browser, serta konteks alamat aplikasi uji. Coba satu kali batal dari pemilih foto dan satu kali ambil serta konfirmasi foto. Amati apakah pratinjau dan status OCR sesuai setiap tindakan. Bila mengukur waktu, catat buka kamera, konfirmasi hingga pratinjau, dan OCR sebagai tahap berbeda. Catat kasus aktual pada `browser:camera` di Notebook 07 dan gunakan tangkapan yang sudah disamarkan. [Panduan observasi perangkat](PANDUAN_PENGEMBANGAN_KAMERA_OCR.md#10-evaluasi-kualitas-foto-dan-dampak-ke-model)
 
+### Hasil benchmark browser 4 Desember 2026
+
+Pengukuran dilakukan pada Windows dengan browser Chromium headless, frontend Next.js mode pengembangan, backend loopback, PaddleOCR 3.7.0, dan akun uji SQLite memori. Seluruh 10 percobaan mencapai status terminal di UI. Dari 19 permintaan OCR, 10 mendapat HTTP 200 dan 9 mendapat HTTP 422 karena mutu teks. Percobaan pertama satu gambar memerlukan **46,866 detik**. [Laporan pengukuran](../reports/uji_latensi_ocr_aplikasi_20261204_203752_568084.json)
+
+| Jumlah gambar | Pengulangan hangat selesai | Median (detik) | Minimum–maksimum (detik) | HTTP 200 | HTTP 422 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 3/3 | 6,379 | 6,191–6,624 | 3 | 0 |
+| 2 | 3/3 | 10,044 | 9,604–10,254 | 3 | 3 |
+| 3 | 3/3 | 13,741 | 12,586–13,868 | 3 | 6 |
+
+Durasi menunjukkan waktu dari pemilihan berkas hingga UI mencapai status terminal untuk kombinasi gambar uji tersebut. Median menghitung seluruh percobaan hangat yang mencapai status terminal, termasuk penolakan mutu. Pengujian ini mengukur tahap OCR di PC. [Bukti Jupyter](../reports/figures/bab4_uji_lintas_20261204_204237_505381/bukti_jupyter_06_lintas_uji.ipynb) · [Grafik PNG](../reports/figures/bab4_uji_lintas_20261204_204237_505381/uji_latensi_ocr_1_2_3_gambar.png) · [CSV per percobaan](../reports/figures/bab4_uji_lintas_20261204_204237_505381/latensi_ocr_aplikasi.csv)
+
+Untuk pengukuran ulang dari akar proyek, jalankan `.\.venv\Scripts\python.exe -B -X utf8 -u scripts/uji_latensi_ocr_aplikasi.py`. Pilih laporan JSON yang dihasilkan melalui `RUN_LATENSI_OCR_LINTAS` di Notebook 06 Bagian 10. [Runner benchmark](../scripts/uji_latensi_ocr_aplikasi.py)
+
+## 8. Perbandingan latensi alur klaim di laptop dan HP
+
+Pakai akun uji dan alamat aplikasi uji yang sama di laptop dan HP fisik. Catat model perangkat, OS, browser beserta versinya, jaringan, dan identitas revisi atau deployment backend. Tetapkan jumlah pasangan sebelum mulai. Catat percobaan pertama sebagai kondisi awal jika diukur, lalu jalankan percobaan hangat setelah pipeline siap. Tunggu percobaan sebelumnya selesai dan balik urutan perangkat pada pasangan berikutnya. Perbandingan mencakup waktu respons aplikasi pada jaringan uji yang dicatat.
+
+1. Unggah salinan `data/sample_panjang.png` yang identik dari penyimpanan kedua perangkat. Cocokkan SHA-256 berkas yang dipakai dengan hash acuan yang dicetak Notebook 07. Di Network, catat waktu permintaan `POST /api/v1/detect/image` dan status HTTP-nya. OCR selesai jika hasil memuat teks dan `data.dapat_dinilai` bernilai `true`.
+2. Pilih **analisis klaim** dari pratinjau gambar. Kirim teks yang sama pada kedua perangkat. Untuk `POST /api/v1/detect/text`, catat durasi, HTTP, dan apakah `data.process_status` bernilai `dinilai` atau `ambigu`. Pastikan `data.input_type` bernilai `IMAGE`. Catat SHA-256 UTF-8 dari `data.input_text` untuk memastikan teks yang dikirim sama. Di Python, hitung dengan `hashlib.sha256(teks.encode("utf-8")).hexdigest()`. Simpan hash dalam laporan.
+3. Pada hasil deteksi baru itu, klik **Tampilkan penjelasan** satu kali. Catat durasi dan HTTP `POST /api/v1/detect/{id}/explain`. LIME baru terkonfirmasi jika respons mengembalikan pesan **Penjelasan berhasil dibuat.** dan hasilnya tampil. Jika respons menyatakan **Penjelasan tersedia.**, tandai itulah hasil tersimpan dengan `lime_baru = False`. Catat penolakan, timeout, dan galat sesuai hasil di perangkat.
+4. Di Notebook 07, jalankan `s07-002`, `s07-004`, lalu `s07-019`. Isi identitas perangkat dan satu baris `OBSERVASI_LATENSI` per percobaan, dengan ID yang sama untuk dua percobaan dalam satu pasangan. Isi durasi dalam milidetik. Jika hanya melihat hasil UI dan Network belum tersedia, simpan pengamatannya dan isi `None` pada HTTP dan durasi yang belum diukur. Bila diulang, catat percobaan baru dengan ID baru. Setel `WRITE_LATENSI_PERANGKAT = True` sekali untuk menyimpan JSON, lalu kembalikan ke `False`. [Notebook 07](../notebooks/07_uji_sistem_manual.ipynb)
+5. Isi nama JSON pada `RUN_LATENSI_PERANGKAT` di Bagian 10 Notebook 06. Jalankan bagian itu dari sel `bukti-lintas-sumber` setelah penyiapan. Tabel menampilkan semua percobaan. Notebook merangkum durasi dari pasangan hangat dengan gambar dan teks yang sama, HTTP 200 serta durasi Network tercatat di ketiga tahap, dan LIME baru. [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb)
+
+Selisih waktu relatif memakai rumus `100 × (median HP − median laptop) / median laptop`. Angka positif berarti HP memerlukan waktu lebih lama pada pasangan yang diukur. Untuk total, notebook menjumlahkan ketiga durasi Network per percobaan sebelum menghitung median. Aktivitas memilih foto, mengedit, dan jeda klik berada di luar penjumlahan tersebut. Pengujian kamera HP tetap dicatat sebagai observasi `browser:camera` pada Notebook 07.
+
 Kontrak API, berkas terkait, dan langkah pengujian detail/penghapusan riwayat pengguna dicatat di [PANDUAN_RIWAYAT.md](PANDUAN_RIWAYAT.md).

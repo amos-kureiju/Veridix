@@ -1,0 +1,361 @@
+{
+  "schema_version": 1,
+  "scope": "browser_ocr",
+  "recorded_at": "2026-12-04T20:37:52.568084+07:00",
+  "status": "completed",
+  "files": [
+    {
+      "id": "panjang",
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c",
+      "bytes": 18973
+    },
+    {
+      "id": "buram",
+      "path": "data/sample_buram.png",
+      "sha256": "ef87fb608c9e0edb43ac7e23031e3d187b4ca034ace6583edabd05e5e1aae84c",
+      "bytes": 17635
+    },
+    {
+      "id": "pendek",
+      "path": "data/sample_probe.png",
+      "sha256": "622c4b5788abc3a569d8e1ef6569a3206550f11078676a90e1d6f6814702a5c6",
+      "bytes": 7942
+    }
+  ],
+  "trials": [
+    {
+      "id": "cold-1",
+      "phase": "cold",
+      "n": 1,
+      "files": [
+        "panjang"
+      ],
+      "status": "completed",
+      "duration_seconds": 46.866,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 46.787,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-1-1",
+      "phase": "warm",
+      "n": 1,
+      "files": [
+        "panjang"
+      ],
+      "status": "completed",
+      "duration_seconds": 6.624,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.582,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-1-2",
+      "phase": "warm",
+      "n": 2,
+      "files": [
+        "panjang",
+        "buram"
+      ],
+      "status": "completed",
+      "duration_seconds": 10.254,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.992,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.192,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-1-3",
+      "phase": "warm",
+      "n": 3,
+      "files": [
+        "panjang",
+        "buram",
+        "pendek"
+      ],
+      "status": "completed",
+      "duration_seconds": 13.741,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.871,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.398,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.447,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-2-2",
+      "phase": "warm",
+      "n": 2,
+      "files": [
+        "panjang",
+        "buram"
+      ],
+      "status": "completed",
+      "duration_seconds": 10.044,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.712,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.311,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-2-3",
+      "phase": "warm",
+      "n": 3,
+      "files": [
+        "panjang",
+        "buram",
+        "pendek"
+      ],
+      "status": "completed",
+      "duration_seconds": 13.868,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.947,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.42,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.459,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-2-1",
+      "phase": "warm",
+      "n": 1,
+      "files": [
+        "panjang"
+      ],
+      "status": "completed",
+      "duration_seconds": 6.191,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.163,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-3-3",
+      "phase": "warm",
+      "n": 3,
+      "files": [
+        "panjang",
+        "buram",
+        "pendek"
+      ],
+      "status": "completed",
+      "duration_seconds": 12.586,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.066,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.155,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.308,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-3-1",
+      "phase": "warm",
+      "n": 1,
+      "files": [
+        "panjang"
+      ],
+      "status": "completed",
+      "duration_seconds": 6.379,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.324,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    },
+    {
+      "id": "warm-3-2",
+      "phase": "warm",
+      "n": 2,
+      "files": [
+        "panjang",
+        "buram"
+      ],
+      "status": "completed",
+      "duration_seconds": 9.604,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 6.485,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.097,
+          "network_failed": false,
+          "terminal": true
+        }
+      ]
+    }
+  ],
+  "browser_version": "Chrome/158.0.8127.108",
+  "protocol": {
+    "warm_rounds": [
+      [
+        1,
+        2,
+        3
+      ],
+      [
+        2,
+        3,
+        1
+      ],
+      [
+        3,
+        1,
+        2
+      ]
+    ],
+    "first_trial": "cold-1",
+    "http_terminal": [
+      200,
+      422
+    ],
+    "ocr_path": "/api/v1/detect/image",
+    "measurement": "Pemilihan berkas hingga UI OCR mencapai status terminal.",
+    "browser_timing": {
+      "elapsed": "pemilihan_berkas_sampai_status_terminal_ui",
+      "poll_interval_ms": 50
+    }
+  },
+  "environment": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 16,
+    "python": "3.13.5",
+    "packages": {
+      "paddleocr": "3.7.0",
+      "paddlepaddle": "3.3.1",
+      "paddlepaddle-gpu": null,
+      "paddlex": "3.7.2",
+      "fastapi": "0.141.1",
+      "uvicorn": "0.54.0"
+    },
+    "database": "sqlite_memory",
+    "omp_num_threads": 2,
+    "mkl_num_threads": 2,
+    "git_commit": "abf9c839cc2f0b9e97b277ac6db379c0be7f342c",
+    "working_tree_changed": true,
+    "node": "v22.14.0",
+    "frontend_mode": "next_dev_webpack"
+  },
+  "diagnostics": {
+    "frontend_http_status": 200,
+    "browser_exit_code": 0
+  },
+  "source_sha256": {
+    "scripts/uji_latensi_ocr_aplikasi.py": "26451d2eba5923a4b53ea37d373e7de3b33305d2f54ca6dee373b963b8bb1005",
+    "scripts/uji_latensi_ocr_browser.cjs": "42c987cf809336e9911b42a9cfc6fbc28e6bfdc9659890e0453d0954ee60bad3",
+    "src/api/routes/detection_routes.py": "8fb2a804e0219b2d2dd7a582f6618b20212cc68bee4bece3d1469218b848f891",
+    "src/utils/ocr_extractor.py": "78acfc3143dc43ac51e18e76125d7bc8c479b73ef4111c2d5b7104ac4337f83e",
+    "src/utils/ocr_pipeline.py": "9dcff0c48b37324e8834e9104fc51d4781ab3f259518778fcbf9e68a936d2a0b",
+    "frontend/src/components/detector/NewsInputForm.tsx": "891d5e7328845d555fd607430cbd8ae174efdf3e2b4782eb244f562c2e8e200b",
+    "frontend/src/components/detector/MultiImageOcrForm.tsx": "7e48509c25689397b8aae83bcb34c93d2d413d91823b18db9199b76bc734e2a1",
+    "frontend/src/hooks/useDetection.ts": "3784d4e69b7f7ad13b587101dea8f4097351e77e84267ebdda966265f2a99794",
+    "frontend/src/lib/apiClient.ts": "3555c43ece4ff66bebefaa72ac51f7ae6ed9e9c6e2ea1693d0b80fcc39cad3bb",
+    "frontend/next.config.mjs": "8ca2a3c4a2df9a9013c82e8d9af3eece6cb355e112a11c1ed051fcfa67956619",
+    "frontend/package-lock.json": "e6075a40bbec721728e83e547dcbbf5a9ea9ccf7d37f67367bd2b96634b89872"
+  },
+  "completed_at": "2026-12-04T20:41:21.426573+07:00"
+}

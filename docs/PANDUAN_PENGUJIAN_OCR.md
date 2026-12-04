@@ -259,4 +259,14 @@ Keterbatasan dan keputusan menerima atau menolak kandidat:
 
 Notebook Jupyter membaca keluaran yang sudah diverifikasi untuk tabel dan grafik; notebook tidak menetapkan ulang acuan atau mengubah praproses aplikasi. Rencana perubahan awal disimpan sebagai arsip di [RENCANA_OPTIMASI_OCR.md](RENCANA_OPTIMASI_OCR.md).
 
+## 7. Rancangan uji waktu OCR dan kamera HP
+
+Rancangan uji pada **4 Desember 2026** memakai tiga gambar uji yang sudah tersedia. Tetapkan kombinasi sebelum mengukur. Kondisi satu gambar memakai `sample_panjang.png`. Kondisi dua gambar menambahkan `sample_buram.png`. Kondisi tiga gambar menambahkan `sample_probe.png`. Simpan SHA-256, ukuran berkas, serta daftar gambar setiap percobaan. Hasil berlaku untuk kombinasi tersebut, termasuk gambar yang dapat ditolak oleh gerbang mutu.
+
+Untuk pengukuran di browser, buka aplikasi uji lokal dan tunggu sesi serta halaman siap. Mulai stopwatch saat pemilihan berkas dikirim ke form. Akhiri saat semua gambar memiliki status terminal di UI, termasuk penolakan. Form tunggal dipakai untuk satu gambar. Form banyak gambar dipakai untuk dua dan tiga gambar dan menjalankan satu permintaan OCR per gambar berurutan. Catat durasi total di browser, waktu tiap respons HTTP, jumlah gambar siap, penolakan, dan galat. Pengukuran ini berfokus pada tahap OCR sebelum analisis klaim atau naskah.
+
+Lakukan satu percobaan awal satu gambar saat mesin OCR belum dipakai pada proses uji. Sesudahnya, urutan pengulangan adalah **1–2–3**, **2–3–1**, lalu **3–1–2** gambar. Pisahkan percobaan awal dari ringkasan kondisi hangat. Laporkan jumlah percobaan selesai dan durasi median tiap kondisi hangat jika terukur. Simpan percobaan gagal beserta alasan dan status yang sempat terukur. Pakai akun uji pada lingkungan terisolasi. Catat revisi, lingkungan browser, dan identitas runtime OCR.
+
+Untuk kamera, lakukan percobaan pada **HP fisik** dengan kamera bawaan browser. Catat perangkat, OS, browser, serta konteks alamat aplikasi uji. Coba satu kali batal dari pemilih foto dan satu kali ambil serta konfirmasi foto. Amati apakah pratinjau dan status OCR sesuai setiap tindakan. Bila mengukur waktu, catat buka kamera, konfirmasi hingga pratinjau, dan OCR sebagai tahap berbeda. Catat kasus aktual pada `browser:camera` di Notebook 07 dan gunakan tangkapan yang sudah disamarkan. [Panduan observasi perangkat](PANDUAN_PENGEMBANGAN_KAMERA_OCR.md#10-evaluasi-kualitas-foto-dan-dampak-ke-model)
+
 Kontrak API, berkas terkait, dan langkah pengujian detail/penghapusan riwayat pengguna dicatat di [PANDUAN_RIWAYAT.md](PANDUAN_RIWAYAT.md).

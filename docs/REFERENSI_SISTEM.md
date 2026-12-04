@@ -126,12 +126,17 @@ Rujukan implementasi yang dibaca:
 | Notifikasi tinjauan pengguna | `GET /api/v1/users/notifications` | Ambil hasil tinjauan terbaru dari feedback milik akun aktif. Maksimal 20 entri dengan yang belum dibaca tampil lebih dulu. `unread_count` mencakup seluruh hasil tinjauan milik akun tersebut yang belum dibaca. |
 | Tandai notifikasi pengguna dibaca | `PATCH /api/v1/users/notifications/read` | Terima satu sampai 20 pasangan `feedback_id` dan `reviewed_at`. Simpan penanda untuk versi tinjauan aktif yang cocok dan dimiliki akun, lalu kembalikan HTTP 204. |
 | Tren deteksi dashboard admin | `GET /api/v1/admin/stats` | Khusus admin. `data.detection_trends` berisi seri `minggu`, `bulan`, dan `tahun`. `active_threshold` memakai sumber aturan yang sama dengan inferensi. |
+| Ekspor laporan admin | `GET /api/v1/admin/reports/export` | Khusus admin. Parameter `period` menerima `today`, `7days`, `30days`, atau `all`. Parameter `format` menerima `csv` atau `pdf`. Respons berupa lampiran rekap agregat. |
 | Aturan keputusan model | `GET /api/v1/admin/threshold` | Khusus admin. Menyajikan identitas model, ambang dan pembanding, daftar seed, aturan voting, dan hasil setiap jumlah suara. |
 | Rute lama perubahan ambang | `PUT /api/v1/admin/threshold` | Khusus admin. Permintaan valid menerima HTTP 501. Catatan pengaturan dan histori lama tidak dibaca atau ditulis oleh rute ambang. |
 
 Tabel mencatat deklarasi route pada sumber, bukan keberhasilan server/database produksi. Kontrak lengkap riwayat, pagination, detail, dan penghapusan dikelola di [Panduan Riwayat](PANDUAN_RIWAYAT.md); tabel ini hanya inventaris lintas fitur.
 
 Seri tren mengelompokkan `PredictionLog.created_at` dalam WIB. `minggu` berisi tujuh hari termasuk hari ini, `bulan` berisi pekan kalender Senin–Minggu yang dibatasi oleh bulan berjalan, dan `tahun` berisi bulan sejak Januari. Semua seri berhenti pada hari ini. Setiap kelompok mengirim `start_date` dan `end_date` inklusif, serta jumlah `non_hoax` dan `hoax` dari hasil definitif berstatus `dinilai` (termasuk `DINILAI` lama). Jumlah nol berarti tidak ada hasil definitif dalam kelompok yang berhasil dihitung. Dashboard menampilkan keadaan tersendiri untuk seri yang belum tersedia dan respons yang gagal.
+
+**Ekspor Laporan** merangkum deteksi yang sudah tersimpan di `prediction_logs`, berdasarkan `created_at` dalam WIB. Pilihan 7 dan 30 hari memakai hari kalender termasuk hari ini. Batas akhir adalah waktu laporan dibuat. Laporan mengelompokkan status proses dan topik. Hitungan pola definitif berasal dari label tersimpan dengan status `dinilai`. Jumlah feedback dikelompokkan menurut status tinjauan terkini di `user_feedbacks` untuk baris yang `detection_id`-nya menunjuk pada deteksi dalam periode tersebut. Waktu pengiriman feedback dapat berada di luar periode deteksinya.
+
+CSV memakai kolom `bagian`, `kategori`, `topik`, dan `jumlah` dengan UTF-8 BOM. PDF menyajikan rekap yang sama untuk dicetak. Periode kosong tetap menghasilkan laporan dengan jumlah nol. Ekspor membaca agregat tabel yang sudah ada serta menyajikan kategori pola model dan status proses. [Sumber rute](../src/api/routes/admin_routes.py)
 
 Panel **Aturan Model** memakai `data.model_name`, `model_label`, `threshold`, `comparison`, `editable`, `seeds`, `decision_rule`, dan `outcomes` dari `GET /api/v1/admin/threshold`. Setiap baris `outcomes` berisi `hoax_votes`, `status`, dan `label` yang dihasilkan fungsi voting inferensi. API konfigurasi ini berjalan tanpa memuat checkpoint. Nilai `VERIDIX_DECISION_RULE` yang tidak didukung menghasilkan HTTP 503.
 
@@ -148,7 +153,7 @@ Untuk PostgreSQL yang sudah berjalan, terapkan [migrasi `user_feedback_reads`](.
 | Fitur | Ketentuan |
 | --- | --- |
 | Log global/dashboard admin | Log terkini dan statistik memakai route admin masing-masing. |
-| PDF admin | Ada helper ReportLab di source; keberadaan helper tidak membuktikan endpoint/alur ekspor admin sudah terhubung. |
+| Ekspor Laporan admin | CSV dan PDF di `/admin/export` memuat rekap deteksi tersimpan dan status feedback terkait sesuai periode pilihan. |
 | PDF hasil deteksi | Tombol pada kode yang pernah diperiksa dinonaktifkan; pisahkan dari PDF admin. |
 | CSV riwayat | Terdapat fungsi ekspor frontend; cakupan data yang dimuat dijelaskan di [Panduan Riwayat](PANDUAN_RIWAYAT.md). |
 | Aturan Model | Konfigurasi hanya baca di `/admin/threshold`. Muat ulang mengambil konfigurasi terbaru dari server. |

@@ -16,7 +16,7 @@ from src.api.schemas import (
 )
 from src.database.session import get_db
 from src.core.auth_deps import get_current_user
-from src.core.security import verify_password, hash_password
+from src.core.security import MAX_PASSWORD_BYTES, verify_password, hash_password
 from src.database.models import PasswordResetToken, PredictionLog, User, UserFeedback, UserFeedbackRead
 
 logger = logging.getLogger(__name__)
@@ -91,6 +91,18 @@ def change_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Kata sandi baru tidak boleh sama dengan kata sandi lama."
+        )
+
+    if not payload.new_password.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Kata sandi baru tidak boleh hanya berisi spasi.",
+        )
+
+    if len(payload.new_password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Kata sandi baru terlalu panjang (maksimal {MAX_PASSWORD_BYTES} byte).",
         )
 
     try:

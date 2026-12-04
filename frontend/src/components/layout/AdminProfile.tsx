@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import Link from "@/components/shared/NavigationLink";
 import {
     ShieldCheck,
     KeyRound,
@@ -16,30 +17,6 @@ import {
     Lightbulb,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-
-/* ───────────────────────── Konfigurasi API (sesuaikan dengan backend) ───────────────────────── */
-
-// Untuk backend terpisah, isi NEXT_PUBLIC_API_URL di .env.local, contoh: http://localhost:8000
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
-const CHANGE_PASSWORD_URL = `${API_BASE}/api/auth/change-password`;
-
-// Nama field yang dikirim ke backend. Ubah di sini jika backend memakai nama lain
-// (misalnya snake_case: { old_password, new_password }).
-const buildPayload = (currentPassword: string, newPassword: string) => ({
-    currentPassword,
-    newPassword,
-});
-
-// Ambil token dari localStorage (hanya dipakai jika backend memakai Bearer token).
-// Ganti nama key sesuai yang dipakai useAuth Anda.
-function getToken(): string | null {
-    if (typeof window === "undefined") return null;
-    for (const key of ["token", "access_token", "accessToken"]) {
-        const value = window.localStorage.getItem(key);
-        if (value) return value;
-    }
-    return null;
-}
 
 /* ───────────────────────── Helper tampilan ───────────────────────── */
 
@@ -76,6 +53,7 @@ function PasswordField({
     onChange,
     autoComplete,
     placeholder,
+    disabled,
     hint,
 }: {
     label: string;
@@ -83,24 +61,29 @@ function PasswordField({
     onChange: (v: string) => void;
     autoComplete: string;
     placeholder?: string;
+    disabled: boolean;
     hint?: React.ReactNode;
 }) {
+    const inputId = useId();
     const [visible, setVisible] = useState(false);
     return (
         <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>
+            <label htmlFor={inputId} className="block text-xs font-semibold text-slate-600 mb-1.5">{label}</label>
             <div className="relative">
                 <input
+                    id={inputId}
                     type={visible ? "text" : "password"}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     autoComplete={autoComplete}
                     placeholder={placeholder}
                     required
+                    disabled={disabled}
                     className={inputClass}
                 />
                 <button
                     type="button"
+                    disabled={disabled}
                     onClick={() => setVisible((prev) => !prev)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-500/10 transition"
                     aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
@@ -116,29 +99,29 @@ function PasswordField({
 /* ───────────────────────── Halaman ───────────────────────── */
 
 export default function AdminProfilePage() {
-    const { user, changePassword } = useAuth();
-    const u = user as { name?: string; email?: string; role?: string } | null;
-    const name = u?.name || "Administrator";
-    const email = u?.email || "-";
-    const role = formatRole(u?.role);
+    const { user, ready, isAdmin, sessionError, changePassword } = useAuth();
+    const name = user?.name || "Administrator";
+    const email = user?.email || "-";
+    const role = formatRole(user?.role);
+    const canChangePassword = ready && isAdmin && !sessionError && user?.has_password === true;
 
     const [current, setCurrent] = useState("");
     const [next, setNext] = useState("");
     const [confirm, setConfirm] = useState("");
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+    const submitting = useRef(false);
 
     // Validasi langsung saat mengetik
     const checks = [
-        { id: "len", label: "Minimal 8 karakter", ok: next.length >= 8 },
-        { id: "case", label: "Huruf besar dan kecil", ok: /[a-z]/.test(next) && /[A-Z]/.test(next) },
-        { id: "num", label: "Mengandung angka", ok: /\d/.test(next) },
-        { id: "diff", label: "Berbeda dari password lama", ok: next.length > 0 && next !== current },
+        { id: "len", label: "Minimal 8 karakter dan bukan hanya spasi", ok: Array.from(next).length >= 8 && next.trim().length > 0 },
+        { id: "bytes", label: "Maksimal 72 byte", ok: new TextEncoder().encode(next).length <= 72 },
+        { id: "diff", label: "Berbeda dari kata sandi lama", ok: next.length > 0 && next !== current },
         { id: "match", label: "Konfirmasi cocok", ok: confirm.length > 0 && next === confirm },
     ];
     const strength = getStrength(next);
     const meta = strengthMeta[strength];
-    const canSubmit = current.length > 0 && checks.every((c) => c.ok) && !loading;
+    const canSubmit = canChangePassword && current.trim().length > 0 && checks.every((c) => c.ok) && !loading;
     const mismatch = confirm.length > 0 && next !== confirm;
 
     function resetForm() {
@@ -150,35 +133,27 @@ export default function AdminProfilePage() {
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!canSubmit) return;
+        if (!canSubmit || submitting.current) return;
 
+        submitting.current = true;
         setMessage(null);
         setLoading(true);
 
-        const res = await changePassword({
-            old_password: current,
-            new_password: next,
-            confirm_password: confirm,
-        });
-
-        // PERBAIKAN: Hapus setTimeout logout lokal.
-        // Hook useAuth.changePassword sudah otomatis membersihkan sesi lama 
-        // dan mengarahkan browser ke /auth/login secara terpusat.
-        if (res.success) {
-            setCurrent("");
-            setNext("");
-            setConfirm("");
-            setMessage({
-                type: "ok",
-                text: "Kata sandi berhasil diganti. Mengalihkan ke halaman login...",
+        try {
+            const res = await changePassword({
+                old_password: current,
+                new_password: next,
+                confirm_password: confirm,
             });
-    
-        } else {
+            if (res.success) {
+                resetForm();
+                setMessage({ type: "ok", text: res.message });
+            } else {
+                setMessage({ type: "error", text: res.message });
+            }
+        } finally {
+            submitting.current = false;
             setLoading(false);
-            setMessage({
-                type: "error",
-                text: res.message || "Gagal mengganti password. Periksa kembali password saat ini.",
-            });
         }
     }
 
@@ -269,37 +244,43 @@ export default function AdminProfilePage() {
                             <KeyRound className="w-5 h-5" strokeWidth={1.75} />
                         </div>
                         <div className="leading-tight">
-                            <h3 className="font-extrabold text-emerald-950">Ganti Password</h3>
-                            <p className="text-xs text-slate-500 mt-0.5">Perbarui password akun admin Anda secara berkala.</p>
+                            <h3 className="font-extrabold text-emerald-950">Ganti Kata Sandi Admin</h3>
+                            <p className="text-xs text-slate-500 mt-0.5">Perbarui kata sandi akun yang sedang Anda gunakan.</p>
                         </div>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    {ready && user?.has_password === false && (
+                        <p role="status" className="mb-4 text-sm text-slate-600">Akun ini tidak memiliki kata sandi lokal.</p>
+                    )}
+                    <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
                         <PasswordField
-                            label="Password Saat Ini"
+                            label="Kata Sandi Saat Ini"
                             value={current}
                             onChange={setCurrent}
+                            disabled={!canChangePassword || loading}
                             autoComplete="current-password"
-                            placeholder="Masukkan password saat ini"
+                            placeholder="Masukkan kata sandi saat ini"
                         />
 
                         <div className="grid sm:grid-cols-2 gap-4">
                             <PasswordField
-                                label="Password Baru"
+                                label="Kata Sandi Baru"
                                 value={next}
                                 onChange={setNext}
+                                disabled={!canChangePassword || loading}
                                 autoComplete="new-password"
                                 placeholder="Minimal 8 karakter"
                             />
                             <PasswordField
-                                label="Konfirmasi Password Baru"
+                                label="Konfirmasi Kata Sandi Baru"
                                 value={confirm}
                                 onChange={setConfirm}
+                                disabled={!canChangePassword || loading}
                                 autoComplete="new-password"
-                                placeholder="Ulangi password baru"
+                                placeholder="Ulangi kata sandi baru"
                                 hint={
                                     mismatch && (
-                                        <p className="mt-1.5 text-[11px] font-medium text-rose-500">Konfirmasi belum sama dengan password baru.</p>
+                                        <p className="mt-1.5 text-[11px] font-medium text-rose-500">Konfirmasi belum sama dengan kata sandi baru.</p>
                                     )
                                 }
                             />
@@ -308,7 +289,7 @@ export default function AdminProfilePage() {
                         {/* Indikator kekuatan password */}
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs font-semibold text-slate-600">Kekuatan password</span>
+                                <span className="text-xs font-semibold text-slate-600">Kekuatan kata sandi</span>
                                 <span className={`text-xs font-bold ${meta.text}`}>{meta.label}</span>
                             </div>
                             <div className="grid grid-cols-4 gap-1.5">
@@ -340,7 +321,7 @@ export default function AdminProfilePage() {
 
                         {message && (
                             <div
-                                role="status"
+                                role={message.type === "error" ? "alert" : "status"}
                                 className={`flex items-start gap-2.5 text-xs font-medium rounded-xl px-3.5 py-3 ${message.type === "ok"
                                     ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20"
                                     : "bg-rose-50 text-rose-600 ring-1 ring-rose-300/40"
@@ -370,10 +351,15 @@ export default function AdminProfilePage() {
                                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-teal-500 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.6)] hover:from-emerald-600 hover:to-teal-600 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed transition-all"
                             >
                                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                                {loading ? "Menyimpan..." : "Simpan Password"}
+                                {loading ? "Menyimpan..." : "Simpan Kata Sandi"}
                             </button>
                         </div>
                     </form>
+                    {canChangePassword && !loading && (
+                        <Link href="/auth/forgot-password" className="mt-4 inline-block text-xs font-semibold text-emerald-700 hover:underline">
+                            Lupa kata sandi saat ini?
+                        </Link>
+                    )}
                 </section>
             </div>
         </div>

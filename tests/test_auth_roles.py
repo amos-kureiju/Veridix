@@ -172,6 +172,38 @@ class TestLoginRoles(unittest.TestCase):
         response = self.client.get("/api/v1/auth/me", headers={"Authorization": "Bearer " + token})
         self.assertEqual(response.status_code, 401)
 
+    def test_admin_change_password_validates_utf8_length_and_replaces_only_own_credentials(self):
+        headers = self.login("ADMIN")
+        valid = "\U0001f600" * 18  # 72 UTF-8 bytes
+        for rejected, detail in (
+            (valid + "a", "maksimal 72 byte"),
+            (" " * 8, "hanya berisi spasi"),
+        ):
+            response = self.client.post("/api/v1/users/change-password", headers=headers, json={
+                "old_password": self.password,
+                "new_password": rejected,
+                "confirm_password": rejected,
+            })
+            self.assertEqual(response.status_code, 400)
+            self.assertIn(detail, response.json()["detail"])
+            self.assertEqual(self.client.get("/api/v1/auth/me", headers=headers).status_code, 200)
+
+        response = self.client.post("/api/v1/users/change-password", headers=headers, json={
+            "old_password": self.password,
+            "new_password": valid,
+            "confirm_password": valid,
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "success")
+        self.assertEqual(self.client.get("/api/v1/auth/me", headers=headers).status_code, 401)
+        self.assertEqual(self.client.post("/api/v1/auth/login", json={
+            "email": "admin@example.com", "password": self.password,
+        }).status_code, 401)
+        self.assertEqual(self.client.post("/api/v1/auth/login", json={
+            "email": "admin@example.com", "password": valid,
+        }).status_code, 200)
+        self.login("USER")
+
     def test_old_token_rejected_after_token_version_changes(self):
         headers = self.login("USER")
         self.assertEqual(self.client.get("/api/v1/auth/me", headers=headers).status_code, 200)

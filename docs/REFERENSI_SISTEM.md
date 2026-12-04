@@ -203,6 +203,14 @@ Verifikasi: **24 tes backend lulus** (`tests.test_google_auth_challenges` dan `t
 
 Sesudah pembaruan, restart backend dan frontend, lalu muat ulang halaman untuk memperoleh challenge baru. Challenge yang dibuat oleh versi cookie lama perlu diulang dari halaman yang sudah dimuat ulang. Login/penautan Google melalui HP, tunnel, dan database pengguna belum diuji pada perubahan ini.
 
+### 2.5 Ganti kata sandi dari profil
+
+Form pada `/admin/profile#password` memakai hook autentikasi untuk memanggil `POST /api/v1/users/change-password`. Backend mengambil akun dari sesi yang aktif dan memeriksa kata sandi lama. Endpoint berlaku untuk pemilik akun lokal dengan role ADMIN atau USER. Permintaan membawa `old_password`, `new_password`, dan konfirmasi dari form. [Form Profil Admin](../frontend/src/components/layout/AdminProfile.tsx) · [Hook autentikasi](../frontend/src/hooks/useAuth.ts) · [Rute backend](../src/api/routes/user_routes.py)
+
+Kata sandi baru minimal 8 karakter, maksimum 72 byte UTF-8, berbeda dari sandi lama, serta mengandung setidaknya satu karakter selain spasi. Form admin mengikuti batas ini dan menampilkan alasan penolakan. Setelah perubahan tersimpan, backend mencabut sesi lama melalui `token_version` dan membatalkan token pemulihan lama. Hook mengarahkan sesi browser ke login setelah menerima `status: "success"`.
+
+Tautan **Lupa kata sandi saat ini?** membuka alur pemulihan yang sudah ada. Pengguna menetapkan sandi setelah membuka tautan pemulihan sekali pakai dari email. Akun Google tanpa sandi lokal memulihkan akses melalui Google. Bantuan pemulihan dari Kelola Pengguna memerlukan aksi pengiriman tersendiri.
+
 ## 3. Relasi data dan kepemilikan
 
 Rujukan struktur adalah [model ORM](../src/database/models.py); aturan pemilik dibaca pada [route feedback](../src/api/routes/feedback_routes.py) dan [route pengguna](../src/api/routes/user_routes.py).

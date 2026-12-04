@@ -692,6 +692,29 @@ test('login distinguishes connection failure, timeout, invalid credentials, and 
     }
 });
 
+test('changing a password saves the current session until the server confirms success', async () => {
+    const payload = { old_password: 'old-test-password', new_password: 'new-test-password', confirm_password: 'new-test-password' };
+    for (const confirmed of [false, true]) {
+        let token = 'isolated-admin-session';
+        const browser = { location: { href: '/admin/profile#password' } };
+        const { useAuth } = load('hooks/useAuth.ts', {
+            react: reactHooks(),
+            '@/lib/apiClient': { apiClient: { post: async (url, body) => {
+                assert.equal(url, '/api/v1/users/change-password');
+                assert.deepEqual({ ...body }, payload);
+                return { data: confirmed ? { status: 'success' } : '<html>Invalid response</html>' };
+            } } },
+        }, {
+            window: browser, document: {},
+            localStorage: { getItem: () => token, removeItem: () => { token = null; } },
+        });
+        const result = await useAuth().changePassword(payload);
+        assert.equal(result.success, confirmed);
+        assert.equal(token, confirmed ? null : 'isolated-admin-session');
+        assert.equal(browser.location.href, confirmed ? '/auth/login?status=password_changed' : '/admin/profile#password');
+    }
+});
+
 test('detection connection failure clears the previous verdict and explains the network failure', async () => {
     const axios = frontendRequire('axios');
     let requests = 0;

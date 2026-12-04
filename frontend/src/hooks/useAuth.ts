@@ -288,6 +288,9 @@ export function useAuth() {
                 new_password: payload.new_password,
                 confirm_password: payload.confirm_password,
             });
+            if (res.data?.status !== "success") {
+                return { success: false, message: "Server belum mengonfirmasi perubahan kata sandi. Coba masuk kembali untuk memeriksa hasilnya." };
+            }
 
             if (typeof window !== "undefined" && localStorage.getItem("token") === currentToken) {
                 ++loginAttemptRef.current;
@@ -299,12 +302,14 @@ export function useAuth() {
             }
             return {
                 success: true,
-                message: res.data?.message || "Kata sandi berhasil diperbarui. Silakan masuk kembali."
+                message: typeof res.data.message === "string" && res.data.message.trim()
+                    ? res.data.message
+                    : "Kata sandi berhasil diperbarui. Silakan masuk kembali."
             };
         } catch (err: any) {
             return {
                 success: false,
-                message: parseErrorMessage(err, "Gagal mengganti kata sandi.")
+                message: getApiConnectionMessage(err) ?? parseErrorMessage(err, "Gagal mengganti kata sandi.")
             };
         } finally {
             setLoading(false);

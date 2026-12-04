@@ -48,6 +48,7 @@ const inputClass =
     "w-full bg-white/80 border border-emerald-900/10 pl-3.5 pr-11 py-2.5 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-emerald-500/60 focus:bg-white focus:ring-2 focus:ring-emerald-400/20 transition";
 
 function PasswordField({
+    name,
     label,
     value,
     onChange,
@@ -56,6 +57,7 @@ function PasswordField({
     disabled,
     hint,
 }: {
+    name: "old_password" | "new_password" | "confirm_password";
     label: string;
     value: string;
     onChange: (v: string) => void;
@@ -72,6 +74,7 @@ function PasswordField({
             <div className="relative">
                 <input
                     id={inputId}
+                    name={name}
                     type={visible ? "text" : "password"}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
@@ -103,7 +106,9 @@ export default function AdminProfilePage() {
     const name = user?.name || "Administrator";
     const email = user?.email || "-";
     const role = formatRole(user?.role);
-    const canChangePassword = ready && isAdmin && !sessionError && user?.has_password === true;
+    const adminAccount = ready && isAdmin && !sessionError && user?.email ? user : null;
+    const canChangePassword = adminAccount?.has_password === true;
+    const accountEmailId = useId();
 
     const [current, setCurrent] = useState("");
     const [next, setNext] = useState("");
@@ -133,7 +138,7 @@ export default function AdminProfilePage() {
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!canSubmit || submitting.current) return;
+        if (!adminAccount || !canSubmit || submitting.current) return;
 
         submitting.current = true;
         setMessage(null);
@@ -144,7 +149,7 @@ export default function AdminProfilePage() {
                 old_password: current,
                 new_password: next,
                 confirm_password: confirm,
-            });
+            }, { expectedAdminId: adminAccount.id });
             if (res.success) {
                 resetForm();
                 setMessage({ type: "ok", text: res.message });
@@ -245,25 +250,43 @@ export default function AdminProfilePage() {
                         </div>
                         <div className="leading-tight">
                             <h3 className="font-extrabold text-emerald-950">Ganti Kata Sandi Admin</h3>
-                            <p className="text-xs text-slate-500 mt-0.5">Perbarui kata sandi akun yang sedang Anda gunakan.</p>
+                            <p className="text-xs text-slate-500 mt-0.5">Gunakan kata sandi saat ini untuk akun admin di bawah.</p>
                         </div>
                     </div>
 
                     {ready && user?.has_password === false && (
                         <p role="status" className="mb-4 text-sm text-slate-600">Akun ini tidak memiliki kata sandi lokal.</p>
                     )}
-                    <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
+                    <form method="post" onSubmit={handleSubmit} aria-busy={loading} className="space-y-5">
+                        {adminAccount && (
+                            <div>
+                                <label htmlFor={accountEmailId} className="block text-xs font-semibold text-slate-600 mb-1.5">
+                                    Email Admin
+                                </label>
+                                <input
+                                    id={accountEmailId}
+                                    name="username"
+                                    type="email"
+                                    autoComplete="username"
+                                    value={adminAccount.email}
+                                    readOnly
+                                    className="w-full rounded-xl border border-emerald-900/10 bg-emerald-50/60 px-3.5 py-2.5 text-sm text-slate-800"
+                                />
+                            </div>
+                        )}
                         <PasswordField
-                            label="Kata Sandi Saat Ini"
+                            name="old_password"
+                            label="Kata Sandi Admin Saat Ini"
                             value={current}
                             onChange={setCurrent}
                             disabled={!canChangePassword || loading}
                             autoComplete="current-password"
-                            placeholder="Masukkan kata sandi saat ini"
+                            placeholder="Masukkan kata sandi admin"
                         />
 
                         <div className="grid sm:grid-cols-2 gap-4">
                             <PasswordField
+                                name="new_password"
                                 label="Kata Sandi Baru"
                                 value={next}
                                 onChange={setNext}
@@ -272,6 +295,7 @@ export default function AdminProfilePage() {
                                 placeholder="Minimal 8 karakter"
                             />
                             <PasswordField
+                                name="confirm_password"
                                 label="Konfirmasi Kata Sandi Baru"
                                 value={confirm}
                                 onChange={setConfirm}

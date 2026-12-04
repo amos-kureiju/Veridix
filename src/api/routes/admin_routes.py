@@ -10,6 +10,7 @@ from typing import Optional
 from src.database.session import get_db
 from src.database.models import AdminFeedbackRead, PredictionLog, UserFeedback, User
 from src.core.auth_deps import require_admin
+from src.api.routes.user_routes import ChangePasswordRequest, change_password
 from src.api.schemas import (
     ADMIN_NOTIFICATION_LIMIT,
     AdminDetectionTrendPoint,
@@ -35,6 +36,25 @@ HOAX_LABELS = ("BERPOLA HOAKS", "HOAKS", "HOAX")
 NON_HOAX_LABELS = ("TIDAK BERPOLA HOAKS", "FACT", "FAKTA")
 WIB = timezone(timedelta(hours=7), "WIB")
 ONE_DAY = timedelta(days=1)
+
+
+class AdminChangePasswordRequest(ChangePasswordRequest):
+    expected_admin_id: UUID
+
+
+@router.post("/profile/change-password")
+def change_admin_password(
+    payload: AdminChangePasswordRequest,
+    db: Session = Depends(get_db),
+    admin_user: User = Depends(require_admin),
+):
+    # Gunakan akun dari sesi. ID form hanya memastikan profilnya masih cocok.
+    if payload.expected_admin_id != admin_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Sesi admin telah berganti. Muat ulang halaman dan coba lagi.",
+        )
+    return change_password(payload=payload, db=db, current_user=admin_user)
 
 
 def _utc_midnight_wib(day: date) -> datetime:

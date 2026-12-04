@@ -13,6 +13,7 @@ const AUTH_EP = {
     reset: "/api/v1/auth/reset-password",
     profile: "/api/v1/users/profile",
     changePassword: "/api/v1/users/change-password",
+    changeAdminPassword: "/api/v1/admin/profile/change-password",
     googleChallenge: "/api/v1/auth/google/challenge",
     googleLogin: "/api/v1/auth/google",
     googleLink: "/api/v1/auth/google/link",
@@ -274,7 +275,7 @@ export function useAuth() {
         }
     };
 
-    const changePassword = async (payload: ChangePasswordPayload) => {
+    const changePassword = async (payload: ChangePasswordPayload, adminScope?: { expectedAdminId: string }) => {
         if (payload.confirm_password && payload.new_password !== payload.confirm_password) {
             return { success: false, message: "Konfirmasi kata sandi baru tidak cocok." };
         }
@@ -283,10 +284,12 @@ export function useAuth() {
         const currentToken = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
         try {
-            const res = await apiClient.post(AUTH_EP.changePassword, {
+            const endpoint = adminScope ? AUTH_EP.changeAdminPassword : AUTH_EP.changePassword;
+            const res = await apiClient.post(endpoint, {
                 old_password: payload.old_password,
                 new_password: payload.new_password,
                 confirm_password: payload.confirm_password,
+                ...(adminScope && { expected_admin_id: adminScope.expectedAdminId }),
             });
             if (res.data?.status !== "success") {
                 return { success: false, message: "Server belum mengonfirmasi perubahan kata sandi. Coba masuk kembali untuk memeriksa hasilnya." };

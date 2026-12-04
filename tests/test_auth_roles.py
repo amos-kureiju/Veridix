@@ -174,12 +174,15 @@ class TestLoginRoles(unittest.TestCase):
 
     def test_admin_change_password_validates_utf8_length_and_replaces_only_own_credentials(self):
         headers = self.login("ADMIN")
+        endpoint = "/api/v1/admin/profile/change-password"
+        admin_id = str(self.ids["ADMIN"])
         valid = "\U0001f600" * 18  # 72 UTF-8 bytes
         for rejected, detail in (
             (valid + "a", "maksimal 72 byte"),
             (" " * 8, "hanya berisi spasi"),
         ):
-            response = self.client.post("/api/v1/users/change-password", headers=headers, json={
+            response = self.client.post(endpoint, headers=headers, json={
+                "expected_admin_id": admin_id,
                 "old_password": self.password,
                 "new_password": rejected,
                 "confirm_password": rejected,
@@ -188,7 +191,8 @@ class TestLoginRoles(unittest.TestCase):
             self.assertIn(detail, response.json()["detail"])
             self.assertEqual(self.client.get("/api/v1/auth/me", headers=headers).status_code, 200)
 
-        response = self.client.post("/api/v1/users/change-password", headers=headers, json={
+        response = self.client.post(endpoint, headers=headers, json={
+            "expected_admin_id": admin_id,
             "old_password": self.password,
             "new_password": valid,
             "confirm_password": valid,
@@ -202,6 +206,23 @@ class TestLoginRoles(unittest.TestCase):
         self.assertEqual(self.client.post("/api/v1/auth/login", json={
             "email": "admin@example.com", "password": valid,
         }).status_code, 200)
+        self.login("USER")
+
+    def test_admin_password_form_rejects_another_account_or_a_non_admin_session(self):
+        endpoint = "/api/v1/admin/profile/change-password"
+        version = self.token_version("ADMIN")
+        payload = {
+            "expected_admin_id": str(self.ids["USER"]),
+            "old_password": self.password,
+            "new_password": "IsolatedAdminReplacement123!",
+            "confirm_password": "IsolatedAdminReplacement123!",
+        }
+
+        self.assertEqual(self.client.post(endpoint, json=payload).status_code, 401)
+        self.assertEqual(self.client.post(endpoint, headers=self.login("USER"), json=payload).status_code, 403)
+        self.assertEqual(self.client.post(endpoint, headers=self.login("ADMIN"), json=payload).status_code, 409)
+        self.assertEqual(self.token_version("ADMIN"), version)
+        self.login("ADMIN")
         self.login("USER")
 
     def test_old_token_rejected_after_token_version_changes(self):

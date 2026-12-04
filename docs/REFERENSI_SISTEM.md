@@ -205,7 +205,9 @@ Sesudah pembaruan, restart backend dan frontend, lalu muat ulang halaman untuk m
 
 ### 2.5 Ganti kata sandi dari profil
 
-Form pada `/admin/profile#password` memakai hook autentikasi untuk memanggil `POST /api/v1/users/change-password`. Backend mengambil akun dari sesi yang aktif dan memeriksa kata sandi lama. Endpoint berlaku untuk pemilik akun lokal dengan role ADMIN atau USER. Permintaan membawa `old_password`, `new_password`, dan konfirmasi dari form. [Form Profil Admin](../frontend/src/components/layout/AdminProfile.tsx) · [Hook autentikasi](../frontend/src/hooks/useAuth.ts) · [Rute backend](../src/api/routes/user_routes.py)
+Form pada `/admin/profile#password` memanggil `POST /api/v1/admin/profile/change-password`. Rute memerlukan sesi ADMIN dan mencocokkan `expected_admin_id` dari form dengan akun aktif. Sesi dengan role lain ditolak dengan 403. Form yang mengacu pada akun berbeda ditolak dengan 409. Backend memakai akun dari sesi sebagai pemilik sandi dan menjalankan logika yang sama dengan `POST /api/v1/users/change-password` yang dipakai profil pengguna. Kedua permintaan membawa sandi lama, sandi baru, dan konfirmasi. [Form Profil Admin](../frontend/src/components/layout/AdminProfile.tsx) · [Rute admin](../src/api/routes/admin_routes.py) · [Rute pengguna](../src/api/routes/user_routes.py)
+
+Email admin dari sesi ditampilkan pada form sebagai kolom baca saja dengan penanda `autocomplete="username"`. Kolom sandi memakai `current-password` dan `new-password`. Pengelola kata sandi menentukan saran yang ditampilkan dan dapat menawarkan kredensial lain yang tersimpan untuk situs yang sama.
 
 Kata sandi baru minimal 8 karakter, maksimum 72 byte UTF-8, berbeda dari sandi lama, serta mengandung setidaknya satu karakter selain spasi. Form admin mengikuti batas ini dan menampilkan alasan penolakan. Setelah perubahan tersimpan, backend mencabut sesi lama melalui `token_version` dan membatalkan token pemulihan lama. Hook mengarahkan sesi browser ke login setelah menerima `status: "success"`.
 

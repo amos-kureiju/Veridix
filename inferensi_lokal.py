@@ -19,6 +19,7 @@ Kode model sama persis dengan colab_02_indobert_RUN_PENUH.ipynb.
 """
 
 import os, sys
+from functools import lru_cache
 import numpy as np
 import torch, torch.nn as nn
 from transformers import AutoTokenizer, AutoModel
@@ -52,9 +53,12 @@ class Clf(nn.Module):
     Layer terlatih: layer 8-11, pooler, head.
     Layer beku (embedding, 0-7): TIDAK ada di .pt, dimuat ulang dari from_pretrained.
     """
-    def __init__(self):
+    def __init__(self, *, revision=None):
         super().__init__()
-        self.bert = AutoModel.from_pretrained(MODEL_NAME)
+        opsi = {} if revision is None else {
+            "revision": revision, "local_files_only": True, "use_safetensors": False,
+        }
+        self.bert = AutoModel.from_pretrained(MODEL_NAME, **opsi)
         for p in self.bert.embeddings.parameters():
             p.requires_grad = False
         for i in range(FREEZE_LAYERS):
@@ -72,27 +76,30 @@ class Clf(nn.Module):
 
 
 # -- TOKENIZER (singleton) ----------------------------------------------------
-_TOK = None
-
-def get_tokenizer():
-    global _TOK
-    if _TOK is None:
-        _TOK = AutoTokenizer.from_pretrained(MODEL_NAME)
-    return _TOK
+@lru_cache(maxsize=2)
+def get_tokenizer(revision=None):
+    opsi = {} if revision is None else {"revision": revision, "local_files_only": True}
+    return AutoTokenizer.from_pretrained(MODEL_NAME, **opsi)
 
 
 # -- MUAT CHECKPOINT ----------------------------------------------------------
-def load_ckpt(path):
+def load_ckpt(path, *, revision=None):
     """
     Muat checkpoint parsial.
     strict=False wajib -- .pt hanya berisi layer terlatih, bukan layer beku.
     'missing' = layer beku (embedding, 0-7) -- ini NORMAL, bukan error.
     """
-    m = Clf().to(DEVICE)
+    m = Clf(revision=revision).to(DEVICE)
+    if revision is not None and base_model_revision(m) != revision:
+        raise ValueError("Revisi model dasar berbeda dari revisi yang diminta.")
     try:
         sd = torch.load(path, map_location=DEVICE, weights_only=True)
     except TypeError:
         sd = torch.load(path, map_location=DEVICE)   # PyTorch < 2.0
+    if revision is not None:
+        terlatih = {nama for nama, p in m.named_parameters() if p.requires_grad}
+        if set(sd) != terlatih:
+            raise ValueError("Kunci checkpoint berbeda dari parameter yang dilatih.")
     missing, unexpected = m.load_state_dict(sd, strict=False)
     assert not unexpected, f"kunci tak dikenal: {unexpected[:3]}"
     m.eval()
@@ -130,12 +137,12 @@ def resolve_ckpt_paths(seeds=None):
 
 # -- PREDIKSI BATCH -----------------------------------------------------------
 @torch.no_grad()
-def predict_texts(model, texts, batch=BATCH):
+def predict_texts(model, texts, batch=BATCH, *, revision=None):
     """
     Inferensi satu model pada daftar teks mentah.
     Kembalikan (pred_labels np.int64, prob_hoaks np.float32).
     """
-    tok   = get_tokenizer()
+    tok   = get_tokenizer(revision)
     texts = [str(t) for t in texts]
     preds, probs = [], []
     for i in range(0, len(texts), batch):

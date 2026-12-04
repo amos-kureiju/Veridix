@@ -198,6 +198,12 @@ Jalankan `.\.venv\Scripts\python.exe -u ukur_paritas_dan_train.py` dari akar pro
 
 **Generalisasi pada berita baru.** Tetapkan rentang tanggal setelah data dan model dibekukan. Tentukan label acuan dari bukti publik sebelum melihat prediksi, simpan kutipan dan tanggal sumber, dan kelompokkan parafrasa dari peristiwa atau klaim yang sama. Periksa terhadap train, validation, dev-test, arsip diagnostik, dan pilot terdahulu. Pra-pemeriksaan memberi kecocokan persis serta kandidat kemiripan teks. Bandingkan konteks klaim secara manual untuk memeriksa kesamaan peristiwa atau parafrasa. Catat SHA-256 manifest sebelum menjalankan checkpoint beku. Saat melaporkan hasil, sertakan cakupan, benar per keputusan biner, dan benar per seluruh masukan. Grafik satu klaim menunjukkan perilaku lokal, sedangkan metrik generalisasi memakai seluruh set baru. [Protokol §11.4](PROTOKOL_PRAREGISTRASI.md#114-rencana-prospektif-pilot-klaim-dan-ocr)
 
+### Uji evaluator sebelum evaluasi final
+
+Dari akar proyek, jalankan `.\.venv\Scripts\python.exe -u uji_evaluator_final.py`. Skrip membaca teks beku dari `val.csv` dan memakai `train.csv` untuk memasang pembanding TF-IDF dan Logistic Regression. Model dasar dan tokenizer dimuat dari cache lokal pada revisi audit. Setiap checkpoint CE diverifikasi dengan SHA-256 dan menghasilkan kelas lewat `argmax` secara terpisah.
+
+Uji paritas lulus jika **708 dari 708** keputusan kelas cocok dengan arsip setelah pencocokan ID dan label. JSON baru di `reports/uji_evaluator_validation_*.json` menyimpan prediksi menurut ID, hash, metrik tiap seed, rerata dan simpangan baku sampel, serta McNemar eksak. Catat ketidakcocokan bila terjadi. Angka ini adalah hasil validation. Pada evaluasi final, gunakan aturan per seed serta ketentuan riwayat LOCKBOX di protokol. [Uji evaluator](../uji_evaluator_final.py) · [Protokol](PROTOKOL_PRAREGISTRASI.md#113-model-paritas-historis-dan-status-lockbox)
+
 ### Contoh laporan yang dapat dibuka di 06
 
 Pada **25 November 2026**, empat modul Python menjalankan 45 tes dan satu berkas frontend menjalankan 27 tes. Semuanya lulus pada fixture. Pra-pemeriksaan menemukan 12 kelompok klaim unik dari target 40. Percobaan gambar pertama berhenti pada mesin OCR sebelum klasifikasi. Untuk menampilkan tabel lengkap, isi `RUN_SISTEM` dengan nama [laporan uji sistem pertama](../reports/uji_sistem_manual_20261125_070730_248494.json).

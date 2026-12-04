@@ -73,6 +73,17 @@ def baca_split(path, data_hash, jumlah):
     return frame, digest
 
 
+def baca_referensi_val(val, arsip_bytes):
+    arsip = pd.read_csv(BytesIO(arsip_bytes), dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    arsip_val = arsip.loc[arsip["split"].eq("val")].set_index("id", verify_integrity=True)
+    if set(arsip_val.index) != set(val["id"]):
+        raise ValueError("ID arsip validation berbeda dari split validation.")
+    arsip_val = arsip_val.loc[val["id"]]
+    if not np.array_equal(biner(val["label"]), biner(arsip_val["label"])):
+        raise ValueError("Label arsip validation berbeda dari split validation.")
+    return arsip_val
+
+
 def nilai_split(backend, frame, batch_size, nama):
     """Setiap baris array adalah satu teks, setiap kolom adalah satu seed."""
     teks = frame["text"].tolist()
@@ -130,14 +141,8 @@ def main():
     val, val_hash = baca_split(VAL_CSV, log["data_hash"], 236)
     train, train_hash = baca_split(TRAIN_CSV, log["data_hash"], 1660)
     arsip_bytes = PREDIKSI_VAL_DEV_CSV.read_bytes()
-    arsip = pd.read_csv(BytesIO(arsip_bytes), dtype=str, keep_default_na=False, encoding="utf-8-sig")
-    arsip_val = arsip.loc[arsip["split"].eq("val")].set_index("id", verify_integrity=True)
-    if set(arsip_val.index) != set(val["id"]):
-        raise ValueError("ID arsip validation berbeda dari split validation.")
-    arsip_val = arsip_val.loc[val["id"]]
+    arsip_val = baca_referensi_val(val, arsip_bytes)
     label_val = biner(val["label"])
-    if not np.array_equal(label_val, biner(arsip_val["label"])):
-        raise ValueError("Label arsip validation berbeda dari split validation.")
 
     print("\n=== 2. MEMUAT BACKEND INDOBERT ===", flush=True)
     from src.ml.inference import BackendIndoBERT, MAX_LEN, SEEDS

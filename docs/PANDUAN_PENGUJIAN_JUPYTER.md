@@ -211,7 +211,7 @@ Uji ulang OCR dengan akses cache Windows membaca gambar dengan SHA-256 yang sama
 
 Untuk menjalankan ulang suite terisolasi di Notebook 07, jalankan `s07-002` dan `s07-004`. Pada `s07-006`, pilih `SELECTED_PYTHON = list(PYTHON_TESTS)` dan `RUN_PYTHON_FIXTURES = True`. Pada `s07-008`, pilih `SELECTED_NODE = list(NODE_TESTS)` dan `RUN_NODE_FIXTURES = True`. Jalankan `s07-016` untuk meninjau hasil. Setel `WRITE_SYSTEM_REPORT = True` di `s07-017` saat akan menyimpan run baru. Tambahkan observasi browser melalui `s07-014` setelah percobaan pada lingkungan uji. Gunakan nama JSON yang dicetak Notebook 07 sebagai pilihan laporan pada Notebook 06.
 
-Lampiran run ini memuat [bukti Jupyter Notebook 06](../reports/figures/bab4_uji_lintas_20261204_160242_814745/bukti_jupyter_06_lintas_uji.ipynb), [CSV status aplikasi](../reports/figures/bab4_uji_lintas_20261204_160242_814745/status_uji_aplikasi.csv), dan [manifest ekspor](../reports/figures/bab4_uji_lintas_20261204_160242_814745/manifest_bukti.json). Angka dalam figur aplikasi adalah jumlah kasus per catatan, termasuk satu kasus per suite otomatis. Jumlah tes kode tersedia pada rincian run Notebook 07.
+Lampiran run ini memuat [bukti Jupyter Notebook 06](../reports/figures/bab4_uji_lintas_20261204_204237_505381/bukti_jupyter_06_lintas_uji.ipynb), [CSV status aplikasi](../reports/figures/bab4_uji_lintas_20261204_204237_505381/status_uji_aplikasi.csv), dan [manifest ekspor](../reports/figures/bab4_uji_lintas_20261204_204237_505381/manifest_bukti.json). Angka dalam figur aplikasi adalah jumlah kasus per catatan, termasuk satu kasus per suite otomatis. Jumlah tes kode tersedia pada rincian run Notebook 07.
 
 ### Bukti eksekusi Jupyter 1 Desember 2026
 

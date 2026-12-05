@@ -122,6 +122,8 @@ Untuk pemeriksaan paritas, batas input, derau OCR, dan performa yang dahulu dija
 
 Notebook 07 menampilkan pratinjau `data/sample_panjang.png` dan SHA-256 pada sel `s07-010`. Aktifkan `RUN_REAL_OCR_FIXTURE` di sel itu untuk menjalankan uji satu gambar. Status percobaan tampil di bawah pratinjau.
 
+Untuk menguji gambar berita publik sampai tahap LIME, jalankan sel `s07-002` dan `s07-004`, lalu isi `GAMBAR_BERITA_UJI` dan aktifkan `RUN_OCR_LIME_BERITA` di `s07-010b`. Sel ini menjalankan pipeline lokal dan menampilkan teks OCR, skor serta suara tiga seed, lalu tabel dan grafik bobot LIME jika tersedia. Bobot bertanda menjelaskan perubahan pada rerata skor kelas pola hoaks. Hasil sel ini mendokumentasikan satu kasus uji fungsional. Evaluasi akurasi pilot mengikuti langkah manifest di bawah.
+
 **Untuk belajar OCR sekarang**, pilih gambar fixture di 07. Contoh langsung berikut memperlihatkan pemanggilan dari akar proyek. Tanpa `--output`, skrip menulis JSON bertanggal ke direktori kerja. Catat jalur yang benar-benar tercetak dan periksa status OCR serta status model secara terpisah. Untuk melihat editor dan pilihan user, lanjutkan lewat browser pada lingkungan uji. [Skrip gambar tunggal](../uji_ujung_ke_ujung.py) · [Panduan OCR](PANDUAN_PENGUJIAN_OCR.md)
 
 ```python

@@ -120,6 +120,8 @@ Untuk pemeriksaan paritas, batas input, derau OCR, dan performa yang dahulu dija
 
 ## 5. Mencoba satu gambar dan menyiapkan pilot
 
+Notebook 07 menampilkan pratinjau `data/sample_panjang.png` dan SHA-256 pada sel `s07-010`. Aktifkan `RUN_REAL_OCR_FIXTURE` di sel itu untuk menjalankan uji satu gambar. Status percobaan tampil di bawah pratinjau.
+
 **Untuk belajar OCR sekarang**, pilih gambar fixture di 07. Contoh langsung berikut memperlihatkan pemanggilan dari akar proyek. Tanpa `--output`, skrip menulis JSON bertanggal ke direktori kerja. Catat jalur yang benar-benar tercetak dan periksa status OCR serta status model secara terpisah. Untuk melihat editor dan pilihan user, lanjutkan lewat browser pada lingkungan uji. [Skrip gambar tunggal](../uji_ujung_ke_ujung.py) · [Panduan OCR](PANDUAN_PENGUJIAN_OCR.md)
 
 ```python
@@ -198,6 +200,8 @@ Untuk menyusun paket lampiran, mulai dari [salinan Notebook 06 yang sudah dijala
 Matriks lampiran memakai satu baris per kasus atau kelompok pengukuran yang sebanding. Cantumkan **ID kebutuhan, masukan/metode, harapan, hasil aktual, status, revisi/tanggal, dan sumber artefak**. Simpan salinan `.ipynb` dengan keluaran, PNG yang dikutip, serta CSV/JSON sumber atau nama dan hash berkasnya. Beri status **belum dijalankan** atau **bukti belum tersedia** pada fitur yang belum punya observasi yang sesuai. Contohnya, manifest dan laporan pilot OCR delapan tangkapan layar sumber belum tersedia di jalur resmi. Pada laporan browser 29 November, observasi kamera, portal admin, dan alur riwayat/feedback masih berstatus `belum_dijalankan`.
 
 ### Membuat figur pengujian lintas fitur
+
+Gunakan **Run All** di Notebook 06 untuk menjalankan laporan dari atas. Tiap tabel dan grafik tampil di bawah sel yang menghasilkannya. Biarkan `SIMPAN_FIGUR_BAB4` dan `SIMPAN_BUKTI_LINTAS` pada nilai `False` untuk melihat hasil di notebook. Simpan notebook untuk menyimpan output sel.
 
 1. Di [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb), jalankan sel kode pertama, `sumber`, lalu sel kode pertama di Bagian 6, `opsional-fungsi`. Jalankan sel kode di **Bagian 10** secara berurutan. Hasilnya meliputi gambar U01/U02 yang dicocokkan dengan hash laporan OCR, grafik kesetiaan dan stabilitas LIME, status uji aplikasi per run, latensi CPU, posisi klaim di teks panjang, serta paritas validation.
 2. Untuk menyimpan gambar, setel `SIMPAN_BUKTI_LINTAS = True` di sel sumber Bagian 10 sebelum menjalankan bagian itu. Sel ekspor menulis PNG 300 dpi, `status_uji_aplikasi.csv`, dan `manifest_bukti.json` ke folder baru di `reports/figures/`. CSV memuat jumlah status per laporan dan mode. Manifest mengaitkan figur dan tabel dengan jalur serta SHA-256 sumbernya. Bagian 9 menggunakan `SIMPAN_FIGUR_BAB4` untuk grafik model dan pilot.

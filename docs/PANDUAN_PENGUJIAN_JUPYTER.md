@@ -205,7 +205,7 @@ Matriks lampiran memakai satu baris per kasus atau kelompok pengukuran yang seba
 
 Gunakan **Run All** di Notebook 06 untuk menjalankan laporan dari atas. Tiap tabel dan grafik tampil di bawah sel yang menghasilkannya. Biarkan `SIMPAN_FIGUR_BAB4` dan `SIMPAN_BUKTI_LINTAS` pada nilai `False` untuk melihat hasil di notebook. Simpan notebook untuk menyimpan output sel.
 
-1. Di [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb), jalankan sel kode pertama, `sumber`, lalu sel kode pertama di Bagian 6, `opsional-fungsi`. Jalankan sel kode di **Bagian 10** secara berurutan. Hasilnya meliputi gambar U01/U02 yang dicocokkan dengan hash laporan OCR, grafik kesetiaan dan stabilitas LIME, status uji aplikasi per run, latensi CPU, posisi klaim di teks panjang, serta paritas validation.
+1. Di [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb), jalankan **Bagian 0**, **Bagian 1**, dan **sel 6.1** sebelum menjalankan Bagian 10 secara terpisah. Bagian 10 menampilkan bukti OCR, LIME, status uji aplikasi, performa, dan paritas Validation.
 2. Untuk menyimpan gambar, setel `SIMPAN_BUKTI_LINTAS = True` di sel sumber Bagian 10 sebelum menjalankan bagian itu. Sel ekspor menulis PNG 300 dpi, `status_uji_aplikasi.csv`, dan `manifest_bukti.json` ke folder baru di `reports/figures/`. CSV memuat jumlah status per laporan dan mode. Manifest mengaitkan figur dan tabel dengan jalur serta SHA-256 sumbernya. Bagian 9 menggunakan `SIMPAN_FIGUR_BAB4` untuk grafik model dan pilot.
 3. Pilih keluaran Notebook 07 di `RUN_SISTEM_LINTAS` pada sel sumber Bagian 10. Grafik per run memuat arsip yang ditetapkan dan laporan terpilih. Grafik per mode merinci laporan terpilih. Gunakan `RUN_SISTEM` di Bagian 8 bila perlu membaca pengamatan dan bukti setiap kasus.
 
@@ -246,6 +246,8 @@ Jalankan `.\.venv\Scripts\python.exe -u ukur_paritas_dan_train.py` dari akar pro
 Dari akar proyek, jalankan `.\.venv\Scripts\python.exe -u uji_evaluator_final.py`. Skrip membaca teks beku dari `val.csv` dan memakai `train.csv` untuk memasang pembanding TF-IDF dan Logistic Regression. Model dasar dan tokenizer dimuat dari cache lokal pada revisi audit. Setiap checkpoint CE diverifikasi dengan SHA-256 dan menghasilkan kelas lewat `argmax` secara terpisah.
 
 Uji paritas lulus jika **708 dari 708** keputusan kelas cocok dengan arsip setelah pencocokan ID dan label. JSON baru di `reports/uji_evaluator_validation_*.json` menyimpan prediksi menurut ID, hash, metrik tiap seed, rerata dan simpangan baku sampel, serta McNemar eksak. Catat ketidakcocokan bila terjadi. Angka ini adalah hasil validation. Pada evaluasi final, gunakan aturan per seed serta ketentuan riwayat LOCKBOX di protokol. [Uji evaluator](../uji_evaluator_final.py) · [Protokol](PROTOKOL_PRAREGISTRASI.md#113-model-paritas-historis-dan-status-lockbox)
+
+Sel **10.7** Notebook 06 menghitung akurasi dan Macro-F1 TF-IDF + Logistic Regression serta tiga seed IndoBERT CE pada 236 klaim Validation yang sama setelah memeriksa hash sumber, ID, label, dan prediksi CE. Untuk lampiran, gunakan [PNG 300 dpi](../reports/figures/pembanding_validation_ce_tfidf.png) bersama [laporan sumber 4 Desember](../reports/uji_evaluator_validation_20261204_111929_609533.json).
 
 ### Contoh laporan yang dapat dibuka di 06
 

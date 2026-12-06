@@ -32,7 +32,6 @@ export default function ProfilePage() {
         changePassword,
         requestGoogleChallenge,
         linkGoogleAccount,
-        logout,
         ready,
         loading,
         sessionError,
@@ -40,9 +39,9 @@ export default function ProfilePage() {
     const canEdit = ready && Boolean(user) && !isGuest && !loading && !sessionError;
 
     // Fallback data cerdas: Jika mode tamu, tampilkan demo identitas agar UI tetap menarik
-    const currentName = user?.name || (isGuest ? "Pengunjung Demo" : "Pengguna");
+    const currentName = user?.name || (isGuest ? "Pengunjung Demo" : "");
     const currentEmail = user?.email || (isGuest ? "tamu@veridix.id" : "—");
-    const currentRole = user?.role || (isGuest ? "TAMU" : "USER");
+    const currentRole = user?.role;
 
     const hasPassword = user?.has_password !== false;
     const googleLinked = Boolean(user?.google_linked);
@@ -175,13 +174,7 @@ export default function ProfilePage() {
     };
 
     return (
-        <UserShell
-            guest={isGuest}
-            userId={user?.id}
-            userName={currentName}
-            userRole={currentRole}
-            onLogout={logout}
-        >
+        <UserShell waitForSession>
             <div className="space-y-6 pb-8 font-sans">
 
                 {/* BANNER MODE TAMU ALERT (JIKA BELUM LOGIN) */}

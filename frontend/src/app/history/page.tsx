@@ -65,7 +65,7 @@ type DetailView = { scope: string; row: HistoryItem; loading: boolean; error: st
 type DeleteView = { scope: string; row: HistoryItem; pending: boolean; error: string | null };
 
 export default function HistoryPage() {
-    const { user, ready, isGuest, logout } = useAuth();
+    const { user, ready, isGuest } = useAuth();
     const { items, loading, error, reload, getDetail, remove } = useHistory(ready && Boolean(user), user?.id);
     const token = typeof localStorage === "undefined" ? null : localStorage.getItem("token");
     const scope = JSON.stringify([user?.id ?? null, ready, isGuest, token]);
@@ -212,7 +212,7 @@ export default function HistoryPage() {
     const safeClarification = clarification && /^https?:\/\//i.test(clarification) ? clarification : null;
 
     return (
-        <UserShell guest={isGuest} userId={user?.id} userName={user?.name} userRole={user?.role} onLogout={logout}>
+        <UserShell waitForSession>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-slate-500">Tinjau naskah yang dianalisis, hasil model, dan feedback Anda.</p>
                 <div className="flex gap-2">

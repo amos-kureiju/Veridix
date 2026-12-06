@@ -51,7 +51,7 @@ apiClient.interceptors.request.use(
 
         if (typeof window !== "undefined" && !isPublicAuth) {
             const token = localStorage.getItem("token");
-            if (token && config.headers) {
+            if (token && config.headers && !config.headers.Authorization) {
                 config.headers.Authorization = `Bearer ${token}`;
             }
         }
@@ -111,7 +111,8 @@ apiClient.interceptors.response.use(
                 (diagnostic.method === "PATCH" && diagnostic.endpoint === "/api/v1/users/notifications/read");
             const isAdminReportRequest = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/reports/export";
             const isAdminStatsRequest = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/stats";
-            const handledServiceFailure = ((isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest || isAdminReportRequest || isAdminStatsRequest) &&
+            const isSessionCheck = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/auth/me";
+            const handledServiceFailure = ((isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest || isAdminReportRequest || isAdminStatsRequest || isSessionCheck) &&
                 ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null)) ||
                 (isAdminReportRequest && (status === 403 || status === 404));
             if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
 import UserShell from "@/components/layout/UserShell";
 import {
   HelpCircle,
@@ -16,8 +15,6 @@ import {
 } from "lucide-react";
 
 export default function HelpPage() {
-  const { user, isGuest, logout } = useAuth();
-
   // State untuk Akordion FAQ
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -45,13 +42,7 @@ export default function HelpPage() {
   ];
 
   return (
-    <UserShell
-      guest={isGuest}
-      userId={user?.id}
-      userName={user?.name?.trim() || (isGuest ? "Tamu" : "Pengguna")}
-      userRole={user?.role || "USER"}
-      onLogout={logout}
-    >
+    <UserShell>
       {/* 1. KARTU PANDUAN: MEMAHAMI OUTPUT 4 LAPIS */}
       <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-5">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">

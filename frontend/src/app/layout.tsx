@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import OpeningScreen  from "@/components/shared/OpeningScreen";
 import { UserSidebarProvider } from "@/components/layout/UserSidebarProvider";
+import { AuthProvider } from "@/hooks/useAuth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,9 @@ export default function RootLayout({
             <body className="bg-[#f1f5f5] text-slate-800 antialiased min-h-screen">
                 {/* Pasang OpeningScreen di sini */}
                 <OpeningScreen>
-                    <UserSidebarProvider>{children}</UserSidebarProvider>
+                    <UserSidebarProvider>
+                        <AuthProvider>{children}</AuthProvider>
+                    </UserSidebarProvider>
                 </OpeningScreen>
             </body>
         </html>

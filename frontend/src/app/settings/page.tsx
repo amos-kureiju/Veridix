@@ -22,7 +22,7 @@ import {
 } from "@/lib/userSettings";
 
 export default function SettingsPage() {
-    const { user, isGuest, logout } = useAuth();
+    const { isGuest } = useAuth();
 
     const [settings, setSettings] = useState<UserSettings>({ ...DEFAULT_SETTINGS });
     const [loaded, setLoaded] = useState(false);
@@ -71,13 +71,7 @@ export default function SettingsPage() {
     };
 
     return (
-        <UserShell
-            guest={isGuest}
-            userId={user?.id}
-            userName={user?.name?.trim() || (isGuest ? "Tamu" : "Pengguna")}
-            userRole={user?.role || (isGuest ? "TAMU" : "USER")}
-            onLogout={logout}
-        >
+        <UserShell>
             <div className="max-w-5xl mx-auto space-y-6 pb-12 font-sans">
 
                 {/* TOP ACTION BAR: Judul & Tombol Aksi */}

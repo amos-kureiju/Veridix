@@ -18,10 +18,9 @@ import DocumentResultCard from "@/components/detector/DocumentResultCard";
 
 export default function Home() {
     const router = useRouter();
-    const { user, ready, logout, refreshUser } = useAuth();
+    const { user, ready, isGuest, refreshUser } = useAuth();
     const isAdminUser = ready && user?.role === "ADMIN";
     const isRegularUser = ready && user?.role === "USER";
-    const isGuest = !user;
 
     const userId = user?.id ?? null;
     const analysisOwnerId = isRegularUser ? userId : null;
@@ -44,7 +43,7 @@ export default function Home() {
     const requireLogin = () => router.push("/auth/login");
 
     const canAnalyze = () => {
-        if (ready && !user) requireLogin();
+        if (isGuest) requireLogin();
         return isRegularUser;
     };
 
@@ -84,22 +83,18 @@ export default function Home() {
     }
 
     return (
-        <UserShell
-            guest={isGuest}
-            userId={user?.id}
-            userName={user?.name || "Pengunjung"}
-            userRole={user?.role || "USER"}
-            onLogout={logout}
-        >
+        <UserShell>
             {isGuest && <GuestBanner />}
 
             {/* 4 Kartu Metrik Ringkasan */}
-            <HeaderStats
-                totalDetections={user?.total_detections ?? 0}
-                hoaxCount={null}
-                feedbackCount={user?.total_feedbacks ?? 0}
-                isGuest={isGuest}
-            />
+            {(isGuest || isRegularUser) && (
+                <HeaderStats
+                    totalDetections={user?.total_detections ?? 0}
+                    hoaxCount={null}
+                    feedbackCount={user?.total_feedbacks ?? 0}
+                    isGuest={isGuest}
+                />
+            )}
 
             {/* Grid Formulir Input dan Hasil Deteksi */}
             <div className="grid grid-cols-1 items-start gap-6 pb-6 xl:grid-cols-2">
@@ -108,7 +103,7 @@ export default function Home() {
                         key={userId ?? "guest"}
                         loading={d.loading}
                         ocrLoading={d.ocrLoading}
-                        blocked={!ready}
+                        blocked={!isGuest && !isRegularUser}
                         loginRequired={isGuest}
                         onRequireLogin={requireLogin}
                         onAnalyze={analyze}

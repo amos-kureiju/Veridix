@@ -18,6 +18,7 @@ interface UserTopbarProps {
     userName?: string;
     userRole?: string;
     guest?: boolean;
+    sessionError?: boolean;
     aiStatus?: "ready" | "syncing";
     onToggleSidebar?: () => void;
     onLogout?: () => void;
@@ -29,9 +30,10 @@ export default function UserTopbar({
     title,
     subtitle,
     userId,
-    userName = "Pengguna",
-    userRole = "USER",
+    userName,
+    userRole,
     guest = false,
+    sessionError = false,
     aiStatus = "ready",
     onLogout,
     overlay = false,
@@ -115,82 +117,89 @@ export default function UserTopbar({
                     />
                 </div>
 
-                {/* Notifikasi User */}
-                <div className="relative" ref={notifRef}>
-                    <UserNotifications
-                        guest={guest}
-                        userId={userId}
-                        open={notifOpen}
-                        onToggle={() => { setNotifOpen(prev => !prev); setAccountOpen(false); }}
-                        onClose={() => setNotifOpen(false)}
-                        onSignIn={onLogout}
-                    />
-                </div>
-
-                <div className="h-6 w-px bg-emerald-900/10 hidden sm:block" />
-
-                {/* Profil User */}
-                <div className="relative" ref={accountRef}>
-                    <button
-                        type="button"
-                        onClick={() => { setAccountOpen(!accountOpen); setNotifOpen(false); }}
-                        className="flex items-center gap-2.5 p-1 pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
-                    >
-                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
-                            {guest ? "G" : userName.charAt(0)}
+                {!guest && !userId ? (
+                    <span role="status" className="text-xs font-medium text-slate-600">
+                        {sessionError ? "Sesi belum terverifikasi" : "Memeriksa sesi…"}
+                    </span>
+                ) : (
+                    <>
+                        {/* Notifikasi User */}
+                        <div className="relative" ref={notifRef}>
+                            <UserNotifications
+                                guest={guest}
+                                userId={userId}
+                                open={notifOpen}
+                                onToggle={() => { setNotifOpen(prev => !prev); setAccountOpen(false); }}
+                                onClose={() => setNotifOpen(false)}
+                                onSignIn={onLogout}
+                            />
                         </div>
 
-                        <div className="hidden md:flex flex-col text-left leading-tight">
-                            <span className="text-xs font-bold text-emerald-950 uppercase tracking-tight">
-                                {guest ? "MODE TAMU" : userName}
-                            </span>
-                            <span className="text-[10px] font-bold text-emerald-600 tracking-wider uppercase">
-                                {guest ? "TAMU" : userRole}
-                            </span>
+                        <div className="h-6 w-px bg-emerald-900/10 hidden sm:block" />
+
+                        {/* Profil User */}
+                        <div className="relative" ref={accountRef}>
+                            <button
+                                type="button"
+                                onClick={() => { setAccountOpen(!accountOpen); setNotifOpen(false); }}
+                                className="flex items-center gap-2.5 p-1 pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
+                            >
+                                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+                                    {guest ? "G" : userName?.charAt(0)}
+                                </div>
+
+                                <div className="hidden md:flex flex-col text-left leading-tight">
+                                    <span className="text-xs font-bold text-emerald-950 uppercase tracking-tight">
+                                        {guest ? "MODE TAMU" : userName}
+                                    </span>
+                                    <span className="text-[10px] font-bold text-emerald-600 tracking-wider uppercase">
+                                        {guest ? "TAMU" : userRole}
+                                    </span>
+                                </div>
+
+                                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-800 transition-transform ${accountOpen ? "rotate-180" : ""}`} />
+                            </button>
+
+                            {accountOpen && (
+                                <div className="absolute right-0 mt-2 w-52 bg-white/85 backdrop-blur-2xl border border-white rounded-2xl shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 p-1.5 text-xs text-slate-700 z-50 animate-in fade-in zoom-in-95">
+                                    <div className="px-3 py-2 border-b border-emerald-900/10 mb-1">
+                                        <p className="font-bold text-emerald-950 truncate">{guest ? "Mode Tamu" : userName}</p>
+                                        <p className="text-[10px] text-slate-500">{guest ? "Masuk untuk mendeteksi" : userRole}</p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => { setAccountOpen(false); router.push("/profile"); }}
+                                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-900 transition text-left"
+                                    >
+                                        <UserCircle className="w-4 h-4 text-slate-400" />
+                                        <span>Profil Saya</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => { setAccountOpen(false); router.push("/settings"); }}
+                                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-900 transition text-left"
+                                    >
+                                        <Settings className="w-4 h-4 text-slate-400" />
+                                        <span>Pengaturan</span>
+                                    </button>
+
+                                    <div className="my-1 border-t border-emerald-900/10" />
+
+                                    <button
+                                        type="button"
+                                        onClick={() => { setAccountOpen(false); onLogout?.(); }}
+                                        className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 transition text-left"
+                                    >
+                                        <LogOut className="w-4 h-4" />
+                                        <span>{guest ? "Masuk Akun" : "Keluar Akun"}</span>
+                                    </button>
+                                </div>
+                            )}
                         </div>
-
-                        <ChevronDown className={`w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-800 transition-transform ${accountOpen ? "rotate-180" : ""}`} />
-                    </button>
-
-                    {accountOpen && (
-                        <div className="absolute right-0 mt-2 w-52 bg-white/85 backdrop-blur-2xl border border-white rounded-2xl shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 p-1.5 text-xs text-slate-700 z-50 animate-in fade-in zoom-in-95">
-                            <div className="px-3 py-2 border-b border-emerald-900/10 mb-1">
-                                <p className="font-bold text-emerald-950 truncate">{guest ? "Mode Tamu" : userName}</p>
-                                <p className="text-[10px] text-slate-500">{guest ? "Masuk untuk mendeteksi" : userRole}</p>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => { setAccountOpen(false); router.push("/profile"); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-900 transition text-left"
-                            >
-                                <UserCircle className="w-4 h-4 text-slate-400" />
-                                <span>Profil Saya</span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => { setAccountOpen(false); router.push("/settings"); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-900 transition text-left"
-                            >
-                                <Settings className="w-4 h-4 text-slate-400" />
-                                <span>Pengaturan</span>
-                            </button>
-
-                            <div className="my-1 border-t border-emerald-900/10" />
-
-                            <button
-                                type="button"
-                                onClick={() => { setAccountOpen(false); onLogout?.(); }}
-                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-rose-50 text-rose-600 transition text-left"
-                            >
-                                <LogOut className="w-4 h-4" />
-                                <span>{guest ? "Masuk Akun" : "Keluar Akun"}</span>
-                            </button>
-                        </div>
-                    )}
-                </div>
-
+                    </>
+                )}
             </div>
         </header>
     );

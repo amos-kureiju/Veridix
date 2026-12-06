@@ -10,16 +10,13 @@ import { Search, Send, Lock, AlertCircle, RefreshCw, Loader2 } from "lucide-reac
 import UserShell from "@/components/layout/UserShell";
 
 export default function UserFeedbackPage() {
-    // 1. PERBAIKAN TS2339: Hapus 'token' dari useAuth
-    const { isGuest, user, logout } = useAuth();
+    const { isGuest, user } = useAuth();
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("ALL");
 
     const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [fetchError, setFetchError] = useState<string | null>(null);
-
-    const displayName = user?.name || (isGuest ? "Tamu" : "Pengguna");
 
     // Token pelacak sesi aktif untuk mendiskualifikasi respons lama
     const activeSessionRef = useRef<string | null>(null);
@@ -122,13 +119,7 @@ export default function UserFeedbackPage() {
     }, [feedbacks, searchTerm, selectedStatus]);
 
     return (
-        <UserShell
-            guest={isGuest}
-            userId={user?.id}
-            userName={displayName}
-            userRole={user?.role || "USER"}
-            onLogout={logout}
-        >
+        <UserShell waitForSession>
             {/* Tombol Buat Deteksi Baru */}
             <div className="flex justify-end pb-2">
                 <Link

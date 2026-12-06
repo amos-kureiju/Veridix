@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { Fragment, createContext, createElement, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { isAxiosError } from "axios";
+import { usePathname } from "next/navigation";
 import { apiClient, getApiConnectionMessage } from "@/lib/apiClient";
 import type { UserProfile, UpdateProfilePayload, ChangePasswordPayload } from "@/types/user";
 
@@ -32,102 +34,199 @@ const parseErrorMessage = (err: any, fallback: string): string => {
     return fallback;
 };
 
-const normalizeUserProfile = (raw: any, fallbackEmail = ""): UserProfile => ({
-    id: String(raw.id),
-    name: raw.name || raw.full_name || "",
-    email: raw.email || fallbackEmail,
-    role: String(raw.role).toUpperCase() as "USER" | "ADMIN",
-    avatar_url: raw.avatar_url || "",
-    has_password: typeof raw.has_password === "boolean" ? raw.has_password : true,
-    google_linked: Boolean(raw.google_linked),
-    email_verified_at: raw.email_verified_at ?? null,
-    total_detections: raw.total_detections ?? 0,
-    total_feedbacks: raw.total_feedbacks ?? 0,
-    is_active: raw.is_active,
-    created_at: raw.created_at ?? "",
-});
+function readUserProfile(raw: unknown): UserProfile | null {
+    if (!raw || typeof raw !== "object") return null;
+    const profile = raw as Partial<UserProfile> & { full_name?: string };
+    const role = typeof profile.role === "string" ? profile.role.toUpperCase() : null;
+    if (typeof profile.id !== "string" || !profile.id.trim() || typeof profile.email !== "string" ||
+        !profile.email.trim() || (role !== "USER" && role !== "ADMIN") || profile.is_active !== true) {
+        return null;
+    }
+    const name = profile.name ?? profile.full_name;
+    return {
+        id: profile.id,
+        name: typeof name === "string" ? name : "",
+        email: profile.email,
+        role,
+        avatar_url: profile.avatar_url || "",
+        has_password: profile.has_password ?? true,
+        google_linked: Boolean(profile.google_linked),
+        email_verified_at: profile.email_verified_at ?? null,
+        total_detections: profile.total_detections ?? 0,
+        total_feedbacks: profile.total_feedbacks ?? 0,
+        is_active: true,
+        created_at: profile.created_at ?? "",
+    };
+}
 
-export function useAuth() {
-    const [user, setUser] = useState<UserProfile | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
-    const [ready, setReady] = useState<boolean>(false);
-    const [sessionError, setSessionError] = useState<string | null>(null);
+type SessionScope = { token: string | null; revision: number };
+type SessionAttempt = SessionScope & { attempt: number };
+type SessionState = {
+    user: UserProfile | null;
+    ready: boolean;
+    sessionError: string | null;
+    revision: number;
+};
 
-    const loginAttemptRef = useRef<number>(0);
+const readToken = () => typeof window === "undefined" ? null : localStorage.getItem("token");
+const sessionHeaders = (token: string) => ({ Authorization: `Bearer ${token}` });
+const AuthContext = createContext<ReturnType<typeof useAuthSession> | null>(null);
 
-    // Jalur tunggal penerimaan sesi (dipakai login sandi, login Google, dan penautan Google)
-    const acceptSession = useCallback(
-        (payload: { access_token: string; user: any }, attemptId: number, fallbackEmail = "") => {
-            if (attemptId !== loginAttemptRef.current) {
-                return null;
-            }
-            if (!payload?.access_token || !payload?.user || typeof payload.user !== "object") {
-                throw new Error("Format respons sesi server tidak valid.");
-            }
+function useAuthSession() {
+    const pathname = usePathname();
+    const [session, setSession] = useState<SessionState>({ user: null, ready: false, sessionError: null, revision: 0 });
+    const scope = useRef<{ token: string | null | undefined; revision: number }>({ token: undefined, revision: 0 });
+    const verification = useRef<AbortController | null>(null);
+    const loginAttempt = useRef(0);
 
-            const token = payload.access_token;
-            const userData = normalizeUserProfile(payload.user, fallbackEmail);
-
-            localStorage.setItem("token", token);
-            document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
-            document.cookie = `role=${userData.role}; path=/; max-age=604800; SameSite=Lax`;
-
-            setUser(userData);
-            setSessionError(null);
-            setReady(true);
-            return userData;
-        },
-        []
-    );
-
-    const refreshUser = useCallback(async () => {
-        setSessionError(null);
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        if (!token) {
-            setUser(null);
-            setReady(true);
-            return;
-        }
-        try {
-            const res = await apiClient.get<any>(AUTH_EP.me);
-            if (localStorage.getItem("token") !== token) return;
-            const data = res.data;
-            setUser(normalizeUserProfile(data));
-        } catch (err: any) {
-            if (localStorage.getItem("token") !== token) return;
-            if (err.response?.status === 401) {
-                localStorage.removeItem("token");
-                document.cookie = "token=; Max-Age=0; path=/";
-                document.cookie = "role=; Max-Age=0; path=/";
-                setUser(null);
-            } else {
-                setSessionError("Tidak dapat memverifikasi sesi. Pastikan backend aktif lalu coba lagi.");
-            }
-        } finally {
-            setReady(true);
-        }
+    const cancelVerification = useCallback(() => {
+        verification.current?.abort();
+        verification.current = null;
     }, []);
 
+    const adoptToken = useCallback((token: string | null) => {
+        const previous = scope.current;
+        if (token !== previous.token) {
+            const revision = previous.token === undefined ? previous.revision : previous.revision + 1;
+            scope.current = { token, revision };
+        }
+        return scope.current.revision;
+    }, []);
+
+    const clearSession = useCallback(() => {
+        ++loginAttempt.current;
+        cancelVerification();
+        localStorage.removeItem("token");
+        document.cookie = "token=; Max-Age=0; path=/";
+        document.cookie = "role=; Max-Age=0; path=/";
+        const revision = adoptToken(null);
+        setSession({ user: null, ready: true, sessionError: null, revision });
+    }, [adoptToken, cancelVerification]);
+
+    const isCurrentScope = (expected: SessionScope) => (
+        expected.revision === scope.current.revision && expected.token === readToken()
+    );
+
+    const captureScope = (): SessionScope => ({
+        token: session.user && scope.current.revision === session.revision ? scope.current.token ?? null : null,
+        revision: session.revision,
+    });
+    const beginSessionAttempt = (expected: SessionScope = { token: readToken(), revision: scope.current.revision }): SessionAttempt => ({
+        ...expected,
+        attempt: ++loginAttempt.current,
+    });
+
+    // Jalur tunggal penerimaan sesi (dipakai login sandi, login Google, dan penautan Google)
+    const acceptSession = (payload: { access_token: string; user: unknown }, expected: SessionAttempt) => {
+        if (expected.attempt !== loginAttempt.current || !isCurrentScope(expected)) return null;
+        const token = payload?.access_token;
+        const user = readUserProfile(payload?.user);
+        if (typeof token !== "string" || !token.trim() || !user) {
+            throw new Error("Format respons sesi server tidak valid.");
+        }
+
+        cancelVerification();
+        localStorage.setItem("token", token);
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
+        document.cookie = `role=${user.role}; path=/; max-age=604800; SameSite=Lax`;
+        const revision = adoptToken(token);
+        setSession({ user, ready: true, sessionError: null, revision });
+        return user;
+    };
+
+    const refreshUser = useCallback(async () => {
+        cancelVerification();
+        const token = readToken();
+        const changed = token !== scope.current.token;
+        const revision = adoptToken(token);
+        if (!token) {
+            setSession({ user: null, ready: true, sessionError: null, revision });
+            return;
+        }
+        // Pertahankan identitas terverifikasi ketika profil dari token yang sama dimuat ulang.
+        setSession(previous => changed || !previous.user
+            ? { user: null, ready: false, sessionError: null, revision }
+            : previous);
+
+        const controller = new AbortController();
+        verification.current = controller;
+        const isCurrent = () => verification.current === controller && readToken() === token;
+        const showError = (message: string) => setSession(previous => (
+            previous.user && previous.revision === revision ? previous :
+                { user: null, ready: true, sessionError: message, revision }
+        ));
+        try {
+            const { data } = await apiClient.get<unknown>(AUTH_EP.me, {
+                signal: controller.signal,
+                headers: sessionHeaders(token),
+            });
+            if (!isCurrent()) return;
+            const user = readUserProfile(data);
+            if (user) {
+                setSession({ user, ready: true, sessionError: null, revision });
+            } else {
+                showError("Respons profil sesi tidak valid. Silakan coba lagi.");
+            }
+        } catch (error) {
+            if (!isCurrent()) return;
+            if (isAxiosError(error) && error.response?.status === 401) clearSession();
+            else showError("Tidak dapat memverifikasi sesi. Pastikan backend aktif lalu coba lagi.");
+        } finally {
+            if (verification.current === controller) verification.current = null;
+        }
+    }, [adoptToken, cancelVerification, clearSession]);
+
     useEffect(() => {
-        const handleSessionExpired = () => {
-            setUser(null);
-            setSessionError(null);
-            setReady(true);
+        const syncStorage = (event: StorageEvent) => {
+            if (event.storageArea === localStorage && (event.key === "token" || event.key === null) &&
+                readToken() !== scope.current.token) {
+                void refreshUser();
+            }
         };
+        const syncRestoredPage = (event: PageTransitionEvent) => {
+            if (event.persisted) void refreshUser();
+        };
+        const handleSessionExpired = () => void refreshUser();
+        window.addEventListener("storage", syncStorage);
+        window.addEventListener("pageshow", syncRestoredPage);
         window.addEventListener("auth:session-expired", handleSessionExpired);
-        refreshUser();
-        return () => window.removeEventListener("auth:session-expired", handleSessionExpired);
-    }, [refreshUser]);
+        return () => {
+            cancelVerification();
+            window.removeEventListener("storage", syncStorage);
+            window.removeEventListener("pageshow", syncRestoredPage);
+            window.removeEventListener("auth:session-expired", handleSessionExpired);
+        };
+    }, [cancelVerification, refreshUser]);
+
+    useEffect(() => {
+        void refreshUser();
+    }, [pathname, refreshUser]);
+
+    return { ...session, refreshUser, captureScope, isCurrentScope, beginSessionAttempt, acceptSession, clearSession };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const session = useAuthSession();
+    // Reset state halaman yang dimiliki akun saat pemiliknya berganti.
+    return createElement(AuthContext.Provider, { value: session },
+        createElement(Fragment, { key: session.user?.id ?? "guest" }, children));
+}
+
+export function useAuth() {
+    const session = useContext(AuthContext);
+    if (!session) throw new Error("useAuth must be used within AuthProvider");
+    const [loading, setLoading] = useState(false);
+    const { user, ready, sessionError, refreshUser } = session;
 
     const login = async (email: string, password: string) => {
-        const attemptId = ++loginAttemptRef.current;
+        const attempt = session.beginSessionAttempt();
         setLoading(true);
         try {
-            const res = await apiClient.post<{ access_token: string; user: any }>(
+            const res = await apiClient.post<{ access_token: string; user: unknown }>(
                 AUTH_EP.login,
                 { email, password }
             );
-            const userData = acceptSession(res.data, attemptId, email);
+            const userData = session.acceptSession(res.data, attempt);
             if (!userData) {
                 return { success: false, message: "Percobaan masuk dibatalkan oleh sesi yang lebih baru." };
             }
@@ -164,15 +263,15 @@ export function useAuth() {
     };
 
     const loginWithGoogle = async (challengeId: string, credential: string) => {
-        const attemptId = ++loginAttemptRef.current;
+        const attempt = session.beginSessionAttempt();
         setLoading(true);
         try {
-            const res = await apiClient.post<{ access_token: string; user: any }>(
+            const res = await apiClient.post<{ access_token: string; user: unknown }>(
                 AUTH_EP.googleLogin,
                 { challenge_id: challengeId, credential },
                 { withCredentials: true }
             );
-            const userData = acceptSession(res.data, attemptId);
+            const userData = session.acceptSession(res.data, attempt);
             if (!userData) {
                 return { success: false, message: "Percobaan masuk dibatalkan oleh sesi yang lebih baru." };
             }
@@ -189,15 +288,19 @@ export function useAuth() {
     };
 
     const linkGoogleAccount = async (challengeId: string, credential: string, currentPassword: string) => {
-        const attemptId = ++loginAttemptRef.current;
+        const scope = session.captureScope();
+        if (!scope.token || !session.isCurrentScope(scope)) {
+            return { success: false, message: "Sesi berubah. Silakan masuk kembali." };
+        }
+        const attempt = session.beginSessionAttempt(scope);
         setLoading(true);
         try {
-            const res = await apiClient.post<{ access_token: string; user: any }>(
+            const res = await apiClient.post<{ access_token: string; user: unknown }>(
                 AUTH_EP.googleLink,
                 { challenge_id: challengeId, credential, current_password: currentPassword },
-                { withCredentials: true }
+                { withCredentials: true, headers: sessionHeaders(scope.token) }
             );
-            const userData = acceptSession(res.data, attemptId);
+            const userData = session.acceptSession(res.data, attempt);
             if (!userData) {
                 return { success: false, message: "Sesi berubah saat proses penautan." };
             }
@@ -280,8 +383,11 @@ export function useAuth() {
             return { success: false, message: "Konfirmasi kata sandi baru tidak cocok." };
         }
 
+        const scope = session.captureScope();
+        if (!scope.token || !session.isCurrentScope(scope)) {
+            return { success: false, message: "Sesi berubah. Silakan masuk kembali." };
+        }
         setLoading(true);
-        const currentToken = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
         try {
             const endpoint = adminScope ? AUTH_EP.changeAdminPassword : AUTH_EP.changePassword;
@@ -290,17 +396,13 @@ export function useAuth() {
                 new_password: payload.new_password,
                 confirm_password: payload.confirm_password,
                 ...(adminScope && { expected_admin_id: adminScope.expectedAdminId }),
-            });
+            }, { headers: sessionHeaders(scope.token) });
             if (res.data?.status !== "success") {
                 return { success: false, message: "Server belum mengonfirmasi perubahan kata sandi. Coba masuk kembali untuk memeriksa hasilnya." };
             }
 
-            if (typeof window !== "undefined" && localStorage.getItem("token") === currentToken) {
-                ++loginAttemptRef.current;
-                localStorage.removeItem("token");
-                document.cookie = "token=; Max-Age=0; path=/";
-                document.cookie = "role=; Max-Age=0; path=/";
-                setUser(null);
+            if (session.isCurrentScope(scope)) {
+                session.clearSession();
                 window.location.href = "/auth/login?status=password_changed";
             }
             return {
@@ -320,19 +422,21 @@ export function useAuth() {
     };
 
     const updateProfile = async (payload: UpdateProfilePayload) => {
+        const scope = session.captureScope();
+        if (!scope.token || !session.isCurrentScope(scope)) {
+            return { success: false, message: "Sesi berubah. Silakan masuk kembali." };
+        }
         setLoading(true);
         try {
             const fullName = payload.full_name || payload.name;
             const res = await apiClient.put(AUTH_EP.profile, {
                 full_name: fullName,
                 avatar_url: payload.avatar_url,
-            });
-
-            setUser((prev) => prev ? {
-                ...prev,
-                name: fullName || prev.name,
-                avatar_url: payload.avatar_url !== undefined ? payload.avatar_url : prev.avatar_url,
-            } : null);
+            }, { headers: sessionHeaders(scope.token) });
+            if (res.data?.status !== "success") {
+                return { success: false, message: "Server belum mengonfirmasi perubahan profil." };
+            }
+            if (session.isCurrentScope(scope)) await refreshUser();
 
             return { success: true, message: res.data?.message || "Profil berhasil diperbarui." };
         } catch (err: any) {
@@ -346,20 +450,17 @@ export function useAuth() {
     };
 
     const logout = () => {
-        ++loginAttemptRef.current;
-        localStorage.removeItem("token");
-        document.cookie = "token=; Max-Age=0; path=/";
-        document.cookie = "role=; Max-Age=0; path=/";
-        setUser(null);
+        session.clearSession();
         window.location.href = "/";
     };
 
     return {
         user,
         ready,
+        sessionRevision: session.revision,
         sessionError,
         retrySession: refreshUser,
-        isGuest: ready && !user,
+        isGuest: ready && !user && !sessionError,
         isAdmin: user?.role === "ADMIN",
         loading,
         login,

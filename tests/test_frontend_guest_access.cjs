@@ -47,6 +47,95 @@ function reactHooks(initialValues = []) {
     };
 }
 
+function authSession(client = {}, { token: initialToken = null, pathname = '/settings' } = {}) {
+    const slots = [];
+    const browser = new EventTarget();
+    browser.location = { href: pathname };
+    const document = { cookie: '' };
+    let context;
+    let cursor;
+    let effects;
+    let token = initialToken;
+    const requests = [];
+    const storage = {
+        getItem: () => token,
+        setItem: (_key, value) => { token = value; },
+        removeItem: () => { token = null; },
+    };
+    const changed = (previous, deps) => !previous || deps.some((dep, index) => !Object.is(dep, previous.deps[index]));
+    const react = {
+        ...frontendRequire('react'),
+        useContext: () => context,
+        useState(initial) {
+            const slot = cursor++;
+            slots[slot] ??= { state: initial };
+            return [slots[slot].state, next => {
+                slots[slot].state = typeof next === 'function' ? next(slots[slot].state) : next;
+            }];
+        },
+        useRef(initial) {
+            return slots[cursor++] ??= { current: initial };
+        },
+        useCallback(callback, deps) {
+            const slot = cursor++;
+            if (changed(slots[slot], deps)) slots[slot] = { callback, deps };
+            return slots[slot].callback;
+        },
+        useEffect(effect, deps) {
+            const slot = cursor++;
+            const previous = slots[slot];
+            if (changed(previous, deps)) {
+                effects.push(() => {
+                    previous?.cleanup?.();
+                    slots[slot] = { cleanup: effect(), deps };
+                });
+            }
+        },
+    };
+    const { getApiConnectionMessage } = load('lib/apiClient.ts');
+    const { AuthProvider, useAuth } = load('hooks/useAuth.ts', {
+        react,
+        'next/navigation': { usePathname: () => pathname },
+        '@/lib/apiClient': {
+            getApiConnectionMessage,
+            apiClient: {
+                ...client,
+                get(url, options) {
+                    requests.push({ url, options });
+                    return client.get ? client.get(url, options) : Promise.resolve({ data: account('a') });
+                },
+            },
+        },
+    }, { window: browser, document, localStorage: storage });
+    return {
+        browser, document, requests,
+        get token() { return token; },
+        setExternalToken(value) {
+            token = value;
+            browser.dispatchEvent(Object.assign(new Event('storage'), { key: 'token', storageArea: storage }));
+        },
+        render(path = pathname) {
+            pathname = path;
+            cursor = 0;
+            effects = [];
+            const provider = AuthProvider({ children: 'page' });
+            context = provider.props.value;
+            const view = { ...useAuth(), revision: provider.props.children.key };
+            for (const effect of effects) effect();
+            return view;
+        },
+    };
+}
+
+const account = id => ({ id, email: `${id}@example.test`, name: `Akun ${id}`, role: 'USER', is_active: true });
+
+function deferred() {
+    let resolve;
+    let reject;
+    const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+    return { promise, resolve, reject };
+}
+
 function detectionHook(post) {
     const slots = [];
     let index = 0;
@@ -101,6 +190,7 @@ function home(auth, detectionState = {}) {
         'next/navigation': { useRouter: () => ({ push: route => calls.routes.push(route) }) },
         '@/hooks/useAuth': { useAuth: () => ({
             ...auth,
+            isGuest: auth.ready && !auth.user && !auth.sessionError,
             refreshUser: async () => { calls.profileRefreshes++; },
         }) },
         '@/hooks/useDetection': { useDetection: () => ({
@@ -139,7 +229,8 @@ function home(auth, detectionState = {}) {
 test('public homepage stays visible and never enables history before verified login', async () => {
     for (const ready of [false, true]) {
         const { tree, form, card, calls } = home({ user: null, ready });
-        assert.equal(tree.props.guest, true);
+        assert.equal([...elements(tree)].some(node => node.type === 'shared/GuestBanner'), ready);
+        assert.equal(form.blocked, !ready);
         assert.deepEqual(calls.history, [false]);
         assert.deepEqual(calls.routes, []);
         assert.equal(card.canAct, false);
@@ -148,6 +239,118 @@ test('public homepage stays visible and never enables history before verified lo
         assert.equal(calls.detections, 0);
         assert.deepEqual(calls.routes, ready ? ['/auth/login'] : []);
     }
+});
+
+test('a fresh visit resolves to guest and keeps that state when navigating without a token', () => {
+    const fixture = authSession();
+    const initial = fixture.render('/settings');
+    assert.equal(initial.ready, false);
+    assert.equal(initial.isGuest, false);
+    const guest = fixture.render();
+    assert.equal(guest.isGuest, true);
+    assert.equal(guest.user, null);
+    assert.equal(fixture.render('/history').isGuest, true);
+    assert.equal(fixture.render('/help').revision, guest.revision);
+    assert.equal(fixture.requests.length, 0);
+});
+
+test('navigation keeps the verified account visible while refreshing its profile', async () => {
+    const profile = deferred();
+    const fixture = authSession({ get: () => profile.promise }, { token: 'token-a' });
+    assert.equal(fixture.render().isGuest, false);
+    assert.equal(fixture.render().user, null);
+    profile.resolve({ data: account('a') });
+    await new Promise(setImmediate);
+    const active = fixture.render();
+    assert.equal(active.user.id, 'a');
+    const nextPage = fixture.render('/profile');
+    assert.equal(nextPage.user.id, 'a');
+    assert.equal(nextPage.revision, active.revision);
+    assert.deepEqual(fixture.requests.map(request => request.url), ['/api/v1/auth/me', '/api/v1/auth/me']);
+});
+
+test('switching accounts aborts the old verification and clears the old page scope', async () => {
+    const oldRequest = deferred();
+    const newRequest = deferred();
+    const first = deferred();
+    const pending = [first, oldRequest, newRequest];
+    const fixture = authSession({ get: () => pending.shift().promise }, { token: 'token-a' });
+    fixture.render();
+    first.resolve({ data: account('a') });
+    await new Promise(setImmediate);
+    const active = fixture.render('/profile');
+    fixture.setExternalToken('token-b');
+    const checking = fixture.render();
+    assert.equal(checking.user, null);
+    assert.equal(checking.isGuest, false);
+    assert.notEqual(checking.revision, active.revision);
+    assert.equal(fixture.requests[1].options.signal.aborted, true);
+    assert.equal(fixture.requests[2].options.headers.Authorization, 'Bearer token-b');
+    newRequest.resolve({ data: account('b') });
+    await new Promise(setImmediate);
+    assert.equal(fixture.render().user.id, 'b');
+    oldRequest.resolve({ data: account('a') });
+    await new Promise(setImmediate);
+    assert.equal(fixture.render().user.id, 'b');
+    fixture.setExternalToken(null);
+    assert.equal(fixture.render().isGuest, true);
+});
+
+test('a verification failure keeps the token and distinguishes retry from guest mode', async () => {
+    const failed = deferred();
+    const responses = [failed.promise, Promise.resolve({ data: { role: 'USER' } }), Promise.resolve({ data: account('a') })];
+    const fixture = authSession({ get: () => responses.shift() }, { token: 'token-a' });
+    fixture.render();
+    failed.reject(new Error('Network failure'));
+    await assert.rejects(failed.promise);
+    const unavailable = fixture.render();
+    assert.equal(unavailable.isGuest, false);
+    assert.equal(unavailable.user, null);
+    assert.match(unavailable.sessionError, /memverifikasi sesi/);
+    assert.equal(fixture.token, 'token-a');
+    await unavailable.retrySession();
+    assert.match(fixture.render().sessionError, /profil sesi tidak valid/);
+    await fixture.render().retrySession();
+    assert.equal(fixture.render().user.id, 'a');
+    assert.equal(fixture.render().sessionError, null);
+});
+
+test('a login completing after a newer account login does not overwrite the session', async () => {
+    const first = deferred();
+    const second = deferred();
+    const fixture = authSession({ post: (_url, body) => (body.email.startsWith('a@') ? first : second).promise });
+    const oldLogin = fixture.render().login('a@example.test', 'isolated-password');
+    const newLogin = fixture.render().login('b@example.test', 'isolated-password');
+    second.resolve({ data: { access_token: 'token-b', user: account('b') } });
+    assert.equal((await newLogin).success, true);
+    first.resolve({ data: { access_token: 'token-a', user: account('a') } });
+    assert.equal((await oldLogin).success, false);
+    assert.equal(fixture.render().user.id, 'b');
+    assert.equal(fixture.token, 'token-b');
+    fixture.render().logout();
+    assert.equal(fixture.render().isGuest, true);
+    assert.equal(fixture.token, null);
+    assert.equal(fixture.browser.location.href, '/');
+});
+
+test('linking Google refreshes the token and keeps the same account page mounted', async () => {
+    const fixture = authSession({
+        post: async (url, _body, options) => {
+            assert.equal(url, '/api/v1/auth/google/link');
+            assert.equal(options.headers.Authorization, 'Bearer token-a');
+            return { data: { access_token: 'replacement-a', user: { ...account('a'), google_linked: true } } };
+        },
+    }, { token: 'token-a', pathname: '/profile' });
+    fixture.render();
+    await new Promise(setImmediate);
+    const original = fixture.render();
+    const result = await original.linkGoogleAccount('fixture-challenge', 'fixture-credential', 'fixture-password');
+    assert.equal(result.success, true);
+    const refreshed = fixture.render();
+    assert.equal(refreshed.user.google_linked, true);
+    assert.equal(refreshed.revision, original.revision);
+    assert.notEqual(refreshed.sessionRevision, original.sessionRevision);
+    assert.equal(fixture.token, 'replacement-a');
 });
 
 test('verified user refreshes history and profile counts after detection and feedback', async () => {
@@ -450,6 +653,18 @@ test('late 401 response cannot erase a newer login session', async () => {
     assert.deepEqual(result.events, []);
 });
 
+test('an explicitly scoped auth request keeps its original header after storage changes', async () => {
+    const { apiClient } = load('lib/apiClient.ts', {}, {
+        window: {},
+        localStorage: { getItem: () => 'token-new-account' },
+    });
+    apiClient.defaults.adapter = async config => {
+        assert.equal(config.headers.Authorization, 'Bearer token-original-account');
+        return { status: 200, data: {}, config };
+    };
+    await apiClient.get('/api/v1/auth/me', { headers: { Authorization: 'Bearer token-original-account' } });
+});
+
 test('anonymous 401 and wrong login preserve the public page and other session state', async () => {
     for (const options of [{ token: null }, { token: 'existing-test-token', url: '/api/v1/auth/login' }]) {
         const result = await rejectedRequest(options);
@@ -638,7 +853,6 @@ test('cancelled API requests do not produce error diagnostics', async () => {
 
 test('login distinguishes connection failure, timeout, invalid credentials, and backend failure', async () => {
     const axios = frontendRequire('axios');
-    const { getApiConnectionMessage } = load('lib/apiClient.ts');
     const cases = [
         {
             error: new axios.AxiosError('Network Error', 'ERR_NETWORK', {}, {}),
@@ -674,21 +888,16 @@ test('login distinguishes connection failure, timeout, invalid credentials, and 
         },
     ];
     for (const { error, expected } of cases) {
-        const hooks = reactHooks();
         const requests = [];
-        const { useAuth } = load('hooks/useAuth.ts', {
-            react: hooks,
-            '@/lib/apiClient': {
-                getApiConnectionMessage,
-                apiClient: { post: async (url, body) => { requests.push({ url, body }); throw error; } },
-            },
+        const fixture = authSession({
+            post: async (url, body) => { requests.push({ url, body }); throw error; },
         });
-        const outcome = await useAuth().login('user@example.test', 'test-password');
+        const outcome = await fixture.render().login('user@example.test', 'test-password');
         assert.equal(outcome.success, false);
         assert.equal(outcome.message, expected);
         assert.equal(requests.length, 1);
         assert.equal(requests[0].url, '/api/v1/auth/login');
-        assert.equal(hooks.updates.at(-1).value, false);
+        assert.equal(fixture.render().loading, false);
     }
 });
 
@@ -701,23 +910,20 @@ test('changing a password saves the current session until the server confirms su
         { confirmed: true, adminId },
     ];
     for (const { confirmed, adminId } of cases) {
-        let token = 'isolated-admin-session';
-        const browser = { location: { href: '/admin/profile#password' } };
-        const { useAuth } = load('hooks/useAuth.ts', {
-            react: reactHooks(),
-            '@/lib/apiClient': { apiClient: { post: async (url, body) => {
+        const fixture = authSession({
+            post: async (url, body, options) => {
                 assert.equal(url, adminId ? '/api/v1/admin/profile/change-password' : '/api/v1/users/change-password');
                 assert.deepEqual({ ...body }, { ...payload, ...(adminId && { expected_admin_id: adminId }) });
+                assert.equal(options.headers.Authorization, 'Bearer isolated-admin-session');
                 return { data: confirmed ? { status: 'success' } : '<html>Invalid response</html>' };
-            } } },
-        }, {
-            window: browser, document: {},
-            localStorage: { getItem: () => token, removeItem: () => { token = null; } },
-        });
-        const result = await useAuth().changePassword(payload, adminId ? { expectedAdminId: adminId } : undefined);
+            },
+        }, { token: 'isolated-admin-session', pathname: '/admin/profile#password' });
+        fixture.render();
+        await new Promise(setImmediate);
+        const result = await fixture.render().changePassword(payload, adminId ? { expectedAdminId: adminId } : undefined);
         assert.equal(result.success, confirmed);
-        assert.equal(token, confirmed ? null : 'isolated-admin-session');
-        assert.equal(browser.location.href, confirmed ? '/auth/login?status=password_changed' : '/admin/profile#password');
+        assert.equal(fixture.token, confirmed ? null : 'isolated-admin-session');
+        assert.equal(fixture.browser.location.href, confirmed ? '/auth/login?status=password_changed' : '/admin/profile#password');
     }
 });
 
@@ -768,17 +974,16 @@ test('LIME timeout keeps the classification and reports the specific timeout wit
 });
 
 test('registration hook sends the backend payload without creating a login session', async () => {
-    const hooks = reactHooks();
     const requests = [];
-    const { useAuth } = load('hooks/useAuth.ts', {
-        react: hooks,
-        '@/lib/apiClient': { apiClient: { post: async (url, body) => {
+    const fixture = authSession({
+        post: async (url, body) => {
             requests.push({ url, body });
             return { data: { status: 'success', message: 'Akun berhasil dibuat. Silakan login.' } };
-        } } },
+        },
     });
-    const result = await useAuth().register('  Pengguna Baru  ', '  NEW@example.com  ', 'RegisterTest123!');
+    const result = await fixture.render().register('  Pengguna Baru  ', '  NEW@example.com  ', 'RegisterTest123!');
     assert.equal(result.success, true);
+    assert.equal(fixture.token, null);
     assert.equal(requests.length, 1);
     assert.equal(requests[0].url, '/api/v1/auth/register');
     assert.equal(requests[0].body.name, 'Pengguna Baru');
@@ -794,14 +999,12 @@ test('registration reports duplicate email, validation errors, and connection fa
         [undefined, 'Pendaftaran gagal. Silakan coba lagi.'],
     ];
     for (const [detail, expected] of cases) {
-        const hooks = reactHooks();
-        const { useAuth } = load('hooks/useAuth.ts', {
-            react: hooks,
-            '@/lib/apiClient': { apiClient: { post: async () => {
+        const fixture = authSession({
+            post: async () => {
                 throw { isAxiosError: true, response: detail ? { data: { detail } } : undefined };
-            } } },
+            },
         });
-        const result = await useAuth().register('Pengguna', 'new@example.com', 'RegisterTest123!');
+        const result = await fixture.render().register('Pengguna', 'new@example.com', 'RegisterTest123!');
         assert.equal(result.success, false);
         assert.equal(result.message, expected);
     }

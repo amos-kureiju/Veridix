@@ -36,7 +36,7 @@ type MenuItem = {
 export default function UserSidebar({
     onLogout,
     guest = false,
-    userName = "Pengguna",
+    userName,
     feedbackCount = 0,
 }: UserSidebarProps) {
     const pathname = usePathname();
@@ -264,7 +264,7 @@ export default function UserSidebar({
             </div>
 
             {/* BAGIAN BAWAH: KARTU PROFIL USER */}
-            <div className="shrink-0 pt-3">
+            {(guest || userName) && <div className="shrink-0 pt-3">
                 <div
                     className={`bg-white/[0.05] border border-white/10 rounded-xl flex items-center backdrop-blur-md ${collapsed ? "flex-col gap-1.5 p-1.5" : "justify-between gap-2 p-2"
                         }`}
@@ -274,7 +274,7 @@ export default function UserSidebar({
                             title={collapsed ? (guest ? "Mode Tamu" : userName) : undefined}
                             className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-300/35 to-teal-500/25 border border-white/20 text-white flex items-center justify-center font-bold text-xs shrink-0"
                         >
-                            {guest ? "G" : userName.charAt(0)}
+                            {guest ? "G" : userName?.charAt(0)}
                         </div>
                         {!collapsed && (
                             <div className="min-w-0 flex-1 leading-tight">
@@ -298,7 +298,7 @@ export default function UserSidebar({
                         <LogOut className="w-3.5 h-3.5" />
                     </button>
                 </div>
-            </div>
+            </div>}
         </aside>
     );
 }

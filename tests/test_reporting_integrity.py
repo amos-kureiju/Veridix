@@ -15,7 +15,7 @@ from sqlalchemy.exc import OperationalError
 
 from tests import test_auth_roles as auth_fixture
 from src.api.routes import admin_routes, user_routes
-from src.database.models import AdminSetting, PredictionLog, ThresholdHistory
+from src.database.models import AdminSetting, PredictionLog, ThresholdHistory, User, UserFeedback
 from src.ml import document_analysis, inference, model_policy
 
 
@@ -33,7 +33,7 @@ class TestReportingIntegrity(unittest.TestCase):
     def tearDown(self):
         self.memory.tearDown()
 
-    def add_prediction(self, label, status="dinilai", ratio=None, owner="USER", text=None, created_at=None):
+    def add_prediction(self, label, status="dinilai", ratio=None, owner="USER", text=None, created_at=None, latency=0.125):
         with self.memory.session_factory() as db:
             row = PredictionLog(
                 user_id=self.memory.ids[owner],
@@ -42,11 +42,12 @@ class TestReportingIntegrity(unittest.TestCase):
                 process_status=status,
                 pattern_label=label,
                 agreement_ratio=ratio,
-                latency_seconds=0.125,
+                latency_seconds=latency,
                 created_at=created_at,
             )
             db.add(row)
             db.commit()
+            return row.id
 
     def add_legacy_threshold(self):
         with self.memory.session_factory() as db:
@@ -101,6 +102,71 @@ class TestReportingIntegrity(unittest.TestCase):
         self.assertEqual(data["total_facts"], 1)
         self.assertEqual(data["active_threshold"], 0.5)
         self.assertIs(data["threshold_editable"], False)
+
+    def test_dashboard_metrics_match_logged_data_and_active_user_accounts(self):
+        before_today = datetime.fromisoformat("2026-12-05T16:59:59+00:00")
+        start_today = datetime.fromisoformat("2026-12-05T17:00:00+00:00")
+        now = datetime.fromisoformat("2026-12-06T01:00:00+00:00")
+        future = datetime.fromisoformat("2026-12-06T01:00:01+00:00")
+        saved_id = self.add_prediction(" hoax ", status=" DINILAI ", created_at=before_today, latency=2)
+        self.add_prediction("BERPOLA HOAKS", created_at=start_today, latency=0.4)
+        reviewed_id = self.add_prediction("FAKTA", created_at=now, latency=0)
+        self.add_prediction("HOAX", status="ditolak", created_at=now, latency=30)
+        self.add_prediction("HOAX", status="ambigu", created_at=now, latency=0.8)
+        self.add_prediction("HOAX", created_at=future, latency=40)
+        with self.memory.session_factory() as db:
+            owner = self.memory.ids["USER"]
+            db.add_all([
+                User(email="aktif@example.com", full_name="Aktif", role="USER", is_active=True),
+                User(email="nonaktif@example.com", full_name="Nonaktif", role="USER", is_active=False),
+                UserFeedback(detection_id=saved_id, user_id=owner, is_agreed=False, review_status="PENDING"),
+                UserFeedback(detection_id=reviewed_id, user_id=owner, is_agreed=True, review_status="REVIEWED"),
+            ])
+            db.commit()
+
+        with patch.object(admin_routes, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = now
+            response = self.client.get("/api/v1/admin/stats", headers=self.memory.login("ADMIN"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+        data = response.json()["data"]
+        self.assertEqual(data["total_detections"], 5)
+        self.assertEqual(data["total_detections_today"], 4)
+        self.assertEqual(data["total_hoaxes"], 2)
+        self.assertEqual(data["total_facts"], 1)
+        self.assertEqual(data["hoax_percentage"], 40.0)
+        self.assertEqual(data["average_latency_seconds"], 0.8)
+        self.assertEqual(data["active_users_count"], 2)
+        self.assertEqual(data["feedbacks"], {"total": 2, "pending_review": 1})
+        self.assertEqual(data["detection_trends"]["minggu"][-1], {
+            "start_date": "2026-12-06", "end_date": "2026-12-06", "non_hoax": 1, "hoax": 1,
+        })
+        self.assertEqual(data["detection_trends"]["minggu"][-2]["hoax"], 1)
+
+    def test_dashboard_distinguishes_measured_zero_from_unavailable_ratio_and_latency(self):
+        with self.memory.session_factory() as db:
+            db.get(User, self.memory.ids["USER"]).is_active = False
+            db.commit()
+        headers = self.memory.login("ADMIN")
+        response = self.client.get("/api/v1/admin/stats", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()["data"]
+        self.assertEqual(data["total_detections"], 0)
+        self.assertEqual(data["total_detections_today"], 0)
+        self.assertEqual(data["active_users_count"], 0)
+        self.assertEqual(data["feedbacks"], {"total": 0, "pending_review": 0})
+        self.assertIsNone(data["hoax_percentage"])
+        self.assertIsNone(data["average_latency_seconds"])
+        self.assertTrue(all(point["hoax"] == 0 for point in data["detection_trends"]["minggu"]))
+
+        self.add_prediction("FAKTA", latency=0.0)
+        response = self.client.get("/api/v1/admin/stats", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()["data"]
+        self.assertEqual(data["total_detections"], 1)
+        self.assertEqual(data["hoax_percentage"], 0.0)
+        self.assertEqual(data["average_latency_seconds"], 0.0)
 
     def test_detection_trends_group_definitive_logs_in_wib(self):
         for label, status, stamp in (

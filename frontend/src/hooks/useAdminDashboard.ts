@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { isAxiosError } from "axios";
 import { apiClient } from "@/lib/apiClient";
 import type { GlobalStats, AdminLogItem, DataTren, PeriodeTren } from "@/types/admin";
 
@@ -14,6 +15,41 @@ function isDateKey(value: unknown): value is string {
 
 function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function countOrNull(value: unknown, total: number | null = null) {
+    return isCount(value) && (total === null || value <= total) ? value : null;
+}
+
+function readStats(payload: unknown): GlobalStats | null {
+    const response = payload as { status?: unknown; data?: Partial<GlobalStats> } | null;
+    const data = response?.data;
+    if (response?.status !== "success" || !data || typeof data !== "object" || Array.isArray(data)) return null;
+
+    const totalDetections = countOrNull(data.total_detections);
+    const totalFeedback = countOrNull(data.feedbacks?.total);
+    const threshold = data.active_threshold;
+    const latency = data.average_latency_seconds;
+    return {
+        total_detections: totalDetections,
+        total_detections_today: countOrNull(data.total_detections_today, totalDetections),
+        total_hoaxes: countOrNull(data.total_hoaxes, totalDetections),
+        feedbacks: {
+            total: totalFeedback,
+            pending_review: countOrNull(data.feedbacks?.pending_review, totalFeedback),
+        },
+        active_threshold: typeof threshold === "number" && Number.isFinite(threshold) && threshold >= 0 && threshold <= 1
+            ? threshold : null,
+        active_users_count: countOrNull(data.active_users_count),
+        average_latency_seconds: typeof latency === "number" && Number.isFinite(latency) && latency >= 0
+            ? latency : null,
+        detection_trends: data.detection_trends,
+    };
+}
+
+function errorMessage(error: unknown, fallback: string) {
+    const detail = isAxiosError<{ detail?: unknown }>(error) ? error.response?.data?.detail : undefined;
+    return typeof detail === "string" && detail.trim() ? detail : fallback;
 }
 
 function isDataTren(value: unknown): value is DataTren {
@@ -36,67 +72,59 @@ function isDataTren(value: unknown): value is DataTren {
 export function useAdminDashboard() {
     const [stats, setStats] = useState<GlobalStats | null>(null);
     const [recentLogs, setRecentLogs] = useState<AdminLogItem[]>([]);
-    const [threshold, setThreshold] = useState<number | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    // --- PERBAIKAN AUDIT: Pisahkan status error pengambilan log ---
     const [logsError, setLogsError] = useState<string | null>(null);
+    const request = useRef<AbortController | null>(null);
 
     const fetchDashboardData = useCallback(async () => {
+        request.current?.abort();
+        const controller = new AbortController();
+        request.current = controller;
+        const { signal } = controller;
         setLoading(true);
+        setStats(null);
         setError(null);
         setLogsError(null);
 
-        try {
-            // 1. Ambil Statistik Utama
-            const resStats = await apiClient.get<any>("/api/v1/admin/stats");
-            const statsData = resStats.data?.data || resStats.data;
-            setStats(statsData);
-
-            const activeThreshold = statsData?.active_threshold;
-            setThreshold(
-                typeof activeThreshold === "number" &&
-                    Number.isFinite(activeThreshold) &&
-                    activeThreshold >= 0 &&
-                    activeThreshold <= 1
-                    ? activeThreshold
-                    : null
-            );
-
-            // 2. Ambil Log Terkini (Validasi kontrak array ketat & pesan error jaringan riil)
+        async function loadStats() {
             try {
-                const resLogs = await apiClient.get<any>("/api/v1/admin/logs/recent");
-                const logsData = resLogs.data?.data ?? resLogs.data;
+                const response = await apiClient.get<unknown>("/api/v1/admin/stats", { signal });
+                if (signal.aborted) return;
+                const data = readStats(response.data);
+                setStats(data);
+                if (!data) setError("Format statistik dari server tidak valid.");
+            } catch (error) {
+                if (!signal.aborted) setError(errorMessage(error, "Gagal memuat data statistik dari server."));
+            }
+        }
 
-                if (Array.isArray(logsData)) {
-                    setRecentLogs(logsData);
-                } else {
-                    // Jangan samarkan sebagai data kosong jika format server keliru
+        async function loadLogs() {
+            try {
+                const response = await apiClient.get<unknown>("/api/v1/admin/logs/recent", { signal });
+                if (signal.aborted) return;
+                const payload = response.data;
+                const logs = (payload as { data?: unknown } | null)?.data ?? payload;
+                if (!Array.isArray(logs)) {
                     setLogsError("Format data log dari server tidak valid (diharapkan array).");
                     setRecentLogs([]);
+                    return;
                 }
-            } catch (err: any) {
-                // Tangkap detail backend atau pesan jaringan (misal: "Network Error" jika server mati)
-                const logErrMessage =
-                    err.response?.data?.detail ||
-                    err.message ||
-                    "Gagal memuat log aktivitas terkini dari server.";
-                setLogsError(logErrMessage);
+                setRecentLogs(logs);
+            } catch (error) {
+                if (signal.aborted) return;
+                setLogsError(errorMessage(error, "Gagal memuat log aktivitas terkini dari server."));
                 setRecentLogs([]);
             }
-
-        } catch (err: any) {
-            const message = err.response?.data?.detail || "Gagal memuat data statistik dari server.";
-            setError(message);
-            setRecentLogs([]);
-        } finally {
-            setLoading(false);
         }
+
+        await Promise.all([loadStats(), loadLogs()]);
+        if (!signal.aborted) setLoading(false);
     }, []);
 
     useEffect(() => {
-        fetchDashboardData();
+        void fetchDashboardData();
+        return () => request.current?.abort();
     }, [fetchDashboardData]);
 
     const rawTrends = stats?.detection_trends;
@@ -108,10 +136,10 @@ export function useAdminDashboard() {
         trends,
         trendError,
         recentLogs,
-        threshold,
+        threshold: stats?.active_threshold ?? null,
         loading,
         error,
-        logsError, // Ditampilkan ke UI agar kegagalan log transparan
+        logsError,
         reload: fetchDashboardData,
     };
 }

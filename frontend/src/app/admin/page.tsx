@@ -7,10 +7,10 @@ import {
     CheckCircle,
     Clock,
     LockKeyhole,
-    ArrowUpRight,
+    RefreshCw,
     Eye,
     Download,
-    Activity,
+    Users,
 } from "lucide-react";
 import Link from "@/components/shared/NavigationLink";
 
@@ -19,6 +19,13 @@ const CARD = "bg-white border border-slate-200/80 rounded-3xl shadow-2xs";
 const CHIP = "w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100";
 const LABEL = "text-[11px] font-bold text-slate-400 uppercase tracking-wider";
 const PILL = "text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60";
+const PERCENT = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 });
+const SECONDS = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const DAY = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function formatCount(value: number | null | undefined) {
+    return value?.toLocaleString("id-ID") ?? "—";
+}
 
 export default function AdminDashboardPage() {
     const { stats, trends, trendError, recentLogs, threshold, loading, logsError, error, reload } = useAdminDashboard();
@@ -27,32 +34,31 @@ export default function AdminDashboardPage() {
         maximumFractionDigits: 20,
     });
 
-    const safeStats = {
-        total_detections_today: (stats as any)?.total_detections ?? stats?.total_detections_today ?? 0,
-        total_detections_delta: stats?.total_detections_delta ?? 0,
-        hoax_detected_today: (stats as any)?.total_hoaxes ?? stats?.hoax_detected_today ?? 0,
-        hoax_ratio_percent: (stats as any)?.hoax_percentage ?? stats?.hoax_ratio_percent ?? 0,
-        pending_feedbacks: (stats as any)?.feedbacks?.pending_review ?? stats?.pending_feedbacks ?? 0,
-        active_users_count: (stats as any)?.total_users ?? stats?.active_users_count ?? 0,
-    };
-
-    /* ---------- Data turunan ---------- */
-    const logs = recentLogs ?? [];
-    const chrono = [...logs].reverse(); // lama -> baru
-
-    // Mini bar kartu hoaks (8 log terakhir)
-    const miniBars = chrono.slice(-8);
+    const totalDetections = stats?.total_detections ?? null;
+    const todayDetections = stats?.total_detections_today ?? null;
+    const hoaxDetections = stats?.total_hoaxes ?? null;
+    const hoaxRatio = totalDetections !== null && totalDetections > 0 && hoaxDetections !== null
+        ? PERCENT.format(hoaxDetections / totalDetections) : null;
+    const pendingFeedback = stats?.feedbacks.pending_review ?? null;
+    const totalFeedback = stats?.feedbacks.total ?? null;
+    const averageLatency = stats?.average_latency_seconds ?? null;
+    const weekly = trends?.minggu;
+    const maxDailyHoax = Math.max(0, ...(weekly?.map(point => point.hoax) ?? []));
+    const loadingMetrics = loading && !stats && !error;
+    const trendMessage = error || trendError ? "Gagal memuat tren harian." : "Data tren harian belum tersedia.";
+    const logs = recentLogs;
 
     return (
         <div className="space-y-6 pb-6">
             {error && (
-                <div className="p-4 bg-rose-50 border border-rose-200/80 rounded-2xl flex items-center justify-between text-rose-800 text-xs shadow-xs">
+                <div role="alert" className="p-4 bg-rose-50 border border-rose-200/80 rounded-2xl flex items-center justify-between text-rose-800 text-xs shadow-xs">
                     <div className="flex items-center gap-2">
                         <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                        <span><strong>Status Layanan:</strong> {error}</span>
+                        <span>{error}</span>
                     </div>
                     <button
-                        onClick={() => reload()}
+                        type="button"
+                        onClick={() => void reload()}
                         className="font-bold underline hover:text-rose-950 transition cursor-pointer ml-4 shrink-0"
                     >
                         Coba Lagi
@@ -72,19 +78,26 @@ export default function AdminDashboardPage() {
                         </span>
                         <div className="flex items-baseline gap-3 mt-1">
                             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-sans">
-                                {safeStats.total_detections_today.toLocaleString("id-ID")}
+                                {formatCount(totalDetections)}
                             </h2>
-                            <span className="inline-flex items-center gap-0.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">
-                                <ArrowUpRight className="w-3.5 h-3.5" />
-                                +{safeStats.total_detections_delta}% hari ini
-                            </span>
+                            {todayDetections !== null && (
+                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-emerald-200 border border-white/15">
+                                    {formatCount(todayDetections)} deteksi hari ini (WIB)
+                                </span>
+                            )}
                         </div>
                         <p className="text-xs text-emerald-100/70 mt-2 max-w-md leading-relaxed">
-                            Total artikel dan tangkapan layar politik yang telah diverifikasi oleh korpus IndoBERT dan OCR.
+                            {loadingMetrics ? "Memuat metrik…" : "Total deteksi yang tersimpan di riwayat sistem."}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 self-start md:self-auto">
+                    <div className="flex flex-wrap items-center gap-3 self-start md:self-auto">
+                        <button type="button" onClick={() => void reload()} disabled={loading}
+                            aria-label="Segarkan metrik" title="Segarkan metrik"
+                            className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-white/15 transition disabled:opacity-50">
+                            <RefreshCw aria-hidden="true" className={`w-3.5 h-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} />
+                            Segarkan
+                        </button>
                         <Link
                             href="/admin/threshold"
                             className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-4 py-2.5 rounded-xl border border-white/15 backdrop-blur-xs transition"
@@ -107,38 +120,47 @@ export default function AdminDashboardPage() {
             {/* 2. TIGA KARTU METRIK */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-                {/* Hoaks Terdeteksi */}
+                {/* Deteksi berpola hoaks */}
                 <div className={`${CARD} p-6 flex flex-col justify-between`}>
                     <div>
                         <div className="flex items-center justify-between pb-3">
                             <div className="flex items-center gap-2">
-                                <span className={LABEL}>HOAKS TERDETEKSI</span>
+                                <span className={LABEL}>DETEKSI BERPOLA HOAKS</span>
                             </div>
                             <div className={CHIP}><ShieldAlert className="w-4 h-4" /></div>
                         </div>
                         <div className="flex items-baseline gap-2 mt-1">
-                            <h3 className="text-2xl font-bold text-slate-900 font-sans">{safeStats.hoax_detected_today}</h3>
-                            <span className={PILL}>{safeStats.hoax_ratio_percent}% rasio</span>
+                            <h3 className="text-2xl font-bold text-slate-900 font-sans">{formatCount(hoaxDetections)}</h3>
+                            {hoaxRatio !== null && (
+                                <span className={PILL}>{hoaxRatio} dari {formatCount(totalDetections)} deteksi tercatat</span>
+                            )}
                         </div>
                     </div>
 
-                    {/* PERBAIKAN AUDIT: Menampilkan state transparan jika data tren log belum ada / terjadi galat */}
-                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-end gap-1.5 h-10 box-content">
-                        {miniBars.length > 0 ? (
-                            miniBars.map((l) => ({
-                                h: Math.max(l.confidence_score * 100, 15),
-                                hoax: l.prediction === "HOAKS"
-                            })).map((b, i) => (
-                                <div
-                                    key={i}
-                                    style={{ height: `${b.h}%` }}
-                                    className={`flex-1 rounded-sm transition-all duration-700 ${b.hoax ? "bg-emerald-700" : "bg-emerald-200"}`}
-                                />
-                            ))
+                    <div className="mt-5 pt-4 border-t border-slate-100">
+                        {weekly ? (
+                            <>
+                                <p className="mb-2 text-[11px] text-slate-600">Jumlah per hari (WIB)</p>
+                                <ul aria-label="Deteksi berpola hoaks per hari" className="flex gap-1.5">
+                                    {weekly.map(point => {
+                                        const date = DAY.format(new Date(`${point.start_date}T00:00:00Z`));
+                                        const height = maxDailyHoax > 0 ? point.hoax / maxDailyHoax * 100 : 0;
+                                        return (
+                                            <li key={point.start_date} title={`${date}: ${formatCount(point.hoax)}`}
+                                                className="flex min-w-0 flex-1 flex-col items-center gap-1 text-[10px] tabular-nums text-slate-600">
+                                                <div className="flex h-8 w-full items-end rounded-sm bg-slate-100" aria-hidden="true">
+                                                    <div className="w-full rounded-sm bg-emerald-500" style={{ height: `${height}%` }} />
+                                                </div>
+                                                <span><span className="sr-only">{date}, </span>{formatCount(point.hoax)}</span>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </>
                         ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400 border border-dashed border-slate-200 rounded-md">
-                                {logsError ? "Gagal memuat tren bar" : "Data tren log belum tersedia"}
-                            </div>
+                            <p className="text-xs text-slate-500">
+                                {loadingMetrics ? "Memuat tren harian…" : trendMessage}
+                            </p>
                         )}
                     </div>
                 </div>
@@ -147,49 +169,44 @@ export default function AdminDashboardPage() {
                 <div className={`${CARD} p-6 flex flex-col justify-between`}>
                     <div>
                         <div className="flex items-center justify-between pb-3">
-                            <span className={LABEL}>SANGGAHAN USER (FEEDBACK)</span>
+                            <span className={LABEL}>MASUKAN PENGGUNA</span>
                             <div className={CHIP}><Clock className="w-4 h-4" /></div>
                         </div>
                         <div className="flex items-baseline gap-2 mt-1">
-                            <h3 className="text-2xl font-bold text-slate-900 font-sans">{safeStats.pending_feedbacks}</h3>
-                            <span className={PILL}>Menunggu Review</span>
+                            <h3 className="text-2xl font-bold text-slate-900 font-sans">{formatCount(pendingFeedback)}</h3>
+                            <span className={PILL}>Menunggu tinjauan</span>
                         </div>
                     </div>
 
                     <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                        <span className="text-slate-400">Kandidat Dataset Baru</span>
+                        <span className="text-slate-500">
+                            {totalFeedback === null ? "Total masukan belum tersedia" : `${formatCount(totalFeedback)} masukan tersimpan`}
+                        </span>
                         <Link href="/admin/feedback" className="font-bold text-emerald-700 hover:underline">
                             Kelola Sekarang →
                         </Link>
                     </div>
                 </div>
 
-                {/* Pengguna Aktif & Beban Server */}
+                {/* Akun aktif dan latensi deteksi */}
                 <div className={`${CARD} p-6 flex flex-col justify-between`}>
                     <div>
                         <div className="flex items-center justify-between pb-3">
-                            <span className={LABEL}>PENGGUNA AKTIF SISTEM</span>
-                            <div className={CHIP}><Activity className="w-4 h-4" /></div>
+                            <span className={LABEL}>AKUN PENGGUNA AKTIF</span>
+                            <div className={CHIP}><Users className="w-4 h-4" /></div>
                         </div>
-                        <div className="flex items-baseline gap-2 mt-1">
-                            <h3 className="text-2xl font-bold text-slate-900 font-sans">{safeStats.active_users_count}</h3>
-                            <span className={PILL}>{!error && stats ? "Terhubung" : "Terputus"}</span>
-                        </div>
+                        <h3 className="mt-1 text-2xl font-bold text-slate-900 font-sans">{formatCount(stats?.active_users_count)}</h3>
                     </div>
 
-                    {/* KOREKSI: Gunakan average_latency_seconds sesuai schema backend */}
-                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-                        <span>
-                            {typeof (stats as any)?.average_latency_seconds === "number" && (stats as any).average_latency_seconds > 0
-                                ? `Latensi Rerata: ${(stats as any).average_latency_seconds.toFixed(2)}s/inf`
-                                : "Beban Server: Metrik belum tersedia"}
-                        </span>
-                        <span className={`w-2 h-2 rounded-full ${!error && stats ? "bg-emerald-500 animate-pulse" : "bg-slate-300"}`} />
+                    <div className="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                        {averageLatency === null
+                            ? "Latensi analisis belum tersedia"
+                            : `Rata-rata latensi analisis ${SECONDS.format(averageLatency)} detik`}
                     </div>
                 </div>
             </div>
 
-            <TrendChart data={trends} isLoading={loading && !stats} error={error || trendError} />
+            <TrendChart data={trends} isLoading={loadingMetrics} error={error || trendError} />
 
             {/* 4. TABEL LOG */}
             <div className={`${CARD} overflow-hidden`}>

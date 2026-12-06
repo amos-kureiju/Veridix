@@ -10,14 +10,14 @@ export interface TitikTren {
 export type DataTren = Record<PeriodeTren, TitikTren[]>;
 
 export interface GlobalStats {
-    total_detections_today: number;
-    total_detections_delta: number; // Persentase kenaikan dibanding kemarin
-    hoax_detected_today: number;
-    hoax_ratio_percent: number;
-    pending_feedbacks: number;
-    active_threshold: number;
-    active_users_count: number;
-    detection_trends?: DataTren;
+    total_detections: number | null;
+    total_detections_today: number | null;
+    total_hoaxes: number | null;
+    feedbacks: { total: number | null; pending_review: number | null };
+    active_threshold: number | null;
+    active_users_count: number | null;
+    average_latency_seconds: number | null;
+    detection_trends?: unknown;
 }
 
 export interface AdminLogItem {

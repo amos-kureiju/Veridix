@@ -1,4 +1,4 @@
-// Run with: node --test tests/test_threshold_page.cjs
+// Panel aturan model dan dashboard admin. Jalankan dengan node --test tests/test_threshold_page.cjs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -91,6 +91,9 @@ function pageHarness(get, relativePath = 'app/admin/threshold/page.tsx', exportN
                 if (name === 'react') return react;
                 if (name === '@/lib/apiClient') return { apiClient };
                 if (name === '@/components/layout/AdminModelRulesProvider') return load(rulesProviderPath);
+                if (name === '@/hooks/useAdminDashboard') return load('hooks/useAdminDashboard.ts');
+                if (name === '@/components/admin/TrendChart') return { default: 'chart' };
+                if (name === '@/components/shared/NavigationLink') return { default: 'a' };
                 return frontendRequire(name);
             },
         }, { filename });
@@ -304,7 +307,7 @@ test('admin hook starts with an unknown threshold and loads the actual value', a
 
 test('admin hook keeps missing or malformed thresholds unknown instead of inventing 0.60', async () => {
     for (const active of [undefined, null, NaN, Infinity, -0.1, 1.1, '0.5']) {
-        const harness = pageHarness(async url => ({ data: { data:
+        const harness = pageHarness(async url => ({ data: { status: 'success', data:
             url === '/api/v1/admin/stats'
                 ? { active_threshold: active }
                 : [],
@@ -328,7 +331,7 @@ test('admin hook distinguishes zero detection counts from missing or invalid tre
         [{ ...valid, minggu: [{ ...zero, hoax: '0' }] }, null, true],
         [{ ...valid, tahun: [{ ...zero, end_date: '2026-11-31' }] }, null, true],
     ]) {
-        const harness = pageHarness(async url => ({ data: { data:
+        const harness = pageHarness(async url => ({ data: { status: 'success', data:
             url === '/api/v1/admin/stats' ? { detection_trends: payload } : [],
         } }), 'hooks/useAdminDashboard.ts', 'useAdminDashboard');
         harness.render();
@@ -339,4 +342,98 @@ test('admin hook distinguishes zero detection counts from missing or invalid tre
         assert.equal(Boolean(state.trendError), invalid);
         harness.unmount();
     }
+});
+
+function dashboardPage(stats, logs = []) {
+    return pageHarness(async url => ({
+        data: { status: 'success', data: url === '/api/v1/admin/stats' ? stats : logs },
+    }), 'app/admin/page.tsx');
+}
+
+test('dashboard displays measured totals, real account count and daily hoax bars', async () => {
+    const week = [0, 1, 0, 2, 0, 0, 1].map((hoax, index) => {
+        const day = `2026-12-0${index + 1}`;
+        return { start_date: day, end_date: day, non_hoax: 0, hoax };
+    });
+    const harness = dashboardPage({
+        total_detections: 40,
+        total_detections_today: 7,
+        total_hoaxes: 4,
+        feedbacks: { total: 9, pending_review: 2 },
+        active_users_count: 15,
+        total_users: 900,
+        average_latency_seconds: 0.875,
+        active_threshold: 0.5,
+        detection_trends: { minggu: week, bulan: week, tahun: week },
+    });
+    harness.render();
+    harness.flushEffects();
+    await settle();
+
+    const page = harness.render();
+    const shown = text(page).replace(/\s+/g, ' ');
+    assert.match(shown, /40 7 deteksi hari ini \(WIB\)/);
+    assert.match(shown, /10% dari 40 deteksi tercatat/);
+    assert.match(shown, /2 Menunggu tinjauan 9 masukan tersimpan/);
+    assert.match(shown, /AKUN PENGGUNA AKTIF 15 Rata-rata latensi analisis 0,875 detik/);
+    assert.doesNotMatch(shown, /900|\+0%|Terhubung|Kandidat Dataset Baru/);
+    const daily = [...elements(page)].find(node => node.props['aria-label'] === 'Deteksi berpola hoaks per hari');
+    const barHeights = [...elements(daily)].flatMap(node => node.props.style?.height ?? []);
+    assert.deepEqual(barHeights, ['0%', '50%', '0%', '100%', '0%', '0%', '50%']);
+    harness.unmount();
+});
+
+test('dashboard preserves measured zeros while leaving unknown metrics and a zero-denominator ratio blank', async () => {
+    const harness = dashboardPage({
+        total_detections: 0,
+        total_detections_today: 0,
+        total_hoaxes: 0,
+        feedbacks: { total: 0, pending_review: 0 },
+        active_users_count: '0',
+        average_latency_seconds: null,
+    });
+    assert.match(text(harness.render()), /Memuat metrik/);
+    harness.flushEffects();
+    await settle();
+    const shown = text(harness.render()).replace(/\s+/g, ' ');
+    assert.match(shown, /0\s+0 deteksi hari ini \(WIB\)/);
+    assert.match(shown, /0\s+Menunggu tinjauan\s+0 masukan tersimpan/);
+    assert.match(shown, /AKUN PENGGUNA AKTIF\s+—\s+Latensi analisis belum tersedia/);
+    assert.doesNotMatch(shown, /0% dari|0,00 detik/);
+    harness.unmount();
+});
+
+test('dashboard keeps the real recent logs when the statistics response is invalid', async () => {
+    const actualLog = { id: 'persisted', prediction: 'BERPOLA HOAKS' };
+    const harness = pageHarness(async url => url === '/api/v1/admin/stats'
+        ? { data: { status: 'error', data: { total_detections: 123 } } }
+        : { data: { status: 'success', data: [actualLog] } },
+    'hooks/useAdminDashboard.ts', 'useAdminDashboard');
+    harness.render();
+    harness.flushEffects();
+    await settle();
+    const state = harness.render();
+    assert.equal(state.stats, null);
+    assert.match(state.error, /Format statistik/);
+    assert.deepEqual(state.recentLogs, [actualLog]);
+    assert.equal(state.logsError, null);
+    harness.unmount();
+});
+
+test('dashboard reload ignores a superseded response', async () => {
+    let resolveOld;
+    let statsRequests = 0;
+    const harness = pageHarness(async url => {
+        if (url !== '/api/v1/admin/stats') return { data: { status: 'success', data: [] } };
+        if (++statsRequests === 1) return new Promise(resolve => { resolveOld = resolve; });
+        return { data: { status: 'success', data: { total_detections: 5 } } };
+    }, 'hooks/useAdminDashboard.ts', 'useAdminDashboard');
+    harness.render();
+    harness.flushEffects();
+    await harness.render().reload();
+    resolveOld({ data: { status: 'success', data: { total_detections: 99 } } });
+    await settle();
+    assert.equal(harness.requests[0].config.signal.aborted, true);
+    assert.equal(harness.render().stats.total_detections, 5);
+    harness.unmount();
 });

@@ -13,6 +13,7 @@ from src.core.auth_deps import require_admin
 from src.api.routes.user_routes import ChangePasswordRequest, change_password
 from src.api.schemas import (
     ADMIN_NOTIFICATION_LIMIT,
+    AdminDashboardStatsResponse,
     AdminDetectionTrendPoint,
     AdminFeedbackNotification,
     AdminModelRules,
@@ -82,19 +83,20 @@ def _detection_trends(db: Session, now: datetime) -> dict[str, list[AdminDetecti
     }
     periods = [(period, start, end) for period, buckets in windows.items() for start, end in buckets]
     created_at = PredictionLog.created_at
+    pattern = func.upper(func.trim(PredictionLog.pattern_label))
     counters = [
         func.count(case((and_(created_at >= _utc_midnight_wib(start), created_at < _utc_midnight_wib(end)), 1)))
         for _, start, end in periods
     ]
     rows = (
-        db.query(PredictionLog.pattern_label, *counters)
+        db.query(pattern, *counters)
         .filter(
             created_at >= _utc_midnight_wib(min(start for _, start, _ in periods)),
             created_at <= now,
-            func.lower(PredictionLog.process_status) == "dinilai",
-            PredictionLog.pattern_label.in_(HOAX_LABELS + NON_HOAX_LABELS),
+            func.lower(func.trim(PredictionLog.process_status)) == "dinilai",
+            pattern.in_(HOAX_LABELS + NON_HOAX_LABELS),
         )
-        .group_by(PredictionLog.pattern_label)
+        .group_by(pattern)
         .all()
     )
     series = {period: [] for period in windows}
@@ -108,54 +110,68 @@ def _detection_trends(db: Session, now: datetime) -> dict[str, list[AdminDetecti
     return series
 
 
-@router.get("/stats")
+@router.get("/stats", response_model=AdminDashboardStatsResponse)
 def get_admin_dashboard_stats(
+    response: Response,
     db: Session = Depends(get_db),
     admin_user: User = Depends(require_admin)
 ):
-    total_detections = db.query(PredictionLog).count()
+    response.headers["Cache-Control"] = "private, no-store"
+    now = datetime.now(timezone.utc)
+    start_today = _utc_midnight_wib(now.astimezone(WIB).date())
+    process = func.lower(func.trim(PredictionLog.process_status))
+    pattern = func.upper(func.trim(PredictionLog.pattern_label))
+    definitive = process == "dinilai"
+    latency = PredictionLog.latency_seconds
+    measured = and_(process.in_(("dinilai", "ambigu")), latency >= 0, latency < float("inf"))
 
-    total_hoaxes = db.query(PredictionLog).filter(
-        PredictionLog.pattern_label.in_(HOAX_LABELS)
-    ).count()
-
-    total_facts = db.query(PredictionLog).filter(
-        PredictionLog.pattern_label.in_(NON_HOAX_LABELS)
-    ).count()
-
-    # Status baru disimpan huruf kecil ("ambigu"); data lama mungkin "AMBIGU"
-    total_ambiguous = db.query(PredictionLog).filter(
-        func.lower(PredictionLog.process_status) == "ambigu"
-    ).count()
-
-    total_text_inputs = db.query(PredictionLog).filter(PredictionLog.input_type == "TEXT").count()
-    total_image_inputs = db.query(PredictionLog).filter(PredictionLog.input_type == "IMAGE").count()
-
-    total_feedbacks = db.query(UserFeedback).count()
-    pending_feedbacks = db.query(UserFeedback).filter(UserFeedback.review_status == "PENDING").count()
-
-    avg_latency = db.query(func.avg(PredictionLog.latency_seconds)).scalar() or 0.0
+    detections = (
+        db.query(
+            func.count().label("total"),
+            func.count(case((PredictionLog.created_at >= start_today, 1))).label("today"),
+            func.count(case((and_(definitive, pattern.in_(HOAX_LABELS)), 1))).label("hoax"),
+            func.count(case((and_(definitive, pattern.in_(NON_HOAX_LABELS)), 1))).label("non_hoax"),
+            func.count(case((process == "ambigu", 1))).label("ambiguous"),
+            func.count(case((PredictionLog.input_type == "TEXT", 1))).label("text"),
+            func.count(case((PredictionLog.input_type == "IMAGE", 1))).label("image"),
+            func.avg(case((measured, latency))).label("average_latency"),
+        )
+        .select_from(PredictionLog)
+        .filter(PredictionLog.created_at <= now)
+        .one()
+    )
+    feedbacks = (
+        db.query(
+            func.count().label("total"),
+            func.count(case((UserFeedback.review_status == "PENDING", 1))).label("pending"),
+        )
+        .select_from(UserFeedback)
+        .one()
+    )
+    active_users = db.query(func.count(User.id)).filter(User.role == "USER", User.is_active.is_(True)).scalar()
 
     return {
         "status": "success",
         "data": {
-            "total_detections": total_detections,
-            "total_hoaxes": total_hoaxes,
-            "total_facts": total_facts,
-            "total_ambiguous": total_ambiguous,
-            "detection_trends": _detection_trends(db, datetime.now(timezone.utc)),
+            "total_detections": detections.total,
+            "total_detections_today": detections.today,
+            "total_hoaxes": detections.hoax,
+            "total_facts": detections.non_hoax,
+            "total_ambiguous": detections.ambiguous,
+            "active_users_count": active_users,
+            "detection_trends": _detection_trends(db, now),
             "active_threshold": model_policy.SEED_HOAX_THRESHOLD,
             "threshold_editable": False,
-            "hoax_percentage": round((total_hoaxes / total_detections * 100), 1) if total_detections > 0 else 0.0,
+            "hoax_percentage": round(detections.hoax / detections.total * 100, 1) if detections.total else None,
             "input_distribution": {
-                "text": total_text_inputs,
-                "image": total_image_inputs
+                "text": detections.text,
+                "image": detections.image,
             },
             "feedbacks": {
-                "total": total_feedbacks,
-                "pending_review": pending_feedbacks
+                "total": feedbacks.total,
+                "pending_review": feedbacks.pending,
             },
-            "average_latency_seconds": round(float(avg_latency), 3)
+            "average_latency_seconds": round(detections.average_latency, 3) if detections.average_latency is not None else None,
         }
     }
 

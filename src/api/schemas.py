@@ -272,6 +272,32 @@ class AdminDetectionTrendPoint(BaseModel):
     hoax: int = Field(ge=0)
 
 
+class AdminFeedbackCounts(BaseModel):
+    total: int = Field(ge=0)
+    pending_review: int = Field(ge=0)
+
+
+class AdminDashboardStats(BaseModel):
+    total_detections: int = Field(ge=0)
+    total_detections_today: int = Field(ge=0)
+    total_hoaxes: int = Field(ge=0)
+    total_facts: int = Field(ge=0)
+    total_ambiguous: int = Field(ge=0)
+    active_users_count: int = Field(ge=0)
+    detection_trends: dict[str, list[AdminDetectionTrendPoint]]
+    active_threshold: float = Field(ge=0, le=1)
+    threshold_editable: Literal[False]
+    hoax_percentage: float | None = Field(ge=0, le=100)
+    input_distribution: dict[Literal["text", "image"], int]
+    feedbacks: AdminFeedbackCounts
+    average_latency_seconds: float | None = Field(ge=0, allow_inf_nan=False)
+
+
+class AdminDashboardStatsResponse(BaseModel):
+    status: Literal["success"]
+    data: AdminDashboardStats
+
+
 class ManagedUserItem(BaseModel):
     id: UUID
     name: str

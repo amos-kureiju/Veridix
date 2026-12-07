@@ -17,6 +17,7 @@ import {
     ExternalLink,
     PanelLeftClose,
     PanelLeftOpen,
+    X,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -24,6 +25,8 @@ interface AdminSidebarProps {
     // Opsional: kalau diisi, state collapse dikontrol dari luar (AdminShell)
     collapsed?: boolean;
     onToggleCollapse?: () => void;
+    mobileOpen?: boolean;
+    onCloseMobile?: () => void;
     // Data admin dinamis (dari useAuth lewat AdminShell)
     userName?: string;
     userRole?: string;
@@ -33,6 +36,8 @@ export default function AdminSidebar({
     onLogout,
     collapsed: collapsedProp,
     onToggleCollapse,
+    mobileOpen = false,
+    onCloseMobile,
     userName = "Administrator",
     userRole = "Admin",
 }: AdminSidebarProps) {
@@ -43,6 +48,7 @@ export default function AdminSidebar({
         : modelRules.status === "loading" ? "Memuat konfigurasi" : "Konfigurasi belum tersedia";
     const [internalCollapsed, setInternalCollapsed] = useState(false);
     const collapsed = collapsedProp ?? internalCollapsed;
+    const isCollapsed = collapsed && !mobileOpen;
     const toggleCollapsed = () => {
         if (onToggleCollapse) onToggleCollapse();
         else setInternalCollapsed((prev) => !prev);
@@ -59,8 +65,8 @@ export default function AdminSidebar({
 
     return (
         <aside
-            className={`${collapsed ? "w-20" : "w-64"
-                } relative z-20 h-screen flex flex-col justify-between p-3.5 border-r border-slate-900/[0.08] text-slate-600 select-none shrink-0 font-sans shadow-[4px_0_28px_-14px_rgba(15,23,42,0.22)] transition-[width] duration-300 ease-in-out`}
+            className={`fixed inset-y-0 left-0 z-50 h-full w-64 max-w-[84vw] flex flex-col justify-between p-3.5 border-r border-slate-900/[0.08] text-slate-600 select-none shrink-0 font-sans shadow-[4px_0_28px_-14px_rgba(15,23,42,0.22)] transition-[transform,width] duration-300 ease-in-out md:relative md:inset-auto md:z-20 md:max-w-none md:translate-x-0 ${mobileOpen ? "translate-x-0 shadow-2xl shadow-slate-950/25" : "-translate-x-full"
+                } ${collapsed ? "md:w-20" : "md:w-64"}`}
         >
 
             {/* Latar: putih bening dengan glow sangat tipis, lalu lapisan kaca blur */}
@@ -75,21 +81,21 @@ export default function AdminSidebar({
 
             {/* 1. BRAND LOGO & MENU */}
             <div
-                className={`space-y-5 pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${collapsed ? "overflow-visible" : "overflow-y-auto overflow-x-hidden"
+                className={`min-h-0 space-y-5 pr-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isCollapsed ? "overflow-visible" : "overflow-y-auto overflow-x-hidden"
                     }`}
             >
 
                 {/* Header Monogram VERIDIX & Tombol Kecilkan Sidebar */}
                 <div
-                    className={`flex items-center pt-1 pb-4 border-b border-slate-900/[0.08] ${collapsed ? "flex-col gap-3" : "justify-between px-1"
+                    className={`flex items-center pt-1 pb-4 border-b border-slate-900/[0.08] ${isCollapsed ? "flex-col gap-3" : "justify-between px-1"
                         }`}
                 >
-                    <div className={`group/brand flex items-center ${collapsed ? "" : "gap-2.5"}`}>
+                    <div className={`group/brand flex items-center ${isCollapsed ? "" : "gap-2.5"}`}>
                         <div className="w-9 h-9 rounded-xl bg-white/70 border border-white shadow-[0_2px_10px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] flex items-center justify-center p-1.5 shrink-0 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300 group-hover/brand:border-emerald-300/80 group-hover/brand:bg-emerald-50/90 group-hover/brand:shadow-[0_0_16px_-3px_rgba(16,185,129,0.5)] motion-reduce:transition-none">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="/logo.png" alt="VERIDIX Logo" className="w-full h-full object-contain drop-shadow-sm transition-transform duration-300 ease-out motion-safe:group-hover/brand:scale-110 motion-safe:group-hover/brand:-rotate-3 motion-reduce:transition-none" />
                         </div>
-                        {!collapsed && (
+                        {!isCollapsed && (
                             <div className="leading-tight">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-sm font-extrabold text-slate-900 tracking-wider transition-colors duration-300 group-hover/brand:text-emerald-700 motion-reduce:transition-none">VERIDIX</span>
@@ -102,10 +108,22 @@ export default function AdminSidebar({
                         )}
                     </div>
 
+                    {onCloseMobile && (
+                        <button
+                            type="button"
+                            onClick={onCloseMobile}
+                            className="inline-flex md:hidden p-1.5 rounded-lg border border-emerald-900/10 bg-white/70 text-emerald-700 hover:bg-emerald-500/10 transition shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+                            title="Tutup navigasi admin"
+                            aria-label="Tutup navigasi admin"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+                    )}
+
                     <button
                         type="button"
                         onClick={toggleCollapsed}
-                        className="p-1.5 rounded-lg border border-emerald-900/10 bg-white/50 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 hover:border-emerald-400/30 active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 transition-all duration-200 shrink-0"
+                        className="hidden md:inline-flex p-1.5 rounded-lg border border-emerald-900/10 bg-white/50 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 hover:border-emerald-400/30 active:scale-90 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 transition-all duration-200 shrink-0"
                         title={collapsed ? "Perluas sidebar" : "Sembunyikan sidebar"}
                         aria-label={collapsed ? "Perluas sidebar" : "Sembunyikan sidebar"}
                     >
@@ -120,13 +138,13 @@ export default function AdminSidebar({
                 {/* Konfigurasi model */}
                 <div
                     title={`${modelLabel} · ${modelDetail}`}
-                    className={`group bg-white/60 border border-white/90 rounded-2xl flex items-center text-xs text-slate-700 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-300 hover:bg-emerald-50/90 hover:border-emerald-300/60 hover:shadow-[0_6px_20px_-8px_rgba(16,185,129,0.35)] ${collapsed ? "justify-center p-2.5" : "p-3 gap-2.5"
+                    className={`group bg-white/60 border border-white/90 rounded-2xl flex items-center text-xs text-slate-700 shadow-[0_4px_16px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-300 hover:bg-emerald-50/90 hover:border-emerald-300/60 hover:shadow-[0_6px_20px_-8px_rgba(16,185,129,0.35)] ${isCollapsed ? "justify-center p-2.5" : "p-3 gap-2.5"
                         }`}
                 >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-white text-emerald-800 shadow-[0_2px_8px_rgba(6,95,70,0.06)] transition-colors duration-200 group-hover:border-emerald-300 group-hover:bg-emerald-50 motion-reduce:transition-none">
                         <AIAnalysisIcon className="h-6 w-6 stroke-[2.2]" />
                     </div>
-                    {!collapsed && (
+                    {!isCollapsed && (
                         <div className="min-w-0 leading-tight">
                             <p className="font-bold text-slate-900">{modelLabel}</p>
                             <p className="mt-0.5 text-[10px] text-slate-500">{modelDetail}</p>
@@ -136,7 +154,7 @@ export default function AdminSidebar({
 
                 {/* Navigasi Utama Panel Admin */}
                 <div>
-                    {!collapsed ? (
+                    {!isCollapsed ? (
                         <p className="text-[11px] font-semibold text-emerald-700/60 tracking-wide px-3 mb-2">
                             Main Management
                         </p>
@@ -151,14 +169,15 @@ export default function AdminSidebar({
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    title={collapsed ? item.label : undefined}
-                                    className={`relative flex items-center rounded-xl text-[13px] font-medium transition-all duration-300 ease-out group outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 active:scale-[0.98] ${collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5"
+                                    onClick={() => onCloseMobile?.()}
+                                    title={isCollapsed ? item.label : undefined}
+                                    className={`relative flex items-center rounded-xl text-[13px] font-medium transition-all duration-300 ease-out group outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 active:scale-[0.98] ${isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5"
                                         } ${isActive
                                             ? "bg-gradient-to-r from-white/70 via-emerald-200/35 to-emerald-400/45 text-emerald-950 ring-1 ring-emerald-300/40 shadow-[0_4px_16px_-6px_rgba(16,185,129,0.45)]"
                                             : "text-emerald-700 hover:bg-emerald-500/[0.09] hover:text-emerald-900 hover:ring-1 hover:ring-emerald-400/20 active:bg-emerald-500/20"
                                         }`}
                                 >
-                                    <div className={`flex items-center ${collapsed ? "" : "gap-3"}`}>
+                                    <div className={`flex items-center ${isCollapsed ? "" : "gap-3"}`}>
                                         <Icon
                                             strokeWidth={1.75}
                                             className={`w-[18px] h-[18px] shrink-0 transition-all duration-300 ${isActive
@@ -166,7 +185,7 @@ export default function AdminSidebar({
                                                 : "text-emerald-600 group-hover:text-emerald-500 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.4)] group-active:scale-95"
                                                 }`}
                                         />
-                                        {!collapsed && <span>{item.label}</span>}
+                                        {!isCollapsed && <span>{item.label}</span>}
                                     </div>
 
                                     {/* Garis aksen di sisi kanan untuk menu aktif */}
@@ -175,7 +194,7 @@ export default function AdminSidebar({
                                     )}
 
                                     {/* Tooltip kaca saat collapsed */}
-                                    {collapsed && (
+                                    {isCollapsed && (
                                         <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-lg bg-white/90 backdrop-blur-xl ring-1 ring-emerald-900/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
                                             {item.label}
                                         </span>
@@ -190,19 +209,22 @@ export default function AdminSidebar({
                 <div className="pt-4 border-t border-slate-900/[0.08]">
                     <button
                         type="button"
-                        onClick={onLogout}
-                        title={collapsed ? "Keluar & ke Beranda" : undefined}
-                        className={`w-full group relative flex items-center rounded-xl text-[13px] font-medium text-emerald-700 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 hover:bg-emerald-500/[0.09] hover:text-emerald-900 active:scale-[0.98] active:bg-emerald-500/20 ${collapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2.5"
+                        onClick={() => {
+                            onCloseMobile?.();
+                            onLogout?.();
+                        }}
+                        title={isCollapsed ? "Keluar & ke Beranda" : undefined}
+                        className={`w-full group relative flex items-center rounded-xl text-[13px] font-medium text-emerald-700 transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 hover:bg-emerald-500/[0.09] hover:text-emerald-900 active:scale-[0.98] active:bg-emerald-500/20 ${isCollapsed ? "justify-center p-2.5" : "gap-3 px-3 py-2.5"
                             }`}
                     >
                         <ExternalLink
                             strokeWidth={1.75}
                             className="w-[18px] h-[18px] shrink-0 text-emerald-600 transition-all duration-300 group-hover:text-emerald-500 group-hover:scale-110 group-hover:drop-shadow-[0_0_6px_rgba(16,185,129,0.4)]"
                         />
-                        {!collapsed && <span>Keluar & ke Beranda</span>}
+                        {!isCollapsed && <span>Keluar & ke Beranda</span>}
 
                         {/* Tooltip kaca saat collapsed */}
-                        {collapsed && (
+                        {isCollapsed && (
                             <span className="pointer-events-none absolute left-full ml-3 whitespace-nowrap rounded-lg bg-white/90 backdrop-blur-xl ring-1 ring-emerald-900/10 px-2.5 py-1.5 text-[11px] font-medium text-emerald-900 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 z-50">
                                 Keluar & ke Beranda
                             </span>
@@ -213,22 +235,23 @@ export default function AdminSidebar({
             </div>
 
             {/* 2. FOOTER KARTU ADMIN */}
-            <div className="pt-3">
+            <div className="shrink-0 pt-3">
                 <div
-                    className={`group bg-white/60 border border-white/90 rounded-2xl flex items-center shadow-[0_4px_16px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-300 hover:border-emerald-300/60 hover:shadow-[0_6px_20px_-8px_rgba(16,185,129,0.35)] ${collapsed ? "flex-col gap-2 p-2" : "justify-between p-2.5"
+                    className={`group bg-white/60 border border-white/90 rounded-2xl flex items-center shadow-[0_4px_16px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-300 hover:border-emerald-300/60 hover:shadow-[0_6px_20px_-8px_rgba(16,185,129,0.35)] ${isCollapsed ? "flex-col gap-2 p-2" : "justify-between p-2.5"
                         }`}
                 >
                     {/* Klik kartu → halaman profil admin */}
                     <Link
                         href="/admin/profile"
-                        title={collapsed ? `${userName} — Profil Admin` : "Buka profil admin"}
-                        className={`flex items-center min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${collapsed ? "flex-col" : "gap-2.5"}`}
+                        onClick={() => onCloseMobile?.()}
+                        title={isCollapsed ? `${userName} — Profil Admin` : "Buka profil admin"}
+                        className={`flex items-center min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${isCollapsed ? "flex-col" : "gap-2.5"}`}
                     >
                         <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 border border-white/80 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm transition-all duration-300 group-hover:from-emerald-400 group-hover:to-emerald-600">
                             {userName.charAt(0).toUpperCase()}
                         </div>
-                        {!collapsed && (
-                            <div className="leading-tight truncate max-w-[110px]">
+                        {!isCollapsed && (
+                            <div className="leading-tight truncate max-w-[125px]">
                                 <p className="text-xs font-semibold text-slate-900 truncate">{userName}</p>
                                 <p className="text-[10px] text-slate-500 truncate">{userRole}</p>
                             </div>
@@ -237,8 +260,11 @@ export default function AdminSidebar({
 
                     <button
                         type="button"
-                        onClick={onLogout}
-                        className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50/90 active:scale-90 rounded-lg transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-rose-300/50"
+                        onClick={() => {
+                            onCloseMobile?.();
+                            onLogout?.();
+                        }}
+                        className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50/90 active:scale-90 rounded-lg transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-rose-300/50 shrink-0"
                         title="Keluar Admin"
                     >
                         <LogOut className="w-3.5 h-3.5" />

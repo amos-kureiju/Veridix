@@ -51,15 +51,15 @@ export default function AdminDashboardPage() {
     return (
         <div className="space-y-6 pb-6">
             {error && (
-                <div role="alert" className="p-4 bg-rose-50 border border-rose-200/80 rounded-2xl flex items-center justify-between text-rose-800 text-xs shadow-xs">
-                    <div className="flex items-center gap-2">
+                <div role="alert" className="p-4 bg-rose-50 border border-rose-200/80 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-rose-800 text-xs shadow-xs">
+                    <div className="flex items-center gap-2 min-w-0">
                         <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
                         <span>{error}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => void reload()}
-                        className="font-bold underline hover:text-rose-950 transition cursor-pointer ml-4 shrink-0"
+                        className="font-bold underline hover:text-rose-950 transition cursor-pointer shrink-0"
                     >
                         Coba Lagi
                     </button>
@@ -67,16 +67,16 @@ export default function AdminDashboardPage() {
             )}
 
             {/* 1. HERO BANNER */}
-            <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 rounded-3xl p-6 sm:p-8 text-white shadow-md border border-emerald-900/50">
+            <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 rounded-3xl p-5 sm:p-8 text-white shadow-md border border-emerald-900/50">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#6ee7b7_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
                 <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
 
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
                     <div>
                         <span className="text-[11px] font-bold tracking-widest text-emerald-300 uppercase">
                             METRIK MONITORING GLOBAL
                         </span>
-                        <div className="flex items-baseline gap-3 mt-1">
+                        <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3 mt-1">
                             <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight font-sans">
                                 {formatCount(totalDetections)}
                             </h2>
@@ -118,18 +118,18 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* 2. TIGA KARTU METRIK */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
 
                 {/* Deteksi berpola hoaks */}
-                <div className={`${CARD} p-6 flex flex-col justify-between`}>
+                <div className={`${CARD} p-4 sm:p-6 flex flex-col justify-between`}>
                     <div>
-                        <div className="flex items-center justify-between pb-3">
+                        <div className="flex items-center justify-between gap-2 pb-3">
                             <div className="flex items-center gap-2">
                                 <span className={LABEL}>DETEKSI BERPOLA HOAKS</span>
                             </div>
                             <div className={CHIP}><ShieldAlert className="w-4 h-4" /></div>
                         </div>
-                        <div className="flex items-baseline gap-2 mt-1">
+                        <div className="flex flex-wrap items-baseline gap-2 mt-1">
                             <h3 className="text-2xl font-bold text-slate-900 font-sans">{formatCount(hoaxDetections)}</h3>
                             {hoaxRatio !== null && (
                                 <span className={PILL}>{hoaxRatio} dari {formatCount(totalDetections)} deteksi tercatat</span>
@@ -166,19 +166,19 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {/* Feedback */}
-                <div className={`${CARD} p-6 flex flex-col justify-between`}>
+                <div className={`${CARD} p-4 sm:p-6 flex flex-col justify-between`}>
                     <div>
-                        <div className="flex items-center justify-between pb-3">
+                        <div className="flex items-center justify-between gap-2 pb-3">
                             <span className={LABEL}>MASUKAN PENGGUNA</span>
                             <div className={CHIP}><Clock className="w-4 h-4" /></div>
                         </div>
-                        <div className="flex items-baseline gap-2 mt-1">
+                        <div className="flex flex-wrap items-baseline gap-2 mt-1">
                             <h3 className="text-2xl font-bold text-slate-900 font-sans">{formatCount(pendingFeedback)}</h3>
                             <span className={PILL}>Menunggu tinjauan</span>
                         </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-slate-500">
                             {totalFeedback === null ? "Total masukan belum tersedia" : `${formatCount(totalFeedback)} masukan tersimpan`}
                         </span>
@@ -189,7 +189,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 {/* Akun aktif dan latensi deteksi */}
-                <div className={`${CARD} p-6 flex flex-col justify-between`}>
+                <div className={`${CARD} p-4 sm:p-6 flex flex-col justify-between`}>
                     <div>
                         <div className="flex items-center justify-between pb-3">
                             <span className={LABEL}>AKUN PENGGUNA AKTIF</span>
@@ -211,7 +211,7 @@ export default function AdminDashboardPage() {
             {/* 4. TABEL LOG */}
             <div className={`${CARD} overflow-hidden`}>
 
-                <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
                     <div>
                         <h3 className="text-base font-bold text-slate-900 leading-tight">Log Inferensi Terkini</h3>
                         <p className="text-xs text-slate-400 mt-0.5">Aktivitas deteksi masyarakat yang masuk secara real-time.</p>
@@ -219,22 +219,22 @@ export default function AdminDashboardPage() {
 
                     <Link
                         href="/admin/logs"
-                        className="px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 rounded-xl transition"
+                        className="self-start sm:self-auto shrink-0 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 rounded-xl transition"
                     >
                         Lihat Semua Log
                     </Link>
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="w-full min-w-[700px] text-left border-collapse text-xs">
                         <thead>
                             <tr className="border-b border-slate-100 bg-emerald-50/60 text-emerald-700 font-bold uppercase tracking-wider text-[10px]">
-                                <th className="py-3.5 px-6">Identitas Pengguna</th>
-                                <th className="py-3.5 px-6">Cuplikan Berita</th>
-                                <th className="py-3.5 px-6">Sub-Topik</th>
-                                <th className="py-3.5 px-6">Vonis IndoBERT</th>
-                                <th className="py-3.5 px-6">Keyakinan</th>
-                                <th className="py-3.5 px-6 text-right">Aksi</th>
+                                <th className="py-3.5 px-4 sm:px-6">Identitas Pengguna</th>
+                                <th className="py-3.5 px-4 sm:px-6">Cuplikan Berita</th>
+                                <th className="py-3.5 px-4 sm:px-6">Sub-Topik</th>
+                                <th className="py-3.5 px-4 sm:px-6">Vonis IndoBERT</th>
+                                <th className="py-3.5 px-4 sm:px-6">Keyakinan</th>
+                                <th className="py-3.5 px-4 sm:px-6 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -266,18 +266,18 @@ export default function AdminDashboardPage() {
                                 const isHoax = log.prediction === "HOAKS";
                                 return (
                                     <tr key={log.id} className="hover:bg-emerald-50/50 transition">
-                                        <td className="py-4 px-6 font-mono text-slate-600 whitespace-nowrap">
+                                        <td className="py-4 px-4 sm:px-6 font-mono text-slate-600 whitespace-nowrap">
                                             {log.user_identifier}
                                         </td>
-                                        <td className="py-4 px-6 font-medium text-slate-800 max-w-xs truncate">
+                                        <td className="py-4 px-4 sm:px-6 font-medium text-slate-800 max-w-xs truncate">
                                             {log.text_snippet}
                                         </td>
-                                        <td className="py-4 px-6">
+                                        <td className="py-4 px-4 sm:px-6 whitespace-nowrap">
                                             <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg text-[11px] font-medium border border-slate-200">
                                                 {log.political_topic}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-6">
+                                        <td className="py-4 px-4 sm:px-6 whitespace-nowrap">
                                             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isHoax
                                                 ? "bg-emerald-900 text-white"
                                                 : "bg-emerald-50 text-emerald-700 border border-emerald-200/60"
@@ -286,7 +286,7 @@ export default function AdminDashboardPage() {
                                                 {log.prediction}
                                             </span>
                                         </td>
-                                        <td className="py-4 px-6">
+                                        <td className="py-4 px-4 sm:px-6">
                                             <div className="flex items-center gap-2.5">
                                                 <span className="font-mono font-semibold text-slate-700 w-12">
                                                     {(log.confidence_score * 100).toFixed(1)}%
@@ -299,7 +299,7 @@ export default function AdminDashboardPage() {
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 px-6 text-right whitespace-nowrap">
+                                        <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                                             <button
                                                 type="button"
                                                 onClick={() => alert(`Inspeksi Log: ${log.id}`)}

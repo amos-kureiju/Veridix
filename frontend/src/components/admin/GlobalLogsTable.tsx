@@ -60,7 +60,7 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
     return (
         <div className="space-y-4">
             {/* Baris Filter & Ekspor */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row gap-3 items-center justify-between">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-2xs flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
                 <div className="flex flex-1 flex-col sm:flex-row gap-2 w-full">
                     <div className="relative flex-1">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -99,7 +99,7 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
                 <button
                     type="button"
                     onClick={handleExportCSV}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-[#0b2520] hover:bg-[#133730] text-white font-semibold text-xs rounded-xl transition shrink-0"
+                    className="flex w-full md:w-auto items-center justify-center gap-1.5 px-4 py-2 bg-[#0b2520] hover:bg-[#133730] text-white font-semibold text-xs rounded-xl transition shrink-0"
                 >
                     <Download className="w-3.5 h-3.5" />
                     <span>Ekspor CSV</span>
@@ -109,16 +109,16 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
             {/* Tabel Data Log */}
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-2xs overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="w-full min-w-[760px] text-left border-collapse text-xs">
                         <thead>
                             <tr className="border-b border-slate-100 bg-[#f8fafc] text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th className="py-3.5 px-6">ID & Identitas User</th>
-                                <th className="py-3.5 px-6">Cuplikan Teks</th>
-                                <th className="py-3.5 px-6">Sub-Topik</th>
-                                <th className="py-3.5 px-6">Vonis IndoBERT</th>
-                                <th className="py-3.5 px-6">Confidence</th>
-                                <th className="py-3.5 px-6">Latency</th>
-                                <th className="py-3.5 px-6 text-right">Inspeksi</th>
+                                <th className="py-3.5 px-4 sm:px-6">ID & Identitas User</th>
+                                <th className="py-3.5 px-4 sm:px-6">Cuplikan Teks</th>
+                                <th className="py-3.5 px-4 sm:px-6">Sub-Topik</th>
+                                <th className="py-3.5 px-4 sm:px-6">Vonis IndoBERT</th>
+                                <th className="py-3.5 px-4 sm:px-6">Confidence</th>
+                                <th className="py-3.5 px-4 sm:px-6">Latency</th>
+                                <th className="py-3.5 px-4 sm:px-6 text-right">Inspeksi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -134,19 +134,19 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
                                     const isFact = log.prediction === "FAKTA";
                                     return (
                                         <tr key={log.id} className="hover:bg-slate-50/70 transition">
-                                            <td className="py-3.5 px-6 whitespace-nowrap">
+                                            <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
                                                 <span className="font-bold text-slate-800 font-mono block">#{log.id}</span>
                                                 <span className="text-[11px] text-slate-400">{log.user_identifier}</span>
                                             </td>
-                                            <td className="py-3.5 px-6 max-w-xs font-medium text-slate-700 truncate">
+                                            <td className="py-3.5 px-4 sm:px-6 max-w-xs font-medium text-slate-700 truncate">
                                                 {log.text_snippet}
                                             </td>
-                                            <td className="py-3.5 px-6">
+                                            <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
                                                 <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg text-[11px] font-medium border border-slate-200">
                                                     {log.political_topic}
                                                 </span>
                                             </td>
-                                            <td className="py-3.5 px-6 whitespace-nowrap">
+                                            <td className="py-3.5 px-4 sm:px-6 whitespace-nowrap">
                                                 <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isHoax ? "bg-rose-50 text-rose-600 border border-rose-200/60" :
                                                         isFact ? "bg-emerald-50 text-emerald-600 border border-emerald-200/60" :
                                                             "bg-amber-50 text-amber-700 border border-amber-200/60"
@@ -157,13 +157,13 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
                                                     {log.prediction}
                                                 </span>
                                             </td>
-                                            <td className="py-3.5 px-6 font-mono font-bold text-slate-800">
+                                            <td className="py-3.5 px-4 sm:px-6 font-mono font-bold text-slate-800">
                                                 {(log.confidence_score * 100).toFixed(1)}%
                                             </td>
-                                            <td className="py-3.5 px-6 font-mono text-slate-400 text-[11px]">
+                                            <td className="py-3.5 px-4 sm:px-6 font-mono text-slate-400 text-[11px]">
                                                 {log.inference_time || 0.38}s
                                             </td>
-                                            <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                                            <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => setSelectedLog(log)}
@@ -184,14 +184,14 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
 
             {/* Modal Detail Inspeksi Teknis LIME */}
             {selectedLog && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-                    <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
-                        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                            <div className="flex items-center gap-2">
-                                <Layers className="w-4 h-4 text-emerald-600" />
-                                <h3 className="text-sm font-bold text-slate-900">Inspeksi Teknis Inferensi #{selectedLog.id}</h3>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4">
+                    <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in zoom-in-95">
+                        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <Layers className="w-4 h-4 shrink-0 text-emerald-600" />
+                                <h3 className="text-sm font-bold text-slate-900 break-all">Inspeksi Teknis Inferensi #{selectedLog.id}</h3>
                             </div>
-                            <button type="button" onClick={() => setSelectedLog(null)} className="text-slate-400 hover:text-slate-700">
+                            <button type="button" onClick={() => setSelectedLog(null)} className="shrink-0 p-1 text-slate-400 hover:text-slate-700">
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
@@ -199,17 +199,17 @@ export default function GlobalLogsTable({ logs }: GlobalLogsTableProps) {
                         <div className="space-y-3 text-xs">
                             <div>
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">User Identifier:</span>
-                                <p className="font-mono bg-slate-50 p-2 rounded-xl text-slate-700">{selectedLog.user_identifier}</p>
+                                <p className="font-mono bg-slate-50 p-2 rounded-xl text-slate-700 break-all">{selectedLog.user_identifier}</p>
                             </div>
 
                             <div>
                                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Masukan Teks Penuh:</span>
-                                <p className="bg-[#f8fafc] p-3 rounded-xl text-slate-800 leading-relaxed max-h-36 overflow-y-auto border border-slate-200/60">
+                                <p className="bg-[#f8fafc] p-3 rounded-xl text-slate-800 leading-relaxed max-h-36 overflow-y-auto border border-slate-200/60 break-words">
                                     {selectedLog.full_text || selectedLog.text_snippet}
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3 pt-1">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60">
                                     <span className="text-[10px] font-bold text-slate-400 uppercase block">Vonis Klasifikasi:</span>
                                     <span className="text-xs font-bold text-slate-900 mt-0.5 block">{selectedLog.prediction}</span>

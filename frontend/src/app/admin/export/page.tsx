@@ -119,9 +119,9 @@ export default function AdminExportPage() {
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                 <section aria-labelledby="export-config-title" aria-busy={downloading}
-                    className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs sm:p-8">
+                    className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-8">
                     <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                         <Download aria-hidden="true" className="size-4 text-emerald-600" />
                         <h3 id="export-config-title" className="text-sm font-bold text-slate-900">Konfigurasi ekspor</h3>
@@ -142,7 +142,7 @@ export default function AdminExportPage() {
 
                         <fieldset>
                             <legend className="mb-1.5 font-bold text-slate-700">Format berkas</legend>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                                 {(Object.keys(FORMATS) as Format[]).map((value) => {
                                     const { icon: Icon, label } = FORMATS[value];
                                     const selected = format === value;
@@ -175,7 +175,7 @@ export default function AdminExportPage() {
                 </section>
 
                 <section aria-labelledby="export-summary-title"
-                    className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs sm:p-8">
+                    className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-8">
                     <h3 id="export-summary-title" className="border-b border-slate-100 pb-2 text-sm font-bold text-slate-900">
                         Isi laporan
                     </h3>

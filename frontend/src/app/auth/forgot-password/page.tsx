@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
 
             {/* 1. JUDUL HALAMAN */}
             <div className="text-center space-y-2">
-                <h1 className="text-3xl font-black tracking-tight text-slate-900 uppercase">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 uppercase">
                     Lupa Kata Sandi
                 </h1>
                 <div className="w-12 h-1 bg-emerald-500 rounded-full mx-auto" />

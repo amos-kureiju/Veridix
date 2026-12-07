@@ -133,21 +133,21 @@ export default function UserFeedbackPage() {
 
             {/* Guest Banner */}
             {isGuest && (
-                <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <Lock className="w-4 h-4 text-amber-700" />
+                <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <Lock className="w-4 h-4 text-amber-700 shrink-0" />
                         <p className="text-xs text-amber-800">
                             Mode Tamu Aktif: Masuk akun untuk melihat sanggahan riil Anda.
                         </p>
                     </div>
-                    <Link href="/auth/login" className="px-3 py-1 bg-amber-600 text-white text-xs font-semibold rounded-xl">
+                    <Link href="/auth/login" className="px-3.5 py-1.5 bg-amber-600 text-white text-xs font-semibold rounded-xl shrink-0">
                         Masuk
                     </Link>
                 </div>
             )}
 
             {/* Search & Filter Bar */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs flex gap-3">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs flex flex-col sm:flex-row gap-2.5 sm:gap-3">
                 <div className="relative flex-1">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
@@ -162,7 +162,7 @@ export default function UserFeedbackPage() {
                 <select
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value)}
-                    className="bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
+                    className="w-full sm:w-auto bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
                 >
                     <option value="ALL">Semua Status</option>
                     <option value="PENDING">Menunggu Tinjauan</option>

@@ -44,9 +44,9 @@ export default function HelpPage() {
   return (
     <UserShell>
       {/* 1. KARTU PANDUAN: MEMAHAMI OUTPUT 4 LAPIS */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-5">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-5">
         <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
             <Layers className="w-4 h-4" />
           </div>
           <div>
@@ -65,11 +65,11 @@ export default function HelpPage() {
             <p className="text-slate-600 leading-relaxed">
               Keputusan agregat dari ensemble 3-seed IndoBERT dengan aturan kesepakatan bulat (*unanimous*):
             </p>
-            <div className="space-y-1 pt-1">
+            <div className="space-y-1.5 pt-1">
               {/* PERBAIKAN: Ganti 'mayoritas' dengan '3/3' dan '0/3' */}
-              <span className="flex items-center gap-1.5 text-rose-600 font-semibold text-[11px]"><ShieldAlert className="w-3.5 h-3.5" /> BERPOLA HOAKS (Konsensus 3 dari 3 seed)</span>
-              <span className="flex items-center gap-1.5 text-amber-600 font-semibold text-[11px]"><AlertTriangle className="w-3.5 h-3.5" /> PERLU VERIFIKASI (Suara terbelah 1/3 atau 2/3 seed)</span>
-              <span className="flex items-center gap-1.5 text-emerald-600 font-semibold text-[11px]"><CheckCircle className="w-3.5 h-3.5" /> TIDAK BERPOLA HOAKS (Konsensus 0 dari 3 seed hoaks)</span>
+              <span className="flex items-start sm:items-center gap-1.5 text-rose-600 font-semibold text-[11px]"><ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" /> BERPOLA HOAKS (Konsensus 3 dari 3 seed)</span>
+              <span className="flex items-start sm:items-center gap-1.5 text-amber-600 font-semibold text-[11px]"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" /> PERLU VERIFIKASI (Suara terbelah 1/3 atau 2/3 seed)</span>
+              <span className="flex items-start sm:items-center gap-1.5 text-emerald-600 font-semibold text-[11px]"><CheckCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" /> TIDAK BERPOLA HOAKS (Konsensus 0 dari 3 seed hoaks)</span>
             </div>
           </div>
 
@@ -93,13 +93,13 @@ export default function HelpPage() {
             <p className="text-slate-600 leading-relaxed">
               Menghapus sifat "Black Box" model AI dengan kontribusi bobot lokal setiap kata:
             </p>
-            <div className="flex gap-2 pt-1">
-              <span className="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-medium text-[11px]">Kata Merah</span>
-              <span className="text-slate-500 text-[11px] self-center">menaikkan skor probabilitas hoaks (bobot positif)</span>
+            <div className="flex items-center gap-2 pt-1">
+              <span className="shrink-0 whitespace-nowrap bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-medium text-[11px]">Kata Merah</span>
+              <span className="text-slate-500 text-[11px]">menaikkan skor probabilitas hoaks (bobot positif)</span>
             </div>
-            <div className="flex gap-2">
-              <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-medium text-[11px]">Kata Hijau</span>
-              <span className="text-slate-500 text-[11px] self-center">menurunkan skor probabilitas hoaks (bobot negatif)</span>
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 whitespace-nowrap bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-medium text-[11px]">Kata Hijau</span>
+              <span className="text-slate-500 text-[11px]">menurunkan skor probabilitas hoaks (bobot negatif)</span>
             </div>
           </div>
 
@@ -144,9 +144,9 @@ export default function HelpPage() {
       </div>
 
       {/* 3. KARTU PERTANYAAN UMUM (FAQ) */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
+      <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-4">
         <h2 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100 flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-emerald-600" />
+          <HelpCircle className="w-4 h-4 shrink-0 text-emerald-600" />
           Pertanyaan yang Sering Diajukan (FAQ)
         </h2>
 
@@ -158,10 +158,10 @@ export default function HelpPage() {
                 <button
                   type="button"
                   onClick={() => toggleFaq(idx)}
-                  className="w-full flex items-center justify-between text-left font-semibold text-slate-800 hover:text-emerald-700 transition"
+                  className="w-full flex items-center justify-between gap-2 text-left font-semibold text-slate-800 hover:text-emerald-700 transition"
                 >
                   <span>{faq.q}</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transform transition-transform duration-200 ${isOpen ? "rotate-180 text-emerald-600" : ""}`} />
+                  <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transform transition-transform duration-200 ${isOpen ? "rotate-180 text-emerald-600" : ""}`} />
                 </button>
                 {isOpen && (
                   <p className="mt-2 text-slate-600 leading-relaxed bg-[#f8fafc] p-3 rounded-xl border border-slate-100">
@@ -175,14 +175,14 @@ export default function HelpPage() {
       </div>
 
       {/* 4. TAUTAN MITRA CEK FAKTA RESMI */}
-      <div className="bg-emerald-950 text-emerald-100 border border-emerald-900/60 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs pb-6">
+      <div className="bg-emerald-950 text-emerald-100 border border-emerald-900/60 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
           <h3 className="text-xs font-bold text-white">Butuh Verifikasi Faktual Independen?</h3>
           <p className="text-[11px] text-emerald-300/80 mt-0.5">
             Kunjungi mitra cek fakta resmi Indonesia yang telah terakreditasi IFCN (International Fact-Checking Network).
           </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
           <a
             href="https://cekfakta.com"
             target="_blank"

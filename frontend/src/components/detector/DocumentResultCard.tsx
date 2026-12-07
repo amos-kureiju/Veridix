@@ -152,7 +152,7 @@ export default function DocumentResultCard({
 
     return (
         <section aria-labelledby="document-result-title"
-            className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                     <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700" aria-hidden="true">
@@ -163,7 +163,7 @@ export default function DocumentResultCard({
                         {result.sub_topik && <p className="text-xs text-slate-600">Topik {result.sub_topik}</p>}
                     </div>
                 </div>
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-start sm:items-end gap-1">
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${status.color}`}>{status.label}</span>
                     {duration !== null && <p className="text-xs text-slate-600">Waktu analisis {duration} detik</p>}
                 </div>

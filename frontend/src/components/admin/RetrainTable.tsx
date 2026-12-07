@@ -57,11 +57,11 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
     return (
         <div className="space-y-4">
             {/* Tab Switcher */}
-            <div className="flex flex-wrap gap-2 p-1 bg-white border border-slate-200/80 rounded-2xl w-fit shadow-2xs">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2 p-1 bg-white border border-slate-200/80 rounded-2xl w-full sm:w-fit shadow-2xs">
                 <button
                     type="button"
                     onClick={() => setActiveTab("PENDING")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "PENDING" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
+                    className={`px-3 py-2 sm:px-4 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "PENDING" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
                         }`}
                 >
                     Menunggu Tinjauan ({items.filter((i) => i.status === "PENDING").length})
@@ -70,7 +70,7 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
                 <button
                     type="button"
                     onClick={() => setActiveTab("RETRAINED")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "RETRAINED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
+                    className={`px-3 py-2 sm:px-4 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "RETRAINED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
                         }`}
                 >
                     Disetujui untuk Korpus Latih ({items.filter((i) => i.status === "RETRAINED").length})
@@ -79,7 +79,7 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
                 <button
                     type="button"
                     onClick={() => setActiveTab("REVIEWED")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "REVIEWED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
+                    className={`px-3 py-2 sm:px-4 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "REVIEWED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
                         }`}
                 >
                     Sudah Ditinjau ({items.filter(i => i.status === "REVIEWED").length})
@@ -88,7 +88,7 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
                 <button
                     type="button"
                     onClick={() => setActiveTab("DISMISSED")}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "DISMISSED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
+                    className={`px-3 py-2 sm:px-4 rounded-xl text-xs font-bold transition cursor-pointer ${activeTab === "DISMISSED" ? "bg-[#0b2520] text-white shadow-xs" : "text-slate-500 hover:text-slate-800"
                         }`}
                 >
                     Ditolak ({items.filter((i) => i.status === "DISMISSED").length})
@@ -98,15 +98,15 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
             {/* Tabel */}
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-2xs overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="w-full min-w-[820px] text-left border-collapse text-xs">
                         <thead>
                             <tr className="border-b border-slate-100 bg-[#f8fafc] text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th className="py-3.5 px-6">ID Deteksi</th>
-                                <th className="py-3.5 px-6">Cuplikan Teks</th>
-                                <th className="py-3.5 px-6">Vonis Model</th>
-                                <th className="py-3.5 px-6">Klaim User</th>
-                                <th className="py-3.5 px-6">Catatan Sanggahan</th>
-                                <th className="py-3.5 px-6 text-right">Aksi Kurasi</th>
+                                <th className="py-3.5 px-4 sm:px-6">ID Deteksi</th>
+                                <th className="py-3.5 px-4 sm:px-6">Cuplikan Teks</th>
+                                <th className="py-3.5 px-4 sm:px-6">Vonis Model</th>
+                                <th className="py-3.5 px-4 sm:px-6">Klaim User</th>
+                                <th className="py-3.5 px-4 sm:px-6">Catatan Sanggahan</th>
+                                <th className="py-3.5 px-4 sm:px-6 text-right">Aksi Kurasi</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -119,23 +119,23 @@ export default function RetrainTable({ initialItems = [], onRefresh }: RetrainTa
                             ) : (
                                 filtered.map((item) => (
                                     <tr key={item.id} className="hover:bg-slate-50/70 transition">
-                                        <td className="py-4 px-6 whitespace-nowrap">
+                                        <td className="py-4 px-4 sm:px-6 whitespace-nowrap">
                                             <span className="font-bold text-slate-900 block font-mono">#{item.id}</span>
                                             <span className="text-[11px] text-slate-400 font-mono">{item.detection_id}</span>
                                         </td>
-                                        <td className="py-4 px-6 max-w-xs truncate text-slate-700">
+                                        <td className="py-4 px-4 sm:px-6 max-w-xs truncate text-slate-700">
                                             "{item.news_snippet}"
                                         </td>
-                                        <td className="py-4 px-6 font-bold whitespace-nowrap text-slate-700">
+                                        <td className="py-4 px-4 sm:px-6 font-bold whitespace-nowrap text-slate-700">
                                             {item.model_verdict}
                                         </td>
-                                        <td className="py-4 px-6 font-bold whitespace-nowrap text-slate-700">
+                                        <td className="py-4 px-4 sm:px-6 font-bold whitespace-nowrap text-slate-700">
                                             Klaim: {item.user_claim}
                                         </td>
-                                        <td className="py-4 px-6 max-w-xs text-slate-600 italic">
+                                        <td className="py-4 px-4 sm:px-6 max-w-xs text-slate-600 italic">
                                             {item.user_note || "Tidak ada catatan."}
                                         </td>
-                                        <td className="py-4 px-6 text-right whitespace-nowrap">
+                                        <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                                             {item.status === "PENDING" && (
                                                 <div className="flex items-center justify-end gap-1.5">
                                                     <button

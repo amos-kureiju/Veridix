@@ -34,7 +34,7 @@ const panelClass =
 
 function PanelHeader({ subtitle }: { subtitle: string }) {
     return (
-        <header className="flex items-center gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 px-5 py-4 text-white sm:px-6">
+        <header className="flex items-center gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 px-4 py-3.5 text-white sm:px-6 sm:py-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-emerald-800 shadow-sm">
                 <AIAnalysisIcon className="h-7 w-7" />
             </span>
@@ -92,12 +92,12 @@ export default function VerdictCard({
     // 1. Kondisi Sedang Memproses
     if (loading) {
         return (
-            <section className={`${panelClass} min-h-[460px]`}>
+            <section className={`${panelClass} min-h-[360px] sm:min-h-[460px]`}>
                 <PanelHeader subtitle="Sedang memproses naskah" />
                 <div
                     role="status"
                     aria-live="polite"
-                    className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 py-10 text-center"
+                    className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6 sm:py-10 text-center"
                 >
                     {/* Keyframe lokal untuk animasi analisis */}
                     <style>{`
@@ -172,23 +172,23 @@ export default function VerdictCard({
     // 2. Kondisi Belum Ada Masukan
     if (!result || !result.data) {
         return (
-            <section className={`${panelClass} min-h-[420px]`}>
+            <section className={`${panelClass} min-h-[320px] sm:min-h-[420px]`}>
                 <PanelHeader subtitle="Pola bahasa dan penjelasan model" />
 
-                <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+                <div className="flex flex-1 flex-col items-center justify-center px-5 py-8 sm:px-6 sm:py-10 text-center">
                     <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200 bg-white text-emerald-700 shadow-sm">
                         <AIAnalysisIcon className="h-9 w-9" />
                     </span>
-                    <h3 className="text-xl font-semibold text-emerald-950">
+                    <h3 className="text-lg sm:text-xl font-semibold text-emerald-950">
                         Hasil akan muncul di sini
                     </h3>
-                    <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600">
+                    <p className="mt-2.5 sm:mt-3 max-w-sm text-xs sm:text-sm leading-relaxed text-slate-600">
                         Tambahkan berita melalui panel input. Untuk gambar,
                         periksa teks hasil OCR sebelum memilih Analisis Sekarang.
                     </p>
                 </div>
 
-                <footer className="border-t border-emerald-200/70 bg-white/60 px-6 py-4 text-xs leading-relaxed text-slate-600">
+                <footer className="border-t border-emerald-200/70 bg-white/60 px-4 py-3.5 sm:px-6 sm:py-4 text-xs leading-relaxed text-slate-600">
                     Hasil menunjukkan kemiripan pola bahasa, bukan pembuktian
                     kebenaran berita.
                 </footer>
@@ -351,25 +351,25 @@ export default function VerdictCard({
         <section className={panelClass}>
             <PanelHeader subtitle="Pola bahasa dan penjelasan model" />
 
-            <div className="space-y-5 p-5 sm:p-6">
+            <div className="space-y-4 p-4 sm:space-y-5 sm:p-6">
 
                 {/* LAPIS 1: KEPUTUSAN MODEL & KONSENSUS SUARA */}
-                <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 shadow-sm ${theme.bg}`}>
+                <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:p-4 shadow-sm ${theme.bg}`}>
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="rounded-xl bg-white/90 p-2 shadow-xs">
-                            <IconVerdict className="h-6 w-6" />
+                        <div className="shrink-0 rounded-xl bg-white/90 p-2 shadow-xs">
+                            <IconVerdict className="h-5 w-5 sm:h-6 sm:w-6" />
                         </div>
                         <div className="min-w-0">
                             <span className="block text-[11px] font-semibold opacity-70">
                                 Keputusan model {topic ? `• Topik: ${topic}` : ""}
                             </span>
-                            <h3 className="text-xl font-black leading-tight tracking-tight">
+                            <h3 className="text-lg sm:text-xl font-black leading-tight tracking-tight break-words">
                                 {theme.label}
                             </h3>
                         </div>
                     </div>
 
-                    <div className="shrink-0 text-right">
+                    <div className="shrink-0 text-left sm:text-right">
                         <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${theme.badge}`}>
                             {theme.badgeText}
                         </span>
@@ -381,7 +381,7 @@ export default function VerdictCard({
                                 {consensusLabel}
                             </p>
                         )}
-                        <p className="mt-1 flex items-center justify-end gap-1 font-mono text-[10px] opacity-70">
+                        <p className="mt-1 flex items-center justify-start sm:justify-end gap-1 font-mono text-[10px] opacity-70">
                             <Clock className="h-3 w-3" /> {latencyStr}
                         </p>
                     </div>
@@ -389,11 +389,11 @@ export default function VerdictCard({
 
                 {/* Peringatan Pemotongan Teks Transparan */}
                 {(isTruncated || truncationUnknown) && (
-                    <div className="space-y-2 rounded-2xl border border-amber-300/80 bg-amber-50 p-4">
+                    <div className="space-y-2 rounded-2xl border border-amber-300/80 bg-amber-50 p-3.5 sm:p-4">
                         <div className="flex items-start gap-2.5">
                             <Scissors className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                            <div className="flex-1">
-                                <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <h4 className="text-xs font-bold text-amber-900">
                                         {isTruncated
                                             ? "Naskah berita terpotong untuk analisis"
@@ -495,7 +495,7 @@ export default function VerdictCard({
                                 type="button"
                                 onClick={onRequestExplanation}
                                 disabled={!canAct}
-                                className="shrink-0 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:opacity-40"
+                                className="w-full sm:w-auto shrink-0 rounded-xl bg-emerald-800 px-4 py-2.5 sm:py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 disabled:opacity-40"
                             >
                                 {limeError ? "Coba lagi" : "Tampilkan penjelasan"}
                             </button>

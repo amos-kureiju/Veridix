@@ -6,6 +6,7 @@ import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import UserNotifications from "./UserNotifications";
 import {
     ChevronDown,
+    Menu,
     UserCircle,
     Settings,
     LogOut,
@@ -35,6 +36,7 @@ export default function UserTopbar({
     guest = false,
     sessionError = false,
     aiStatus = "ready",
+    onToggleSidebar,
     onLogout,
     overlay = false,
 }: UserTopbarProps) {
@@ -69,22 +71,33 @@ export default function UserTopbar({
     const routeInfo = getRouteInfo();
 
     return (
-        // Tinggi 71px disamakan dengan header sidebar supaya garis pemisah keduanya sejajar
+        // Tinggi 64px di mobile dan 71px di sm+ supaya sejajar dengan header sidebar di desktop
         <header
-            className={`${overlay ? "absolute top-0 inset-x-0" : "relative"} z-30 w-full h-[71px] px-6 flex items-center justify-between select-none shrink-0 text-slate-600 font-sans border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]`}
+            className={`${overlay ? "absolute top-0 inset-x-0" : "relative"} z-30 w-full h-[64px] sm:h-[71px] px-3.5 sm:px-6 flex items-center justify-between gap-2 select-none shrink-0 text-slate-600 font-sans border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]`}
         >
             {/* Kilau kaca: terang di atas, memudar ke bawah */}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/40 via-white/5 to-transparent" />
 
-            {/* Sisi Kiri: Pembatas + Judul Halaman */}
-            <div className="relative flex items-center gap-4">
-                <span className="h-8 w-px bg-emerald-900/10" />
-                <div className="leading-tight">
-                    <h1 className="text-sm sm:text-base font-extrabold tracking-wider uppercase text-emerald-950 italic">
+            {/* Sisi Kiri: Tombol Menu Mobile + Pembatas + Judul Halaman */}
+            <div className="relative flex min-w-0 items-center gap-2.5 sm:gap-4">
+                {onToggleSidebar && (
+                    <button
+                        type="button"
+                        onClick={onToggleSidebar}
+                        aria-label="Buka menu navigasi"
+                        title="Menu navigasi"
+                        className="inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-white/55 text-emerald-950 backdrop-blur-md transition hover:bg-white/80"
+                    >
+                        <Menu className="h-4.5 w-4.5" />
+                    </button>
+                )}
+                <span className="hidden md:block h-8 w-px bg-emerald-900/10 shrink-0" />
+                <div className="min-w-0 leading-tight">
+                    <h1 className="truncate text-xs sm:text-base font-extrabold tracking-wider uppercase text-emerald-950 italic">
                         {routeInfo.heading}
                     </h1>
                     {routeInfo.sub && (
-                        <p className="text-[10px] text-slate-500 font-medium hidden md:block">
+                        <p className="text-[10px] text-slate-500 font-medium hidden md:block truncate">
                             {routeInfo.sub}
                         </p>
                     )}
@@ -92,7 +105,7 @@ export default function UserTopbar({
             </div>
 
             {/* Sisi Kanan: Status AI + Notifikasi + Profil */}
-            <div className="relative flex items-center gap-3 sm:gap-4">
+            <div className="relative flex shrink-0 items-center gap-2 sm:gap-4">
 
                 {/* Status AI Badge */}
                 <div className="hidden items-center gap-2.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-emerald-700 shadow-sm backdrop-blur-md sm:flex">
@@ -118,7 +131,7 @@ export default function UserTopbar({
                 </div>
 
                 {!guest && !userId ? (
-                    <span role="status" className="text-xs font-medium text-slate-600">
+                    <span role="status" className="text-[11px] sm:text-xs font-medium text-slate-600 truncate max-w-[130px] sm:max-w-none">
                         {sessionError ? "Sesi belum terverifikasi" : "Memeriksa sesi…"}
                     </span>
                 ) : (
@@ -142,7 +155,7 @@ export default function UserTopbar({
                             <button
                                 type="button"
                                 onClick={() => { setAccountOpen(!accountOpen); setNotifOpen(false); }}
-                                className="flex items-center gap-2.5 p-1 pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
+                                className="flex items-center gap-1.5 sm:gap-2.5 p-1 pr-2 sm:pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
                             >
                                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
                                     {guest ? "G" : userName?.charAt(0)}

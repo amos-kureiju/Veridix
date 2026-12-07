@@ -178,12 +178,12 @@ export default function AdminProfilePage() {
         <div className="max-w-5xl space-y-6">
 
             {/* ── Kartu profil utama ── */}
-            <section className={`${cardClass} relative overflow-hidden p-6`}>
+            <section className={`${cardClass} relative overflow-hidden p-4 sm:p-6`}>
                 <div className="pointer-events-none absolute -top-16 -right-10 h-48 w-72 rounded-full bg-emerald-300/30 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-64 rounded-full bg-teal-200/30 blur-3xl" />
 
-                <div className="relative flex flex-wrap items-center gap-5">
-                    <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-extrabold text-3xl shadow-[0_10px_24px_-10px_rgba(16,185,129,0.7)] shrink-0">
+                <div className="relative flex flex-wrap items-center gap-4 sm:gap-5">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-extrabold text-2xl sm:text-3xl shadow-[0_10px_24px_-10px_rgba(16,185,129,0.7)] shrink-0">
                         {name.charAt(0).toUpperCase()}
                     </div>
 
@@ -208,8 +208,8 @@ export default function AdminProfilePage() {
             <div className="grid lg:grid-cols-3 gap-6 items-start">
 
                 {/* Kolom kiri */}
-                <div className="space-y-6">
-                    <section className={`${cardClass} p-5`}>
+                <div className="space-y-5 sm:space-y-6">
+                    <section className={`${cardClass} p-4 sm:p-5`}>
                         <h3 className="text-sm font-extrabold text-emerald-950 mb-4">Informasi Akun</h3>
                         <div className="divide-y divide-emerald-900/10">
                             {infoRows.map(({ icon: Icon, label, value }) => (
@@ -226,7 +226,7 @@ export default function AdminProfilePage() {
                         </div>
                     </section>
 
-                    <section className={`${cardClass} p-5`}>
+                    <section className={`${cardClass} p-4 sm:p-5`}>
                         <div className="flex items-center gap-2 mb-3">
                             <Lightbulb className="w-4 h-4 text-emerald-600" strokeWidth={1.75} />
                             <h3 className="text-sm font-extrabold text-emerald-950">Tips Keamanan</h3>
@@ -243,9 +243,9 @@ export default function AdminProfilePage() {
                 </div>
 
                 {/* Kolom kanan: ganti password */}
-                <section id="password" className={`${cardClass} scroll-mt-28 p-6 lg:col-span-2`}>
-                    <div className="flex items-center gap-3 pb-5 mb-5 border-b border-emerald-900/10">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                <section id="password" className={`${cardClass} scroll-mt-28 p-4 sm:p-6 lg:col-span-2`}>
+                    <div className="flex items-center gap-3 pb-4 sm:pb-5 mb-4 sm:mb-5 border-b border-emerald-900/10">
+                        <div className="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
                             <KeyRound className="w-5 h-5" strokeWidth={1.75} />
                         </div>
                         <div className="leading-tight">
@@ -360,7 +360,7 @@ export default function AdminProfilePage() {
                             </div>
                         )}
 
-                        <div className="flex items-center justify-end gap-3 pt-1">
+                        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
                             <button
                                 type="button"
                                 onClick={resetForm}

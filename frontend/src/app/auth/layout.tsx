@@ -182,8 +182,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 </div>
             </aside>
 
-            {/* ============ PANEL KANAN (form, tidak diubah) ============ */}
-            <main className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-white via-emerald-50/60 to-white px-6 py-6 sm:px-10">
+            {/* ============ PANEL KANAN (form, responsif mobile) ============ */}
+            <main className="relative flex min-h-screen supports-[min-height:100dvh]:min-h-[100dvh] flex-col overflow-hidden bg-gradient-to-br from-white via-emerald-50/60 to-white px-4 py-5 sm:px-10 sm:py-6">
 
                 {/* Glow lembut yang bergerak pelan */}
                 <div className="pointer-events-none absolute inset-0">
@@ -200,18 +200,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                     </Link>
                 </div>
 
-                <div className="relative flex flex-1 flex-col items-center justify-center py-8">
+                <div className="relative flex flex-1 flex-col items-center justify-center py-5 sm:py-8">
                     <div className="auth-fade-up" style={delay(150)}>
-                        <div className="auth-float flex h-20 w-20 items-center justify-center rounded-3xl border border-white/20 bg-gradient-to-br from-[#0a2b23] to-[#0f4a39] p-3.5 shadow-xl shadow-emerald-900/25 ring-1 ring-emerald-500/30">
+                        <div className="auth-float flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-3xl border border-white/20 bg-gradient-to-br from-[#0a2b23] to-[#0f4a39] p-3 sm:p-3.5 shadow-xl shadow-emerald-900/25 ring-1 ring-emerald-500/30">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src="/logo.png" alt="VERIDIX Logo" className="h-full w-full object-contain" />
                         </div>
                     </div>
-                    <p className="auth-fade-up mt-3 text-lg font-extrabold tracking-[0.25em] text-emerald-950 lg:hidden" style={delay(220)}>
+                    <p className="auth-fade-up mt-3 text-base sm:text-lg font-extrabold tracking-[0.25em] text-emerald-950 lg:hidden" style={delay(220)}>
                         VERIDIX
                     </p>
 
-                    <div className="auth-fade-up mt-8 w-full max-w-md" style={delay(300)}>
+                    <div className="auth-fade-up mt-6 sm:mt-8 w-full max-w-md" style={delay(300)}>
                         {children}
                     </div>
                 </div>

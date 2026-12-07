@@ -32,15 +32,15 @@ export default function AdminLogsPage() {
 
             {/* 2. PERBAIKAN: Tampilkan pesan error transparan jika log gagal dimuat */}
             {logsError ? (
-                <div className="bg-rose-50 border border-rose-200/80 rounded-2xl p-4 text-xs text-rose-800 flex items-center justify-between shadow-2xs">
-                    <div className="flex items-center gap-2">
+                <div className="bg-rose-50 border border-rose-200/80 rounded-2xl p-4 text-xs text-rose-800 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                    <div className="flex items-center gap-2 min-w-0">
                         <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                         <span><strong>Gagal memuat log audit:</strong> {logsError}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => reload()}
-                        className="font-bold underline hover:text-rose-950 cursor-pointer ml-3 shrink-0"
+                        className="font-bold underline hover:text-rose-950 cursor-pointer shrink-0"
                     >
                         Coba Lagi
                     </button>

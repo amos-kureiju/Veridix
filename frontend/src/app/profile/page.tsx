@@ -206,7 +206,7 @@ export default function ProfilePage() {
                     {/* ========================================================= */}
                     {/* KOLOM KIRI: KARTU IDENTITAS VISUAL (4 COLUMNS)            */}
                     {/* ========================================================= */}
-                    <div className="lg:col-span-4 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xs flex flex-col items-center text-center space-y-4">
+                    <div className="lg:col-span-4 bg-white border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-2xs flex flex-col items-center text-center space-y-4">
 
                         {/* Avatar dengan Tombol Kamera */}
                         <div className="relative my-2">
@@ -235,9 +235,9 @@ export default function ProfilePage() {
                         </div>
 
                         {/* Nama & Email */}
-                        <div className="leading-tight">
-                            <h2 className="text-base font-bold text-slate-900">{currentName}</h2>
-                            <p className="text-xs text-slate-400 mt-0.5 font-mono">{currentEmail}</p>
+                        <div className="w-full min-w-0 leading-tight">
+                            <h2 className="text-base font-bold text-slate-900 break-words">{currentName}</h2>
+                            <p className="text-xs text-slate-400 mt-0.5 font-mono break-all">{currentEmail}</p>
                         </div>
 
                         {/* Role Badge */}
@@ -321,8 +321,8 @@ export default function ProfilePage() {
                     <div className="lg:col-span-8 space-y-6">
 
                         {/* 1. FORM INFORMASI AKUN */}
-                        <form onSubmit={handleSaveProfile} className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-5">
-                            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <form onSubmit={handleSaveProfile} className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
                                 <div>
                                     <h3 className="text-sm font-bold text-slate-900">Informasi Akun</h3>
                                     <p className="text-xs text-slate-400 mt-0.5">Perbarui nama pengguna Anda.</p>
@@ -379,7 +379,7 @@ export default function ProfilePage() {
                                 <button
                                     type="submit"
                                     disabled={!canEdit}
-                                    className="flex items-center gap-1.5 px-4 py-2.5 bg-[#0b2520] hover:bg-[#133730] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs rounded-xl shadow-xs transition"
+                                    className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0b2520] hover:bg-[#133730] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs rounded-xl shadow-xs transition"
                                 >
                                     <Save className="w-3.5 h-3.5" />
                                     <span>Simpan Perubahan</span>
@@ -389,7 +389,7 @@ export default function ProfilePage() {
 
                         {/* 2. PENAUTAN AKUN GOOGLE (KHUSUS USER BIASA YANG SUDAH LOGIN) */}
                         {!isGuest && isStandardUser && (
-                            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-4">
+                            <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-4">
                                 <div className="pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <h3 className="text-sm font-bold text-slate-900">Tautan Akun Google</h3>
@@ -466,8 +466,8 @@ export default function ProfilePage() {
 
                         {/* 3. FORM KEAMANAN & SANDI (KONDISIONAL BERDASARKAN has_password) */}
                         {hasPassword ? (
-                            <form onSubmit={handleChangePassword} className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-5">
-                                <div className="pb-3 border-b border-slate-100 flex items-center justify-between">
+                            <form onSubmit={handleChangePassword} className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-5">
+                                <div className="pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                     <div>
                                         <h3 className="text-sm font-bold text-slate-900">Keamanan & Sandi</h3>
                                         <p className="text-xs text-slate-400 mt-0.5">Pastikan akun Anda dilindungi kombinasi kata sandi yang kuat.</p>
@@ -532,7 +532,7 @@ export default function ProfilePage() {
                                     <button
                                         type="submit"
                                         disabled={!canEdit}
-                                        className="flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs rounded-xl shadow-xs transition"
+                                        className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs rounded-xl shadow-xs transition"
                                     >
                                         <KeyRound className="w-3.5 h-3.5" />
                                         <span>Perbarui Kata Sandi</span>
@@ -540,7 +540,7 @@ export default function ProfilePage() {
                                 </div>
                             </form>
                         ) : (
-                            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-3">
+                            <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-3">
                                 <div className="pb-3 border-b border-slate-100">
                                     <h3 className="text-sm font-bold text-slate-900">Keamanan & Sandi</h3>
                                     <p className="text-xs text-slate-400 mt-0.5">Pengelolaan kata sandi akun.</p>

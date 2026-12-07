@@ -280,11 +280,11 @@ export default function GoogleSignInButton({
                     aria-disabled={disabled || initializing}
                     inert={!ready || disabled || initializing}
                     style={{ display: ready ? undefined : "none" }}
-                    className={`w-full flex justify-center transition-opacity duration-200 ${disabled ? "opacity-50 pointer-events-none select-none cursor-not-allowed" : "opacity-100"}`}
+                    className={`w-full max-w-full overflow-hidden flex justify-center transition-opacity duration-200 ${disabled ? "opacity-50 pointer-events-none select-none cursor-not-allowed" : "opacity-100"}`}
                 />
             </div>
             {notification && (
-                <div role="alert" className="fixed bottom-5 right-5 z-50 flex max-w-sm items-start gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-sm text-slate-700 shadow-lg">
+                <div role="alert" className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex sm:max-w-sm items-start gap-3 rounded-2xl border border-amber-200 bg-white p-4 text-sm text-slate-700 shadow-lg">
                     <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <span>{notification}</span>
                     <button type="button" aria-label="Tutup notifikasi" onClick={() => setNotification(null)} className="shrink-0 rounded p-1 hover:bg-slate-100">

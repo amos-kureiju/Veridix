@@ -50,11 +50,11 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
     };
 
     return (
-        <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-3 sm:p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-xl border border-slate-200 animate-in fade-in zoom-in-95">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                     <h3 id="feedback-title" className="text-sm font-bold text-slate-800">Koreksi Penilaian Model (Feedback)</h3>
-                    <button type="button" aria-label="Tutup umpan balik" onClick={close} disabled={submitting} className="text-slate-400 hover:text-slate-600 disabled:opacity-40">
+                    <button type="button" aria-label="Tutup umpan balik" onClick={close} disabled={submitting} className="shrink-0 p-1 text-slate-400 hover:text-slate-600 disabled:opacity-40">
                         <X className="w-4 h-4" />
                     </button>
                 </div>
@@ -64,7 +64,7 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
                 </p>
 
                 {/* Pilihan Dua Tombol Besar */}
-                <div className="grid grid-cols-2 gap-3 mt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mt-4">
                     <button
                         type="button"
                         onClick={() => setClaim("BERPOLA HOAKS")}
@@ -74,7 +74,7 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
                                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                     >
-                        <XCircle className="w-4 h-4 text-rose-500" />
+                        <XCircle className="w-4 h-4 shrink-0 text-rose-500" />
                         Menurut saya BERPOLA HOAKS
                     </button>
 
@@ -87,7 +87,7 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
                                 : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                     >
-                        <CheckCircle className="w-4 h-4 text-emerald-500" />
+                        <CheckCircle className="w-4 h-4 shrink-0 text-emerald-500" />
                         Menurut saya TIDAK BERPOLA HOAKS
                     </button>
                 </div>
@@ -110,12 +110,12 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
                 {error && <p role="alert" className="mt-3 text-xs text-rose-600">{error}</p>}
 
                 {/* Tombol Kirim */}
-                <div className="mt-5 flex gap-2 justify-end">
+                <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
                     <button
                         type="button"
                         onClick={close}
                         disabled={submitting}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition disabled:opacity-40"
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition disabled:opacity-40"
                     >
                         Batal
                     </button>
@@ -123,7 +123,7 @@ export default function FeedbackModal({ onClose, onSubmit }: FeedbackModalProps)
                         type="button"
                         onClick={submit}
                         disabled={submitting}
-                        className="px-5 py-2 text-xs font-semibold bg-[#0b2520] hover:bg-[#133730] text-white rounded-xl transition shadow-xs disabled:opacity-40"
+                        className="w-full sm:w-auto px-5 py-2.5 sm:py-2 text-xs font-semibold bg-[#0b2520] hover:bg-[#133730] text-white rounded-xl transition shadow-xs disabled:opacity-40"
                     >
                         {submitting ? "Mengirim..." : "Kirim Masukan"}
                     </button>

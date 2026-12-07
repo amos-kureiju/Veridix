@@ -48,8 +48,8 @@ export default function AdminFeedbackPage() {
     }, [loadData]);
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
+        <div className="space-y-6 pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-bold text-slate-900">Kurasi Sanggahan & Korpus Retraining</h2>
                     <p className="text-xs text-slate-500 mt-1">
@@ -60,7 +60,7 @@ export default function AdminFeedbackPage() {
                     type="button"
                     onClick={loadData}
                     disabled={loading}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                    className="self-start sm:self-auto shrink-0 flex items-center gap-1.5 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                     <span>Segarkan Data</span>

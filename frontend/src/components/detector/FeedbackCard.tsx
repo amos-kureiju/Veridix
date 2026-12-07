@@ -67,12 +67,12 @@ export default function FeedbackCard({ item }: FeedbackCardProps) {
     const isUserFact = isExactFact(item.user_claim);
 
     return (
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-md transition-all space-y-4 font-sans">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] hover:shadow-md transition-all space-y-4 font-sans">
 
             {/* 1. Header Kartu: ID Masukan, Waktu, dan Status Peninjauan */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60 font-mono">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs min-w-0">
+                    <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/60 font-mono break-all">
                         #{item.id}
                     </span>
                     <span className="text-slate-300">•</span>

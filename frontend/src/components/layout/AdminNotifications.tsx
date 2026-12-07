@@ -146,7 +146,7 @@ export default function AdminNotifications({ open, onToggle, onClose }: AdminNot
 
             {open && (
                 <section id="admin-notifications" aria-labelledby="admin-notifications-title"
-                    className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white bg-white/95 text-xs text-slate-700 shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 backdrop-blur-2xl">
+                    className="fixed inset-x-3 top-[70px] z-50 w-auto overflow-hidden rounded-2xl border border-white bg-white/95 text-xs text-slate-700 shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 backdrop-blur-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-2rem)]">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 px-4 py-3">
                         <h2 id="admin-notifications-title" className="font-bold text-emerald-950">Notifikasi</h2>
                         {visibleUnread.length > 0 && (

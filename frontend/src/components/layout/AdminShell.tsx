@@ -9,6 +9,7 @@ import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import {
     Search,
     ChevronDown,
+    Menu,
     UserCircle,
     KeyRound,
     LogOut,
@@ -29,6 +30,7 @@ export default function AdminShell({ children }: AdminShellProps) {
     const { user, logout } = useAuth();
     const { state: modelRules } = useAdminModelRules();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [accountOpen, setAccountOpen] = useState(false);
     const notifRef = useRef<HTMLDivElement>(null);
@@ -52,6 +54,19 @@ export default function AdminShell({ children }: AdminShellProps) {
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    useEffect(() => {
+        setMobileSidebarOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileSidebarOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setMobileSidebarOpen(false);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [mobileSidebarOpen]);
+
     // Otomatis tentukan judul header admin berdasarkan rute aktif
     const getPageTitle = () => {
         if (pathname === "/admin") return "OVERVIEW";
@@ -65,40 +80,59 @@ export default function AdminShell({ children }: AdminShellProps) {
     };
 
     return (
-        // Mengunci layar 100vh agar topbar admin tidak tenggelam saat di-scroll
-        <div className="flex h-screen w-full bg-[#f8fafc] text-slate-800 overflow-hidden font-sans select-none">
+        // Mengunci layar 100dvh agar topbar admin tidak tenggelam saat di-scroll di ponsel
+        <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#f8fafc] text-slate-800 overflow-hidden font-sans select-none">
 
-            {/* 1. Sidebar Khusus Admin (tombol kecilkan ada di sidebar, state dikontrol dari sini) */}
+            {mobileSidebarOpen && (
+                <div
+                    aria-hidden="true"
+                    onClick={() => setMobileSidebarOpen(false)}
+                    className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs md:hidden"
+                />
+            )}
+
+            {/* 1. Sidebar Khusus Admin (off-canvas drawer di mobile, permanen di md+) */}
             <AdminSidebar
                 onLogout={logout}
                 collapsed={sidebarCollapsed}
                 onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+                mobileOpen={mobileSidebarOpen}
+                onCloseMobile={() => setMobileSidebarOpen(false)}
                 userName={adminName}
                 userRole={adminRole}
             />
 
             {/* 2. Kompartemen Kanan (relative: topbar menumpuk di atas konten supaya blur terlihat) */}
-            <div className="relative flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
+            <div className="relative flex-1 flex flex-col h-full min-w-0 overflow-hidden">
 
                 {/* TOPBAR ADMIN — kaca bening + blur kuat */}
-                <header className="absolute top-0 inset-x-0 z-30 h-[71px] px-8 flex items-center justify-between select-none text-slate-600 border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]">
+                <header className="absolute top-0 inset-x-0 z-30 h-[64px] sm:h-[71px] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 select-none text-slate-600 border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]">
 
                     {/* Kilau kaca: terang di atas, memudar ke bawah */}
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/40 via-white/5 to-transparent" />
 
-                    {/* Sisi Kiri: Pembatas + Judul Halaman */}
-                    <div className="relative flex items-center gap-4">
-                        <span className="h-8 w-px bg-emerald-900/10" />
-                        <h1 className="text-sm sm:text-base font-extrabold tracking-wider uppercase text-emerald-950 italic">
+                    {/* Sisi Kiri: Menu Mobile + Pembatas + Judul Halaman */}
+                    <div className="relative flex min-w-0 items-center gap-2.5 sm:gap-4">
+                        <button
+                            type="button"
+                            onClick={() => setMobileSidebarOpen((prev) => !prev)}
+                            aria-label="Buka menu navigasi admin"
+                            title="Menu navigasi admin"
+                            className="inline-flex md:hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/60 bg-white/55 text-emerald-950 backdrop-blur-md transition hover:bg-white/80"
+                        >
+                            <Menu className="h-4.5 w-4.5" />
+                        </button>
+                        <span className="hidden md:block h-8 w-px bg-emerald-900/10 shrink-0" />
+                        <h1 className="truncate text-xs sm:text-base font-extrabold tracking-wider uppercase text-emerald-950 italic">
                             {getPageTitle()}
                         </h1>
                     </div>
 
                     {/* Sisi Kanan: Search Bar + Model Status + Notifikasi + Profil Admin */}
-                    <div className="relative flex items-center gap-3 sm:gap-4">
+                    <div className="relative flex shrink-0 items-center gap-2 sm:gap-4">
 
                         {/* Input Pencarian Global Admin */}
-                        <div className="relative hidden md:block w-64">
+                        <div className="relative hidden xl:block w-64">
                             <Search className="w-3.5 h-3.5 text-emerald-600/70 absolute left-3 top-1/2 -translate-y-1/2" />
                             <input
                                 type="text"
@@ -108,11 +142,11 @@ export default function AdminShell({ children }: AdminShellProps) {
                         </div>
 
                         {/* Identitas model pada konfigurasi server */}
-                        <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
+                        <div className="hidden sm:flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-white text-emerald-800 shadow-[0_2px_8px_rgba(6,95,70,0.06)]">
                                 <AIAnalysisIcon className="h-6 w-6 stroke-[2.2]" />
                             </span>
-                            <span>{modelRules.status === "ready" ? modelRules.data.model_label : "Aturan model"}</span>
+                            <span className="max-w-[160px] truncate">{modelRules.status === "ready" ? modelRules.data.model_label : "Aturan model"}</span>
                         </div>
 
                         {/* Notifikasi Admin */}
@@ -124,14 +158,14 @@ export default function AdminShell({ children }: AdminShellProps) {
                             />
                         </div>
 
-                        <div className="h-6 w-px bg-emerald-900/10" />
+                        <div className="hidden sm:block h-6 w-px bg-emerald-900/10" />
 
                         {/* Profil Admin — klik untuk detail akun */}
                         <div className="relative" ref={accountRef}>
                             <button
                                 type="button"
                                 onClick={() => { setAccountOpen((prev) => !prev); setNotifOpen(false); }}
-                                className="flex items-center gap-2.5 p-1 pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
+                                className="flex items-center gap-1.5 sm:gap-2.5 p-1 pr-2 sm:pr-2.5 rounded-xl hover:bg-white/60 border border-transparent hover:border-white transition group"
                             >
                                 <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-bold text-xs shadow-sm">
                                     {adminInitial}
@@ -144,7 +178,7 @@ export default function AdminShell({ children }: AdminShellProps) {
                             </button>
 
                             {accountOpen && (
-                                <div className="absolute right-0 mt-2 w-64 bg-white/90 backdrop-blur-2xl border border-white rounded-2xl shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 p-1.5 text-xs text-slate-700 z-50">
+                                <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white/90 backdrop-blur-2xl border border-white rounded-2xl shadow-xl shadow-emerald-900/15 ring-1 ring-emerald-900/5 p-1.5 text-xs text-slate-700 z-50">
                                     {/* Detail akun admin */}
                                     <div className="flex items-center gap-3 px-3 py-3 border-b border-emerald-900/10 mb-1">
                                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 border border-white/80 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
@@ -195,7 +229,7 @@ export default function AdminShell({ children }: AdminShellProps) {
                 </header>
 
                 {/* 3. AREA KONTEN — pt diberi ruang setinggi topbar; konten bergulir di bawah kaca */}
-                <main className="flex-1 overflow-y-auto px-8 pt-[95px] pb-6 space-y-6">
+                <main className="flex-1 overflow-y-auto px-3.5 sm:px-6 lg:px-8 pt-[80px] sm:pt-[95px] pb-6 space-y-5 sm:space-y-6">
                     {children}
                 </main>
 

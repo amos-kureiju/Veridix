@@ -86,7 +86,7 @@ export default function SettingsPage() {
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-2 self-start sm:self-auto">
+                        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                             {savedMsg && (
                                 <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 animate-in fade-in">
                                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -144,7 +144,7 @@ export default function SettingsPage() {
                 )}
 
                 {/* KELOMPOK 1: TAMPILAN PENJELASAN HASIL */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+                <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
                     <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                         <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100 shrink-0">
                             <AIAnalysisIcon className="h-6 w-6" />
@@ -158,7 +158,7 @@ export default function SettingsPage() {
                     <div className="divide-y divide-slate-100 text-xs">
 
                         {/* Opsi 1: OCR (selalu aktif) */}
-                        <div className="py-4 flex items-center justify-between gap-4">
+                        <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
                             <div className="max-w-xl">
                                 <p className="font-bold text-slate-800">Pratinjau & Koreksi OCR (Human-in-the-Loop)</p>
                                 <p className="text-slate-500 text-[11px] mt-0.5 leading-relaxed">
@@ -203,7 +203,7 @@ export default function SettingsPage() {
                                     Atur jumlah batang per arah. Angka bobot tetap tampil untuk setiap kata yang disorot.
                                 </p>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 {([3, 5, 7] as const).map((num) => (
                                     <button
                                         key={num}
@@ -226,7 +226,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* KELOMPOK 2: NOTIFIKASI */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+                <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
                     <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                         <div className="w-9 h-9 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-100 shrink-0">
                             <Bell className="w-4.5 h-4.5" />
@@ -250,7 +250,7 @@ export default function SettingsPage() {
                 </div>
 
                 {/* KELOMPOK 3: EKSPOR & BAHASA */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-7 shadow-2xs space-y-6">
+                <div className="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-7 shadow-2xs space-y-5 sm:space-y-6">
                     <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                         <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-100 shrink-0">
                             <FileSpreadsheet className="w-4.5 h-4.5" />

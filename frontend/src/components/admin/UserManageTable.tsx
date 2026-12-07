@@ -135,9 +135,9 @@ export default function UserManageTable() {
     return (
         <div className="space-y-4">
             {/* Toolbar Pencarian, Filter, & Refresh */}
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs flex flex-wrap gap-3 justify-between items-center">
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="relative w-64 sm:w-72">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 shadow-2xs flex flex-wrap gap-3 justify-between items-center">
+                <div className="flex w-full sm:w-auto flex-wrap items-center gap-2.5">
+                    <div className="relative w-full sm:w-72">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
                             type="text"
@@ -157,7 +157,7 @@ export default function UserManageTable() {
                                 role: (e.target.value as "USER" | "ADMIN") || undefined,
                             })
                         }
-                        className="bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none"
+                        className="flex-1 sm:flex-none bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none"
                     >
                         <option value="">Semua Role</option>
                         <option value="USER">USER</option>
@@ -180,7 +180,7 @@ export default function UserManageTable() {
                                     val === "" ? undefined : val === "true",
                             });
                         }}
-                        className="bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none"
+                        className="flex-1 sm:flex-none bg-[#f8fafc] border border-slate-200 px-3 py-2 rounded-xl text-xs text-slate-700 focus:outline-none"
                     >
                         <option value="">Semua Status</option>
                         <option value="true">Aktif</option>
@@ -188,7 +188,7 @@ export default function UserManageTable() {
                     </select>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex w-full sm:w-auto flex-wrap items-center justify-between sm:justify-end gap-3">
                     <span className="text-xs text-slate-500">
                         {!hasLoaded && loading
                             ? "Total Pengguna: Memuat..."
@@ -260,16 +260,16 @@ export default function UserManageTable() {
             {/* Tabel Pengguna */}
             <div className="bg-white border border-slate-200/80 rounded-3xl shadow-2xs overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
+                    <table className="w-full min-w-[780px] text-left border-collapse text-xs">
                         <thead>
                             <tr className="border-b border-slate-100 bg-[#f8fafc] text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                <th className="py-3.5 px-6">Pengguna</th>
-                                <th className="py-3.5 px-6">Metode Masuk</th>
-                                <th className="py-3.5 px-6">Role</th>
-                                <th className="py-3.5 px-6">Analisis Tersimpan</th>
-                                <th className="py-3.5 px-6">Status Akun</th>
-                                <th className="py-3.5 px-6">Terdaftar Sejak</th>
-                                <th className="py-3.5 px-6 text-right">Aksi Kelola</th>
+                                <th className="py-3.5 px-4 sm:px-6">Pengguna</th>
+                                <th className="py-3.5 px-4 sm:px-6">Metode Masuk</th>
+                                <th className="py-3.5 px-4 sm:px-6">Role</th>
+                                <th className="py-3.5 px-4 sm:px-6">Analisis Tersimpan</th>
+                                <th className="py-3.5 px-4 sm:px-6">Status Akun</th>
+                                <th className="py-3.5 px-4 sm:px-6">Terdaftar Sejak</th>
+                                <th className="py-3.5 px-4 sm:px-6 text-right">Aksi Kelola</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -344,16 +344,16 @@ export default function UserManageTable() {
                                     const isAccountAdmin = u.role === "ADMIN";
                                     return (
                                         <tr key={u.id} className="hover:bg-slate-50/70 transition">
-                                            <td className="py-4 px-6">
+                                            <td className="py-4 px-4 sm:px-6">
                                                 <span className="font-bold text-slate-900 block">
                                                     {u.name || "Tanpa Nama"}
                                                 </span>
                                                 <span className="text-[11px] text-slate-400">{u.email}</span>
                                             </td>
-                                            <td className="py-4 px-6 text-slate-600">
+                                            <td className="py-4 px-4 sm:px-6 text-slate-600 whitespace-nowrap">
                                                 {getAuthMethodLabel(u)}
                                             </td>
-                                            <td className="py-4 px-6">
+                                            <td className="py-4 px-4 sm:px-6">
                                                 <span
                                                     className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${isAccountAdmin
                                                             ? "bg-slate-900 text-white"
@@ -363,10 +363,10 @@ export default function UserManageTable() {
                                                     {u.role}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 font-mono font-bold text-slate-700">
+                                            <td className="py-4 px-4 sm:px-6 font-mono font-bold text-slate-700">
                                                 {u.analysis_count}x
                                             </td>
-                                            <td className="py-4 px-6">
+                                            <td className="py-4 px-4 sm:px-6 whitespace-nowrap">
                                                 <span
                                                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${u.is_active
                                                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
@@ -376,10 +376,10 @@ export default function UserManageTable() {
                                                     {u.is_active ? "Aktif" : "Dinonaktifkan"}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 text-slate-400 text-[11px]">
+                                            <td className="py-4 px-4 sm:px-6 text-slate-400 text-[11px] whitespace-nowrap">
                                                 {formatRegisteredDate(u.created_at)}
                                             </td>
-                                            <td className="py-4 px-6 text-right whitespace-nowrap">
+                                            <td className="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
                                                 {isAccountAdmin ? (
                                                     <span
                                                         className="inline-flex items-center gap-1 text-[11px] text-slate-400"
@@ -432,7 +432,7 @@ export default function UserManageTable() {
 
                 {/* Pagination */}
                 {total !== null && total > 0 && (
-                    <div className="border-t border-slate-100 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                    <div className="border-t border-slate-100 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                         <span>
                             {users.length > 0
                                 ? `Menampilkan ${skip + 1}–${skip + users.length} dari ${total} akun`

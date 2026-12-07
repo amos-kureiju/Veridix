@@ -141,47 +141,47 @@ export default function Footer({
     ];
 
     return (
-        <footer className="mt-8 shrink-0 overflow-hidden rounded-[28px] border-2 border-white bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 p-2 shadow-[0_20px_60px_-32px_rgba(5,150,105,0.35)] sm:rounded-[32px] sm:p-3">
+        <footer className="mt-6 sm:mt-8 shrink-0 overflow-hidden rounded-[24px] border-2 border-white bg-gradient-to-br from-emerald-100 via-emerald-50 to-teal-100 p-2 shadow-[0_20px_60px_-32px_rgba(5,150,105,0.35)] sm:rounded-[32px] sm:p-3">
             {/* Informasi sesuai halaman */}
             <section
                 aria-labelledby="footer-info-title"
-                className="px-4 py-9 text-center sm:px-8 sm:py-12"
+                className="px-3.5 py-7 text-center sm:px-8 sm:py-12"
             >
                 <h2
                     id="footer-info-title"
-                    className="mx-auto max-w-xl text-2xl font-semibold leading-tight tracking-tight text-emerald-950 sm:text-3xl"
+                    className="mx-auto max-w-xl text-xl font-semibold leading-tight tracking-tight text-emerald-950 sm:text-3xl"
                 >
                     {info.title}
                 </h2>
 
-                <p className="mx-auto mt-3 max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
+                <p className="mx-auto mt-2.5 sm:mt-3 max-w-xl text-xs leading-relaxed text-slate-600 sm:text-sm">
                     {info.description}
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
                     <Link
                         href={guest ? "/auth/login" : "/"}
-                        className={`inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white shadow-md shadow-emerald-700/25 transition hover:bg-emerald-700 ${FOCUS_RING}`}
+                        className={`inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2.5 sm:px-5 text-xs font-semibold text-white shadow-md shadow-emerald-700/25 transition hover:bg-emerald-700 ${FOCUS_RING}`}
                     >
                         {guest ? "Masuk untuk analisis" : "Buka deteksi berita"}
-                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                     </Link>
 
                     <Link
                         href="/help"
-                        className={`inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-md shadow-emerald-900/10 ring-4 ring-white/50 transition hover:text-emerald-700 ${FOCUS_RING}`}
+                        className={`inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 sm:px-5 text-xs font-semibold text-slate-700 shadow-md shadow-emerald-900/10 ring-4 ring-white/50 transition hover:text-emerald-700 ${FOCUS_RING}`}
                     >
-                        <BookOpen aria-hidden="true" className="h-4 w-4" />
+                        <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" />
                         Panduan penggunaan
                     </Link>
                 </div>
             </section>
 
             {/* Panel identitas & navigasi */}
-            <div className="rounded-3xl bg-white/75 p-5 backdrop-blur-sm sm:p-7">
-                <div className="grid gap-8 lg:grid-cols-[1.3fr_1fr_1fr] lg:gap-10">
+            <div className="rounded-3xl bg-white/75 p-4 backdrop-blur-sm sm:p-7">
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr] lg:gap-10">
                     {/* Identitas aplikasi */}
-                    <div className="max-w-sm">
+                    <div className="max-w-sm sm:col-span-2 lg:col-span-1">
                         <Link
                             href="/"
                             className={`inline-flex items-center gap-3 rounded-xl ${FOCUS_RING}`}

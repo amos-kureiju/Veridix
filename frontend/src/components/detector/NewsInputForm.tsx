@@ -243,10 +243,10 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
     }
 
     return (
-        <section className="relative flex min-h-[490px] min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-[#f1f8f4] to-slate-50 font-sans shadow-[0_12px_36px_rgba(6,78,59,0.07)]">
+        <section className="relative flex min-h-0 sm:min-h-[490px] min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-[#f1f8f4] to-slate-50 font-sans shadow-[0_12px_36px_rgba(6,78,59,0.07)]">
 
             {/* HEADER PANEL */}
-            <header className="flex items-center gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 px-5 py-4 text-white sm:px-6">
+            <header className="flex items-center gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 px-4 py-3.5 text-white sm:px-6 sm:py-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-emerald-100 ring-1 ring-white/15">
                     <FileText className="h-5 w-5" />
                 </span>
@@ -258,23 +258,23 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                 </div>
             </header>
 
-            <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+            <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
                 <div>
 
                     {/* 1. TAB SELEKSI: TEKS LANGSUNG VS UPLOAD GAMBAR */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-200/60 pb-4">
-                        <div role="tablist" className="flex flex-wrap gap-1.5 rounded-2xl border border-emerald-200/60 bg-emerald-100/50 p-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-emerald-200/60 pb-4">
+                        <div role="tablist" className="flex w-full sm:w-auto flex-wrap gap-1.5 rounded-2xl border border-emerald-200/60 bg-emerald-100/50 p-1">
                             <button
                                 type="button"
                                 role="tab"
                                 aria-selected={activeTab === "text"}
                                 onClick={() => selectTab("text")}
-                                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "text"
+                                className={`flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 sm:px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "text"
                                     ? "bg-emerald-900 text-white shadow-sm"
                                     : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
                                     }`}
                             >
-                                <FileText className="h-3.5 w-3.5" />
+                                <FileText className="h-3.5 w-3.5 shrink-0" />
                                 Teks Langsung
                             </button>
                             <button
@@ -282,12 +282,12 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                 role="tab"
                                 aria-selected={activeTab === "image"}
                                 onClick={() => selectTab("image")}
-                                className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "image"
+                                className={`flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 sm:px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "image"
                                     ? "bg-emerald-900 text-white shadow-sm"
                                     : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
                                     }`}
                             >
-                                <ImageIcon className="h-3.5 w-3.5" />
+                                <ImageIcon className="h-3.5 w-3.5 shrink-0" />
                                 Unggah Gambar (OCR)
                             </button>
                             {onAnalyzePages && (
@@ -296,12 +296,12 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                     role="tab"
                                     aria-selected={activeTab === "pages"}
                                     onClick={() => selectTab("pages")}
-                                    className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "pages"
+                                    className={`flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 sm:px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 ${activeTab === "pages"
                                         ? "bg-emerald-900 text-white shadow-sm"
                                         : "text-emerald-900/70 hover:bg-white/70 hover:text-emerald-950"
                                         }`}
                                 >
-                                    <Images className="h-3.5 w-3.5" />
+                                    <Images className="h-3.5 w-3.5 shrink-0" />
                                     Beberapa Gambar (OCR)
                                 </button>
                             )}
@@ -365,7 +365,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
                                                 if (loginRequired) onRequireLogin();
                                                 else fileInputRef.current?.click();
                                             }}
-                                            className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-400/60 bg-white/80 p-7 text-center transition hover:border-emerald-500 hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20"
+                                            className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-400/60 bg-white/80 p-5 sm:p-7 text-center transition hover:border-emerald-500 hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20"
                                         >
                                             <input
                                                 ref={fileInputRef}

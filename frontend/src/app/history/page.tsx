@@ -215,14 +215,14 @@ export default function HistoryPage() {
         <UserShell waitForSession>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-slate-500">Tinjau naskah yang dianalisis, hasil model, dan feedback Anda.</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                     {!isGuest && <button type="button" disabled={loading || !ready || !user} onClick={() => void reload()}
-                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-50">
-                        <RefreshCw className="h-4 w-4" />Muat ulang
+                        className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm disabled:opacity-50">
+                        <RefreshCw className="h-4 w-4 shrink-0" />Muat ulang
                     </button>}
                     <button type="button" disabled={!filtered.length} onClick={exportCSV}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#0b2520] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-                        <Download className="h-4 w-4" />Ekspor CSV
+                        className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl bg-[#0b2520] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                        <Download className="h-4 w-4 shrink-0" />Ekspor CSV
                     </button>
                 </div>
             </div>
@@ -233,7 +233,7 @@ export default function HistoryPage() {
             {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
             {notice?.scope === scope && <p role="status" className="text-sm text-emerald-800">{notice.message}</p>}
 
-            <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
+            <div className="grid gap-2.5 sm:gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-sm sm:grid-cols-2 md:grid-cols-4">
                 <div className="relative">
                     <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                     <input aria-label="Cari riwayat" placeholder="Cari naskah atau topik..." value={search}
@@ -255,39 +255,45 @@ export default function HistoryPage() {
             </div>
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[900px] text-left text-sm">
-                        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <table className="w-full md:min-w-[900px] text-left text-sm">
+                        <thead className="hidden md:table-header-group bg-slate-50 text-xs uppercase text-slate-500">
                             <tr>{["Teks Naskah", "Sub-Topik", "Indikasi Pola", "Konsensus AI", "Waktu", "Aksi"].map(title =>
                                 <th key={title} className="px-4 py-4">{title}</th>)}</tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {loading && !isGuest ? <tr><td colSpan={6} className="py-12 text-center text-slate-500">
+                        <tbody className="block md:table-row-group divide-y divide-slate-100">
+                            {loading && !isGuest ? <tr className="block md:table-row"><td colSpan={6} className="block md:table-cell py-12 text-center text-slate-500">
                                 <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Memuat riwayat...
-                            </td></tr> : !filtered.length ? <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-500">
+                            </td></tr> : !filtered.length ? <tr className="block md:table-row"><td colSpan={6} className="block md:table-cell px-4 py-12 text-center text-slate-500">
                                 {error ? "Riwayat belum dapat dimuat. Gunakan Muat ulang." : displayItems.length ? "Tidak ada riwayat yang cocok dengan filter." :
                                     "Belum ada riwayat. Analisis naskah melalui Deteksi Berita untuk memulai."}
                             </td></tr> : filtered.map(item => {
                                 const verdict = verdictOf(item);
                                 const Icon = verdict.icon;
-                                return <tr key={item.id} className="hover:bg-slate-50/70">
-                                    <td className="max-w-md px-4 py-4">
-                                        <span className="mb-1 inline-block rounded border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{sourceOf(item)}</span>
+                                return <tr key={item.id} className="block md:table-row p-4 md:p-0 space-y-2.5 md:space-y-0 hover:bg-slate-50/70">
+                                    <td className="block md:table-cell md:max-w-md md:px-4 md:py-4">
+                                        <span className="mb-1.5 md:mb-1 inline-block rounded border border-indigo-100 bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{sourceOf(item)}</span>
                                         <p className="line-clamp-2 whitespace-pre-wrap break-words text-slate-800">{textOf(item)}</p>
                                     </td>
-                                    <td className="px-4 py-4 text-slate-600">{item.political_topic || "Belum tersedia"}</td>
-                                    <td className="px-4 py-4"><span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold " + verdict.color}>
+                                    <td className="block md:table-cell md:px-4 md:py-4 text-xs md:text-sm text-slate-600">
+                                        <span className="font-semibold text-slate-400 md:hidden">Sub-topik: </span>{item.political_topic || "Belum tersedia"}
+                                    </td>
+                                    <td className="block md:table-cell md:px-4 md:py-4"><span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold " + verdict.color}>
                                         <Icon className="h-3.5 w-3.5 shrink-0" />{verdict.text}
                                     </span></td>
-                                    <td className="px-4 py-4 text-sm text-slate-600">{ratioOf(item)}</td>
-                                    <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-500">{dateOf(item.created_at)}</td>
-                                    <td className="px-4 py-4"><div className="flex items-center gap-2">
+                                    <td className="block md:table-cell md:px-4 md:py-4 text-xs md:text-sm text-slate-600">
+                                        <span className="font-semibold text-slate-400 md:hidden">Konsensus AI: </span>{ratioOf(item)}
+                                    </td>
+                                    <td className="block md:table-cell whitespace-nowrap md:px-4 md:py-4 text-xs text-slate-500">
+                                        <span className="font-semibold text-slate-400 md:hidden">Waktu: </span>{dateOf(item.created_at)}
+                                    </td>
+                                    <td className="block md:table-cell pt-1 md:pt-0 md:px-4 md:py-4"><div className="flex flex-wrap items-center gap-2">
                                         <button type="button" aria-label={"Detail riwayat " + item.id} onClick={() => void openDetail(item)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-100 md:border-transparent bg-emerald-50/50 md:bg-transparent px-3 py-2 md:px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
                                             <Eye className="h-4 w-4" />Detail
                                         </button>
                                         {!isGuest && <button type="button" aria-label={"Hapus riwayat " + item.id} onClick={() => setDeletion({ scope, row: item, pending: false, error: null })}
                                             disabled={Boolean(activeDeletion?.pending)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-100 md:border-transparent bg-rose-50/40 md:bg-transparent px-3 py-2 md:px-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50">
                                             <Trash2 className="h-4 w-4" />Hapus
                                         </button>}
                                     </div></td>
@@ -305,12 +311,12 @@ export default function HistoryPage() {
             {activeDetail && currentRow && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 backdrop-blur-xs sm:p-6">
                 <div ref={detailPanel} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Detail riwayat deteksi"
                     className="flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl focus:outline-none">
-                    <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
+                    <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
                         <div><h2 className="font-bold text-slate-800">Detail riwayat deteksi</h2>
                             <p className="mt-1 break-all text-xs text-slate-500">ID: {currentRow.id}</p></div>
-                        <button type="button" aria-label="Tutup detail" onClick={closeDetail} className="rounded-lg p-1.5 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+                        <button type="button" aria-label="Tutup detail" onClick={closeDetail} className="shrink-0 rounded-lg p-1.5 hover:bg-slate-100"><X className="h-5 w-5" /></button>
                     </div>
-                    <div className="space-y-5 overflow-y-auto p-5">
+                    <div className="space-y-4 sm:space-y-5 overflow-y-auto p-4 sm:p-5">
                         {isGuest && <p className="text-sm text-amber-800">Pratinjau demo. Data ini tidak berasal dari akun pengguna.</p>}
                         {activeDetail.loading && <p role="status" className="text-sm text-slate-500"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Memuat detail tersimpan...</p>}
                         {activeDetail.error && <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">

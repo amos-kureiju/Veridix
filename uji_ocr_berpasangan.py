@@ -109,6 +109,13 @@ DATASET_PASANGAN_DEFAULT = [
 ]
 
 
+def _jalur_ocr(jalur):
+    path = Path(jalur)
+    if any("lockbox" in bagian.casefold() for bagian in path.resolve().parts):
+        raise ValueError("Gunakan berkas OCR dan laporan di luar LOCKBOX.")
+    return path
+
+
 def validasi_manifest(dataset):
     if not isinstance(dataset, list) or not dataset:
         raise ValueError("Manifest harus berupa daftar kasus yang tidak kosong.")
@@ -120,6 +127,7 @@ def validasi_manifest(dataset):
             nilai = kasus.get(field)
             if not isinstance(nilai, str) or (field != "transkripsi_manual" and not nilai.strip()):
                 raise ValueError(f"Kasus ke-{nomor} memiliki field {field} tidak sah.")
+        _jalur_ocr(kasus["gambar"])
         for field in ("kategori", "deskripsi"):
             if field in kasus and not isinstance(kasus[field], str):
                 raise ValueError(f"Kasus ke-{nomor} memiliki field {field} tidak sah.")
@@ -133,9 +141,7 @@ def baca_pilot_ocr(jalur):
     from evaluasi_set_luar import baca_manifest
     from src.ml.pilot_preflight import GAYA_PILOT, KOLOM_PILOT, validasi_pilot
 
-    if any(bagian.casefold() == "lockbox" for bagian in jalur.resolve().parts):
-        raise ValueError("Gunakan manifest pilot eksternal.")
-    data = jalur.read_bytes()
+    data = _jalur_ocr(jalur).read_bytes()
     pilot = baca_manifest(data, pairs=False, by=KOLOM_PILOT)
     validasi_pilot(pilot)
     kelompok = pilot["group_id"].str.strip().str.casefold()
@@ -174,7 +180,7 @@ def validasi_hash_gambar(dataset):
         harapan = kasus.get("sha256_gambar")
         if not isinstance(harapan, str) or len(harapan) != 64:
             raise ValueError(f"SHA-256 gambar belum dicatat untuk {identitas}.")
-        aktual = sha256_file(Path(kasus["gambar"]))
+        aktual = sha256_file(_jalur_ocr(kasus["gambar"]))
         if harapan.casefold() != aktual:
             raise ValueError(f"SHA-256 gambar tidak cocok untuk {identitas}.")
         if aktual in hash_gambar:
@@ -394,6 +400,7 @@ def main(argv=None):
     output = args.output or Path(f"reports/ocr/evaluasi_berpasangan_{now:%Y%m%d_%H%M%S_%f}.json")
 
     try:
+        _jalur_ocr(output)
         pilot_sha = None
         if args.pilot_csv:
             pilot, pilot_sha = baca_pilot_ocr(args.pilot_csv)
@@ -404,7 +411,7 @@ def main(argv=None):
                     print(f"{gaya} | label={label} | calon OCR {', '.join(calon[:2])}")
                 return 0
         if args.dataset is not None:
-            manifest_bytes = args.dataset.read_bytes()
+            manifest_bytes = _jalur_ocr(args.dataset).read_bytes()
             dataset = json.loads(manifest_bytes)
         else:
             dataset = DATASET_PASANGAN_DEFAULT

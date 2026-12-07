@@ -164,6 +164,18 @@ Pemilihan dua calon ID pertama per sel menghasilkan daftar berikut dari manifest
 | Medsos, benar | `PLT_013`, `PLT_014` |
 | Medsos, keliru | `PLT_005`, `PLT_006` |
 
+### Pemeriksaan sebelum evaluasi final
+
+Pilot teks v1 sudah menghasilkan laporan untuk **40 klaim, 10 per sel**. Pra-pemeriksaan ulang menghasilkan byte yang sama dengan audit 4 Desember. Tujuh klaim di luar domain tetap tercatat. Gunakan laporan v1 untuk Bab 4. Berikut alur bukti yang masih perlu dilengkapi.
+
+| Bukti | Dari Notebook 07 | Ke Notebook 06 |
+|---|---|---|
+| Kamera HP fisik | Catat batal dan konfirmasi foto di **4.4**. Ekspor laporan kasus di **5.2**. | Pilih JSON melalui `RUN_SISTEM` di **8.1** dan lihat **8.2**. |
+| Latensi laptop–HP | Catat pasangan pengukuran Network dan simpan JSON lewat `WRITE_LATENSI_PERANGKAT` di **Bagian 6**. | Pilih JSON melalui `RUN_LATENSI_PERANGKAT` di **10.0**, lalu lihat **10.3**. |
+| Pilot OCR gambar sumber | Sediakan delapan gambar, transkripsi, dan SHA-256. Aktifkan `RUN_OCR_PREFLIGHT` di **Bagian 3** sebelum menjalankan evaluator OCR berpasangan. | **6.4** membaca laporan pilot OCR yang cocok dengan manifest. **9.6** menampilkan grafik CER/WER yang tersedia. |
+
+Persiapan ini memakai arsip validation dan pilot. Evaluasi LOCKBOX memerlukan pelaksanaan terpisah sesuai protokol. `uji_evaluator_final.py` saat ini memakai Train dan Validation untuk latihan evaluator. [Laporan pilot teks](../reports/pilot_40_klaim_v1.csv) · [Audit 4 Desember](../reports/audit_pra_pilot_sistem07_20261204_154024_662729.csv) · [Protokol](PROTOKOL_PRAREGISTRASI.md#113-model-paritas-historis-dan-status-lockbox)
+
 ## 6. Menyusun laporan Bab 4
 
 Untuk setiap **uji manual atau fungsional**, isi satu baris seperti di bawah. Cantumkan ID kasus dan perangkat uji. Gunakan input publik atau fixture. Saat membagikan notebook, keluarkan kredensial, token, identitas pribadi, atau isi naskah privat dari sel dan output.

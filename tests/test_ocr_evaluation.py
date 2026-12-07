@@ -263,6 +263,34 @@ class TestOCREvaluationMain(unittest.TestCase):
         ocr.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_cli_menolak_jalur_lockbox_sebelum_membaca_berkas(self):
+        paths = (
+            {"dataset": self.folder / "manifest_LOCKBOX.json"},
+            {"extra": ("--pilot-csv", str(self.folder / "pilot_LOCKBOX.csv"), "--cek-pilot")},
+            {"output": self.folder / "laporan_LOCKBOX.json"},
+        )
+        for args in paths:
+            with self.subTest(args=args), patch.object(Path, "read_bytes") as read, \
+                    self.engines() as (model, ocr), self.assertRaises(SystemExit) as failed:
+                self.invoke(**args)
+            self.assertEqual(failed.exception.code, 2)
+            read.assert_not_called()
+            model.assert_not_called()
+            ocr.assert_not_called()
+
+    def test_cli_menolak_gambar_lockbox_sebelum_hash_dan_ocr(self):
+        claims, images = self.pilot_fixture()
+        images[0]["gambar"] = str(self.folder / "lockbox" / "gambar.png")
+        self.save_manifest(images)
+        with patch.object(eval_module, "sha256_file") as hash_file, self.engines() as (model, ocr):
+            with self.assertRaises(SystemExit) as failed:
+                self.invoke(extra=("--pilot-csv", str(claims), "--cek-pilot"))
+        self.assertEqual(failed.exception.code, 2)
+        hash_file.assert_not_called()
+        model.assert_not_called()
+        ocr.assert_not_called()
+        self.assertFalse(self.output.exists())
+
     def test_synthetic_diagnostic_checks_hash_and_reports_category(self):
         case = dict(self.case("render"), kategori="render_sintetis", sha256_gambar="0" * 64)
         self.save_manifest([case])

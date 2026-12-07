@@ -42,7 +42,12 @@ def _validasi_tahap(ukuran, nama):
 
 
 def rekap_latensi_perangkat(laporan):
-    if laporan.get("schema_version") != 1 or laporan.get("scope") != "browser_network_laptop_hp":
+    if (
+        not isinstance(laporan, dict)
+        or type(laporan.get("schema_version")) is not int
+        or laporan["schema_version"] != 1
+        or laporan.get("scope") != "browser_network_laptop_hp"
+    ):
         raise ValueError("Pilih laporan pengukuran Network laptop dan HP.")
     if not _teks(laporan.get("backend_uji")) or not _hash_sah(laporan.get("sha256_gambar_acuan")):
         raise ValueError("Identitas backend uji dan hash gambar acuan harus tersedia.")
@@ -103,6 +108,18 @@ def rekap_latensi_perangkat(laporan):
             for x in hasil.values() for t in TAHAP
         ):
             alasan = "masih ada tahap tanpa bukti waktu atau HTTP 200 dari Network"
+        elif any(
+            x["tahap"]["ocr"].get("dapat_dinilai") is not True
+            or x["tahap"]["ocr"].get("teks_ocr_ada") is not True
+            for x in hasil.values()
+        ):
+            alasan = "teks OCR atau status dapat dinilai belum terkonfirmasi"
+        elif any(
+            x["tahap"]["analisis"].get("input_type") != "IMAGE"
+            or x["tahap"]["analisis"].get("process_status") not in ("dinilai", "ambigu")
+            for x in hasil.values()
+        ):
+            alasan = "hasil analisis dari sumber IMAGE belum terkonfirmasi"
         elif not hasil["laptop"].get("sha256_teks") or (
             hasil["laptop"]["sha256_teks"] != hasil["hp"].get("sha256_teks")
         ):

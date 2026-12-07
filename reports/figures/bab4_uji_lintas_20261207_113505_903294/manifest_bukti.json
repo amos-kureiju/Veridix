@@ -1,0 +1,272 @@
+{
+  "scope": "bukti_pengujian_tersimpan",
+  "dpi": 300,
+  "sumber": {
+    "ocr_acuan": {
+      "path": "reports/ocr/evaluasi_berpasangan_20261123_acuan_terverifikasi.json",
+      "sha256": "38cb0cb0d72cdb552ac274079aa3f51d572988b77ca92811d0570cd1b4fa4864",
+      "status": "terbaca"
+    },
+    "ocr_galat": {
+      "path": "reports/ocr/evaluasi_berpasangan_20261123_verifikasi_runner.json",
+      "sha256": "715ea2ba3e99f9ad65f37a3d973ce6804d9ee678b6af355be13c80b4c93cee41",
+      "status": "terbaca"
+    },
+    "ocr_fixture_run_sistem": {
+      "path": "reports/ocr/fixture_sistem07_20261204_153937_960404.json",
+      "sha256": "35e04ff503b637482fa196e6e884ebbce47fa79ebd3131f3927cedd17d42537f",
+      "status": "terbaca"
+    },
+    "ocr_fixture_pemulihan": {
+      "path": "reports/ocr/pemulihan_cache_uvdoc_20261204_155952_102922.json",
+      "sha256": "0490445c70f8d9f98ff55130aa9276630e56975ba2ec1f09e6c219c323730d8a",
+      "status": "terbaca"
+    },
+    "lime_kesetiaan": {
+      "path": "hasil_kesetiaan_lime_v5_20261103_200108.json",
+      "sha256": "a0eff9d9e6d564f9d87379073d6e6c4ad07777085f0247486985330e64a9704b",
+      "status": "terbaca"
+    },
+    "lime_stabilitas": {
+      "path": "hasil_stabilitas_lime_20261104_144748_841546.json",
+      "sha256": "8a7490ab6dea00b115ca30d666d3ec78925d5bb62a1b8d43b0824d5518f48f0b",
+      "status": "terbaca"
+    },
+    "sistem_fixture": {
+      "path": "reports/uji_sistem_manual_20261125_070730_248494.json",
+      "sha256": "187984c6b170594f71719a93a0553db32edccb575b05ddcddaa4876f440152c0",
+      "status": "terbaca"
+    },
+    "sistem_ocr_pemulihan": {
+      "path": "reports/uji_sistem_manual_20261125_073308_498479.json",
+      "sha256": "b6c40c353eebf60658c0f6e3939d32f84d0fbf3d2b349910630c4d31e129cf4a",
+      "status": "terbaca"
+    },
+    "sistem_browser_awal": {
+      "path": "reports/uji_sistem_manual_20261126_161113_057438.json",
+      "sha256": "d37be805aea706432514ee71a5d4695ddd62d79b6a58fafbfae3df7441851ed7",
+      "status": "terbaca"
+    },
+    "sistem_browser_lime": {
+      "path": "reports/uji_sistem_manual_20261129_155010_094791.json",
+      "sha256": "13515b464786ab5b6676201b9c323b6d73e0411f9a5352ef3aa0be947d4a4212",
+      "status": "terbaca"
+    },
+    "performa": {
+      "path": "reports/audit_performa_ai_2026-10-31.json",
+      "sha256": "0e7e24dcabcef0e679ab1b54bb1a25926b23c93534802394fb0f0f0e370e8ae4",
+      "status": "terbaca"
+    },
+    "posisi_klaim": {
+      "path": "reports/uji_posisi_klaim_500_kata_2026-11-18.json",
+      "sha256": "1dfbc9e0ee4f72111528d42b41e85569d96d16391818a5c8ad84f7f2873a3b53",
+      "status": "terbaca"
+    },
+    "teks_200_kata": {
+      "path": "reports/uji_teks_200_kata_2026-11-18_885d7338.json",
+      "sha256": "7ee74e0973720bfabd0df03fa7d992463535b4917f6a5ec0a0c3f5240cdc222a",
+      "status": "terbaca"
+    },
+    "uji_validation": {
+      "path": "reports/uji_evaluator_validation_20261204_111929_609533.json",
+      "sha256": "025f067997581f005cef7b750b0e5c6a78c380f486a1e136fe740c655ee447f4",
+      "status": "terbaca"
+    },
+    "sistem_terpilih": {
+      "path": "reports/uji_sistem_manual_20261204_154040_965361.json",
+      "sha256": "218899d8d44ad6f71888d717352c9feb8295d1f1aa8100955ccc1e0fcc431fba",
+      "status": "terbaca"
+    },
+    "latensi_ocr": {
+      "path": "reports/uji_latensi_ocr_aplikasi_20261204_203752_568084.json",
+      "sha256": "f34b820f260257c1460cf9d7f5bfda2f02865a141c3296edd4fe990ba4484629",
+      "status": "terbaca"
+    },
+    "ocr_multi": {
+      "path": "reports/uji_ocr_multi_browser_20261207_111522_936640.json",
+      "sha256": "c00250dd48614ba3ac1db3cecf3e336110e64ca8eeb74bdff61978e90dd2f213",
+      "status": "terbaca"
+    },
+    "gambar_U01": {
+      "path": "data/sample_probe.png",
+      "sha256": "622c4b5788abc3a569d8e1ef6569a3206550f11078676a90e1d6f6814702a5c6",
+      "status": "cocok dengan laporan OCR"
+    },
+    "gambar_U02": {
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c",
+      "status": "cocok dengan laporan OCR"
+    },
+    "ocr_multi_arsip_1": {
+      "path": "reports/uji_ocr_multi_browser_20261207_111111_488634.json",
+      "sha256": "05e6a240ede33028722e928f1f07f7697572626d2374cbc9d00a2dc6ebd26c98",
+      "status": "terbaca"
+    },
+    "ocr_lime_fixture_galat": {
+      "path": "reports/ocr/uji_ocr_lime_fixture_20261207_115258_558873.json",
+      "sha256": "9219dfe43721fd393b42ac16e23b955048a4d8f3721eca6a4b3222b07196d9f3"
+    },
+    "ocr_lime_fixture_selesai": {
+      "path": "reports/ocr/uji_ocr_lime_fixture_20261207_115746_774763.json",
+      "sha256": "b4c39d19109c9b821258dec21c987b284fc88b501fa236b551bea047111bb0af"
+    },
+    "gambar_fixture": {
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c"
+    },
+    "uji_validation_riwayat": {
+      "path": "reports/uji_evaluator_validation_20261204_102813_114731.json",
+      "sha256": "d449d8e4d15ba6c1047c12b6e7f4eb9f6b81c4cad4145d7da03caa60d95db4da",
+      "status": "terbaca"
+    }
+  },
+  "figures": [
+    {
+      "file": "uji_ocr_gambar_diagnostik.png",
+      "sha256": "4c0c992558cedad540e6f69e7556a41a8cb9d978315b0d28f3df0ab3c5812719",
+      "sumber": [
+        "ocr_acuan",
+        "gambar_U01",
+        "gambar_U02"
+      ]
+    },
+    {
+      "file": "uji_latensi_ocr_1_2_3_gambar.png",
+      "sha256": "5c9086314727b42c2ca07e219bb2ab61a0eb0c854ba509b54483a9a8cf577b70",
+      "sumber": [
+        "latensi_ocr"
+      ]
+    },
+    {
+      "file": "uji_ocr_banyak_gambar.png",
+      "sha256": "9f8a28caa36620bdbbcd8d8159d720a07a68b3addc3b87a857026511933151e7",
+      "sumber": [
+        "ocr_multi_arsip_1",
+        "ocr_multi"
+      ]
+    },
+    {
+      "file": "uji_lime_kesetiaan.png",
+      "sha256": "37e979c4b57bcac92f206240128b7c6d83bef819c40a77f05ebfeb30a283fa82",
+      "sumber": [
+        "lime_kesetiaan"
+      ]
+    },
+    {
+      "file": "uji_lime_stabilitas.png",
+      "sha256": "68f85f628f5e2c1d9e0d0eef31be5f6a677de1115b3e19393e7be9b862c46e91",
+      "sumber": [
+        "lime_stabilitas"
+      ]
+    },
+    {
+      "file": "uji_aplikasi_status_per_run.png",
+      "sha256": "de2ea4462e6ffa8ea78aafc1886e4f7f0ca08c55b53a2d3ff77bc00622afbccb",
+      "sumber": [
+        "sistem_fixture",
+        "sistem_ocr_pemulihan",
+        "sistem_browser_awal",
+        "sistem_browser_lime",
+        "sistem_terpilih"
+      ]
+    },
+    {
+      "file": "uji_aplikasi_status_per_mode.png",
+      "sha256": "b5f0ec369c015a1cc711e932031fe0e0ca2ffdb67332ca1dd012872700a358b7",
+      "sumber": [
+        "sistem_terpilih"
+      ]
+    },
+    {
+      "file": "uji_performa_lokal.png",
+      "sha256": "78d06fe3cb08f37443ee4622f0fe4a65b4ac715ed96e7b1811b75f5a054f3c57",
+      "sumber": [
+        "performa"
+      ]
+    },
+    {
+      "file": "uji_posisi_klaim_teks_panjang.png",
+      "sha256": "e3480132ccf3a4a9e240d371f8a697972870987621e8c2c396a2fea56622613b",
+      "sumber": [
+        "posisi_klaim"
+      ]
+    },
+    {
+      "file": "uji_evaluator_paritas_validation.png",
+      "sha256": "ce9e6f7125f976dd70ac67696151d18899a7fd814fed1b66b3d0535ad5c3247e",
+      "sumber": [
+        "uji_validation"
+      ]
+    },
+    {
+      "file": "pembanding_validation_ce_tfidf.png",
+      "sha256": "0a583da840fc1bd9228ba76b403261c522bb0039e337a945ca25c2bce8a48403",
+      "sumber": [
+        "uji_validation"
+      ]
+    },
+    {
+      "file": "bobot_lime_gambar_acuan.png",
+      "sha256": "6e0d4369f648df2e6f7b3dbd3010bd4b0e4100106b40e419e9683b6f40a5d14e",
+      "sumber": [
+        "ocr_lime_fixture_selesai",
+        "gambar_fixture"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "file": "status_uji_aplikasi.csv",
+      "sha256": "fc891708bf2c329bdcca79d8d320bf9b2241fbc1cef7780b6e76833630dd3b99",
+      "sumber": [
+        "sistem_fixture",
+        "sistem_ocr_pemulihan",
+        "sistem_browser_awal",
+        "sistem_browser_lime",
+        "sistem_terpilih"
+      ]
+    },
+    {
+      "file": "latensi_ocr_aplikasi.csv",
+      "sha256": "a78e454a4da50ad10ecf3565e54c9dbc0b12719d0fd2b64a3c98fe87ae72525f",
+      "sumber": [
+        "latensi_ocr"
+      ]
+    },
+    {
+      "file": "uji_ocr_multi_percobaan.csv",
+      "sha256": "6f78b4064b78df277cddfedaa7b02b6bfaf64e5255b9b8b8c901b15abbc11806",
+      "sumber": [
+        "ocr_multi_arsip_1",
+        "ocr_multi"
+      ]
+    }
+  ],
+  "notebooks": [
+    {
+      "file": "bukti_jupyter_06_lintas_uji.ipynb",
+      "sha256": "151239bae44662445cd8db2497c0150918f02f5e25f7e9890341f6e54e4b8b23",
+      "catatan": "Salinan hasil ekspor Jupyter 4 Desember 2026 pukul 20:42:37.",
+      "sumber": [
+        "ocr_acuan",
+        "ocr_galat",
+        "ocr_fixture_run_sistem",
+        "ocr_fixture_pemulihan",
+        "lime_kesetiaan",
+        "lime_stabilitas",
+        "sistem_fixture",
+        "sistem_ocr_pemulihan",
+        "sistem_browser_awal",
+        "sistem_browser_lime",
+        "performa",
+        "posisi_klaim",
+        "teks_200_kata",
+        "uji_validation",
+        "sistem_terpilih",
+        "latensi_ocr",
+        "gambar_U01",
+        "gambar_U02"
+      ]
+    }
+  ]
+}

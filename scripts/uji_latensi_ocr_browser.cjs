@@ -13,6 +13,7 @@ const TAB_SINGLE = "Unggah Gambar (OCR)";
 const TAB_MULTI = "Beberapa Gambar (OCR)";
 const OCR_PATH = "/api/v1/detect/image";
 const ME_PATH = "/api/v1/auth/me";
+const MULTI_SCOPE = "browser_ocr_multi";
 
 class TrialError extends Error {}
 
@@ -26,6 +27,11 @@ function loopbackOrigin(value) {
 }
 
 function expandPlan(plan) {
+    const scope = plan.scope ?? "browser_ocr";
+    if (!["browser_ocr", MULTI_SCOPE].includes(scope)) {
+        throw new TrialError("cakupan_rencana_tidak_valid");
+    }
+    const counts = scope === MULTI_SCOPE ? [2, 3, 4] : [1, 2, 3];
     if (!Array.isArray(plan.files) || !Array.isArray(plan.trials) || !plan.trials.length) {
         throw new TrialError("rencana_tidak_valid");
     }
@@ -40,19 +46,21 @@ function expandPlan(plan) {
     const ids = new Set();
     const trials = plan.trials.map((trial) => {
         if (typeof trial.id !== "string" || !trial.id || ids.has(trial.id) ||
-            !["cold", "warm"].includes(trial.phase) || ![1, 2, 3].includes(trial.n) ||
+            !["cold", "warm"].includes(trial.phase) || !counts.includes(trial.n) ||
             !Array.isArray(trial.files) || trial.files.length !== trial.n ||
             new Set(trial.files).size !== trial.n || trial.files.some((id) => !inputs.has(id))) {
             throw new TrialError("percobaan_tidak_valid");
         }
         ids.add(trial.id);
-        return {
+        const result = {
             id: trial.id, phase: trial.phase, n: trial.n, files: trial.files,
             status: "not_run", duration_seconds: null, ready_count: null,
             reason: "belum_dimulai", requests: [],
         };
+        if (scope === MULTI_SCOPE) result.pages = [];
+        return result;
     });
-    return { inputs, trials };
+    return { scope, inputs, trials };
 }
 
 function checkImages(images) {
@@ -182,6 +190,24 @@ function ocrState(n) {
     return numbers && Number(numbers[2]) === n ? Number(numbers[1]) : null;
 }
 
+function ocrPages() {
+    const pages = document.querySelectorAll('[aria-label="Banyak halaman satu dokumen"] > ol > li');
+    return Array.from(pages, (page, index) => {
+        const number = index + 1;
+        const preview = page.querySelector("img");
+        const text = page.querySelector("textarea")?.value.trim();
+        const retry = [...page.querySelectorAll("button")]
+            .some((button) => button.textContent.trim() === "Coba lagi halaman " + number);
+        return {
+            page: number,
+            title: page.querySelector("h3")?.textContent.trim() ?? null,
+            preview: !!preview && preview.complete && preview.naturalWidth > 0,
+            status: text ? "siap" : retry ? "gagal" : "belum_terukur",
+            text_chars: text?.length || null,
+        };
+    });
+}
+
 function seconds(milliseconds) {
     return Math.round(milliseconds) / 1000;
 }
@@ -291,6 +317,15 @@ async function run(plan, frontend, api, token, cdp, save) {
                             trial.requests.some((x) => x.network_failed || ![200, 422].includes(x.http_status))) {
                             throw new TrialError("hasil_ocr_atau_ui_tidak_sesuai");
                         }
+                        if (plan.scope === MULTI_SCOPE) {
+                            trial.pages = await evaluate(ocrPages);
+                            if (trial.pages.length !== trial.n || trial.pages.some((page, i) =>
+                                page.title !== "Halaman " + (i + 1) + " · " + path.basename(images[i].path) ||
+                                !page.preview || page.status !== (trial.requests[i].http_status === 200 ? "siap" : "gagal")
+                            )) {
+                                throw new TrialError("bukti_halaman_ocr_tidak_sesuai");
+                            }
+                        }
                         checkImages(images);
                         trial.status = "completed";
                         trial.reason = null;
@@ -337,7 +372,7 @@ async function main() {
     if (frontend === api) throw new TrialError("origin_frontend_dan_api_harus_berbeda");
     const plan = expandPlan(JSON.parse(fs.readFileSync(planPath, "utf8").replace(/^\uFEFF/, "")));
     const result = {
-        scope: "browser_ocr", browser_version: null, trials: plan.trials,
+        scope: plan.scope, browser_version: null, trials: plan.trials,
         timing: { elapsed: "pemilihan_berkas_sampai_status_terminal_ui", poll_interval_ms: POLL_MS },
         setup_error: null,
     };

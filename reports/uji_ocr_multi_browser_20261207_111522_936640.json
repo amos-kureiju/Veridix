@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "scope": "browser_ocr_multi",
+  "recorded_at": "2026-12-07T11:15:22.936640+07:00",
+  "status": "completed",
+  "files": [
+    {
+      "id": "panjang",
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c",
+      "bytes": 18973
+    },
+    {
+      "id": "buram",
+      "path": "data/sample_buram.png",
+      "sha256": "ef87fb608c9e0edb43ac7e23031e3d187b4ca034ace6583edabd05e5e1aae84c",
+      "bytes": 17635
+    },
+    {
+      "id": "pendek",
+      "path": "data/sample_probe.png",
+      "sha256": "622c4b5788abc3a569d8e1ef6569a3206550f11078676a90e1d6f6814702a5c6",
+      "bytes": 7942
+    },
+    {
+      "id": "tanpa_teks",
+      "path": "data/sample_tanpa_teks.png",
+      "sha256": "4088e28b139a4f652afb77823a06abf591bedee6dfbe6db2346e89662d280a95",
+      "bytes": 3096
+    }
+  ],
+  "trials": [
+    {
+      "id": "multi-2",
+      "phase": "cold",
+      "n": 2,
+      "files": [
+        "panjang",
+        "buram"
+      ],
+      "status": "completed",
+      "duration_seconds": 35.576,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 32.019,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.524,
+          "network_failed": false,
+          "terminal": true
+        }
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "title": "Halaman 1 · sample_panjang.png",
+          "preview": true,
+          "status": "siap",
+          "text_chars": 132
+        },
+        {
+          "page": 2,
+          "title": "Halaman 2 · sample_buram.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        }
+      ]
+    },
+    {
+      "id": "multi-3",
+      "phase": "warm",
+      "n": 3,
+      "files": [
+        "panjang",
+        "buram",
+        "pendek"
+      ],
+      "status": "completed",
+      "duration_seconds": 14.47,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 7.122,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.561,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.732,
+          "network_failed": false,
+          "terminal": true
+        }
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "title": "Halaman 1 · sample_panjang.png",
+          "preview": true,
+          "status": "siap",
+          "text_chars": 132
+        },
+        {
+          "page": 2,
+          "title": "Halaman 2 · sample_buram.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        },
+        {
+          "page": 3,
+          "title": "Halaman 3 · sample_probe.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        }
+      ]
+    },
+    {
+      "id": "multi-4",
+      "phase": "warm",
+      "n": 4,
+      "files": [
+        "panjang",
+        "buram",
+        "pendek",
+        "tanpa_teks"
+      ],
+      "status": "completed",
+      "duration_seconds": 18.063,
+      "ready_count": 1,
+      "reason": null,
+      "requests": [
+        {
+          "http_status": 200,
+          "duration_seconds": 7.402,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.527,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.76,
+          "network_failed": false,
+          "terminal": true
+        },
+        {
+          "http_status": 422,
+          "duration_seconds": 3.34,
+          "network_failed": false,
+          "terminal": true
+        }
+      ],
+      "pages": [
+        {
+          "page": 1,
+          "title": "Halaman 1 · sample_panjang.png",
+          "preview": true,
+          "status": "siap",
+          "text_chars": 132
+        },
+        {
+          "page": 2,
+          "title": "Halaman 2 · sample_buram.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        },
+        {
+          "page": 3,
+          "title": "Halaman 3 · sample_probe.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        },
+        {
+          "page": 4,
+          "title": "Halaman 4 · sample_tanpa_teks.png",
+          "preview": true,
+          "status": "gagal",
+          "text_chars": null
+        }
+      ]
+    }
+  ],
+  "browser_version": "Chrome/158.0.8127.108",
+  "protocol": {
+    "warm_rounds": null,
+    "first_trial": "multi-2",
+    "http_terminal": [
+      200,
+      422
+    ],
+    "ocr_path": "/api/v1/detect/image",
+    "measurement": "Pemilihan berkas hingga UI OCR mencapai status terminal.",
+    "browser_timing": {
+      "elapsed": "pemilihan_berkas_sampai_status_terminal_ui",
+      "poll_interval_ms": 50
+    }
+  },
+  "environment": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "logical_cpus": 16,
+    "python": "3.13.5",
+    "packages": {
+      "paddleocr": "3.7.0",
+      "paddlepaddle": "3.3.1",
+      "paddlepaddle-gpu": null,
+      "paddlex": "3.7.2",
+      "fastapi": "0.141.1",
+      "uvicorn": "0.54.0"
+    },
+    "database": "sqlite_memory",
+    "omp_num_threads": 2,
+    "mkl_num_threads": 2,
+    "git_commit": "d8add5ab32ba91c93d9b2371d9f5dccf7359ccba",
+    "working_tree_changed": true,
+    "node": "v22.14.0",
+    "frontend_mode": "next_dev_webpack"
+  },
+  "diagnostics": {
+    "frontend_http_status": 200,
+    "browser_exit_code": 0
+  },
+  "source_sha256": {
+    "scripts/uji_latensi_ocr_aplikasi.py": "88cce52a41eb7249ffc37b4572d8a8b4ce5fb2a868c20f4aa6fe5f799202ce5b",
+    "scripts/uji_latensi_ocr_browser.cjs": "13f6b2d4c412a1278541ec93a0b00d8770747f49ca65b5eebb0a9548eadbbb56",
+    "src/api/routes/detection_routes.py": "8fb2a804e0219b2d2dd7a582f6618b20212cc68bee4bece3d1469218b848f891",
+    "src/utils/ocr_extractor.py": "78acfc3143dc43ac51e18e76125d7bc8c479b73ef4111c2d5b7104ac4337f83e",
+    "src/utils/ocr_pipeline.py": "9dcff0c48b37324e8834e9104fc51d4781ab3f259518778fcbf9e68a936d2a0b",
+    "frontend/src/components/detector/NewsInputForm.tsx": "891d5e7328845d555fd607430cbd8ae174efdf3e2b4782eb244f562c2e8e200b",
+    "frontend/src/components/detector/MultiImageOcrForm.tsx": "7e48509c25689397b8aae83bcb34c93d2d413d91823b18db9199b76bc734e2a1",
+    "frontend/src/hooks/useDetection.ts": "3784d4e69b7f7ad13b587101dea8f4097351e77e84267ebdda966265f2a99794",
+    "frontend/src/lib/apiClient.ts": "7d76ad316d89893d18ae9ba33a02e2ca57b8301407b462ac8aaef93f8ec15c77",
+    "frontend/next.config.mjs": "8ca2a3c4a2df9a9013c82e8d9af3eece6cb355e112a11c1ed051fcfa67956619",
+    "frontend/package-lock.json": "e6075a40bbec721728e83e547dcbbf5a9ea9ccf7d37f67367bd2b96634b89872"
+  },
+  "completed_at": "2026-12-07T11:16:53.239166+07:00"
+}

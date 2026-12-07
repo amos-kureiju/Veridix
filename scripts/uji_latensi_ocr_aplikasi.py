@@ -30,6 +30,8 @@ FIXTURES = (
     ("buram", "data/sample_buram.png"),
     ("pendek", "data/sample_probe.png"),
 )
+MULTI_FIXTURES = (*FIXTURES, ("tanpa_teks", "data/sample_tanpa_teks.png"))
+MULTI_SCOPE = "browser_ocr_multi"
 WARM_ROUNDS = ((1, 2, 3), (2, 3, 1), (3, 1, 2))
 TEST_ZONE = timezone(timedelta(hours=7))
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -60,7 +62,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def initial_trials():
+def initial_trials(multi_only=False):
+    if multi_only:
+        return [
+            {"id": f"multi-{n}", "phase": "cold" if n == 2 else "warm", "n": n,
+             "files": [key for key, _ in MULTI_FIXTURES[:n]], "status": "not_run",
+             "duration_seconds": None, "ready_count": None, "reason": None, "requests": [], "pages": []}
+            for n in (2, 3, 4)
+        ]
     groups = [("cold-1", "cold", 1)]
     groups.extend((f"warm-{round_id}-{n}", "warm", n)
                   for round_id, order in enumerate(WARM_ROUNDS, 1) for n in order)
@@ -331,7 +340,7 @@ def merge_browser_results(report, result_path):
     if not result_path.is_file():
         return
     results = json.loads(result_path.read_text(encoding="utf-8-sig"))
-    if results["scope"] != "browser_ocr":
+    if results["scope"] != report["scope"]:
         raise SetupError("Cakupan laporan driver browser tidak sesuai.")
     report["browser_version"] = results.get("browser_version")
     report["protocol"]["browser_timing"] = results.get("timing")
@@ -347,12 +356,15 @@ def merge_browser_results(report, result_path):
         seen.add(trial_id)
         for field in ("status", "duration_seconds", "ready_count", "reason", "requests"):
             expected[field] = record[field]
+        if report["scope"] == MULTI_SCOPE:
+            expected["pages"] = record["pages"]
 
 
 def run_browser(report, files, workspace, node, frontend_url, origin, token, browser, env):
     plan_path = workspace / "plan.json"
     result_path = workspace / "browser.json"
     plan_path.write_text(json.dumps({
+        "scope": report["scope"],
         "files": [{**entry, "path": str(files[entry["id"]])} for entry in report["files"]],
         "trials": report["trials"],
     }), encoding="utf-8")
@@ -394,10 +406,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--browser", type=Path, help="Lokasi executable Edge atau Chrome.")
-    parser.add_argument("--api-only", action="store_true", help="Ukur API HTTP lokal secara terpisah.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--api-only", action="store_true", help="Ukur API HTTP lokal secara terpisah.")
+    mode.add_argument("--multi-only", action="store_true", help="Uji OCR 2, 3, dan 4 gambar pada form browser.")
     args = parser.parse_args()
     timestamp = now()
-    output = (args.out or ROOT / "reports" / f"uji_latensi_ocr_aplikasi_{timestamp:%Y%m%d_%H%M%S_%f}.json").resolve()
+    prefix = "uji_ocr_multi_browser" if args.multi_only else "uji_latensi_ocr_aplikasi"
+    output = (args.out or ROOT / "reports" / f"{prefix}_{timestamp:%Y%m%d_%H%M%S_%f}.json").resolve()
     if output.suffix.lower() != ".json" or not output.is_relative_to(ROOT) or any(
         "lockbox" in part.casefold() for part in output.relative_to(ROOT).parts
     ):
@@ -405,10 +420,11 @@ def main():
     if args.browser:
         args.browser = args.browser.resolve()
     report = {
-        "schema_version": 1, "scope": "api_ocr" if args.api_only else "browser_ocr",
+        "schema_version": 1, "scope": MULTI_SCOPE if args.multi_only else "api_ocr" if args.api_only else "browser_ocr",
         "recorded_at": timestamp.isoformat(), "status": "running",
-        "files": [], "trials": initial_trials(), "browser_version": None,
-        "protocol": {"warm_rounds": WARM_ROUNDS, "first_trial": "cold-1",
+        "files": [], "trials": initial_trials(args.multi_only), "browser_version": None,
+        "protocol": {"warm_rounds": None if args.multi_only else WARM_ROUNDS,
+                     "first_trial": "multi-2" if args.multi_only else "cold-1",
                      "http_terminal": [200, 422], "ocr_path": "/api/v1/detect/image",
                      "measurement": ("Antrean POST HTTP lokal." if args.api_only
                                      else "Pemilihan berkas hingga UI OCR mencapai status terminal.")},
@@ -435,7 +451,7 @@ def main():
         report["environment"].update(git_commit=head.stdout.strip() if head.returncode == 0 else None,
                                      working_tree_changed=bool(status.stdout.strip()) if status.returncode == 0 else None)
         files = {}
-        for key, relative in FIXTURES:
+        for key, relative in (MULTI_FIXTURES if args.multi_only else FIXTURES):
             path = (ROOT / relative).resolve(strict=True)
             if path.relative_to(ROOT).as_posix() != relative:
                 raise SetupError(f"Gambar uji tidak berada pada lokasi yang ditetapkan: {relative}.")

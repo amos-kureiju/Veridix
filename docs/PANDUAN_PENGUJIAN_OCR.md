@@ -283,6 +283,16 @@ Durasi menunjukkan waktu dari pemilihan berkas hingga UI mencapai status termina
 
 Untuk pengukuran ulang dari akar proyek, jalankan `.\.venv\Scripts\python.exe -B -X utf8 -u scripts/uji_latensi_ocr_aplikasi.py`. Pilih laporan JSON yang dihasilkan melalui `RUN_LATENSI_OCR_LINTAS` di Notebook 06 Bagian 10. [Runner benchmark](../scripts/uji_latensi_ocr_aplikasi.py)
 
+### Uji OCR 2–4 gambar dan kamera HP fisik
+
+Notebook 07 sel **4.3** menjalankan form unggah banyak gambar dengan Chromium lokal, akun SQLite sementara, endpoint OCR aktif, dan PaddleOCR nyata. Setel `RUN_REAL_OCR_MULTI = True` untuk membuat laporan baru. Saat membuka laporan saja, biarkan sakelar `False` dan isi `LAPORAN_OCR_MULTI`. Pilih nama JSON itu melalui `RUN_OCR_MULTI` di Notebook 06 untuk tabel serta grafik di bagian **10.2.1**.
+
+Run 7 Desember 2026 mencapai status terminal pada ketiga unggahan. Pada 2, 3, dan 4 gambar, hasilnya berturut-turut **1 siap dan 1 ditolak**, **1 siap dan 2 ditolak**, serta **1 siap dan 3 ditolak**. Urutan dan pratinjau setiap halaman tercatat. Run pertama terhenti saat koneksi browser uji terputus sebelum memulai percobaan. Durasi pada run berikutnya berasal dari satu percobaan per ukuran batch, dengan percobaan dua gambar saat mesin belum dipakai. Cakupan run ini berakhir di layar hasil OCR. [Run selesai](../reports/uji_ocr_multi_browser_20261207_111522_936640.json) · [Run awal terhenti](../reports/uji_ocr_multi_browser_20261207_111111_488634.json)
+
+Untuk kamera, buka aplikasi dengan akun uji pada **HP fisik** dan pilih **Unggah Gambar (OCR)**. Ketuk **Ambil Foto (Kamera HP)**, lalu batalkan. Periksa bahwa pratinjau tetap dan jumlah permintaan OCR baru nol. Ketuk tombol kembali, ambil foto teks publik yang jelas, lalu konfirmasi. Catat apakah foto muncul, berapa kali `POST /api/v1/detect/image` dipanggil, status HTTP yang terlihat, dan apakah teks muncul di editor.
+
+Isi `PENGAMATAN_KAMERA_HP` di Notebook 07 sel **4.4** dengan hasil aktual serta model HP, OS, browser, tanggal, dan nama bukti yang disamarkan. Pakai `None` untuk nilai yang belum terukur. Aktifkan `CATAT_KAMERA_HP` untuk mencatat hasil. Gunakan sel **5.2** untuk ekspor, lalu pilih laporannya melalui `RUN_SISTEM` di Notebook 06. Ketepatan baca foto dapat dinilai terpisah dengan transkripsi acuan. [Notebook 07](../notebooks/07_uji_sistem_manual.ipynb) · [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb)
+
 ## 8. Perbandingan latensi alur klaim di laptop dan HP
 
 Pakai akun uji dan alamat aplikasi uji yang sama di laptop dan HP fisik. Catat model perangkat, OS, browser beserta versinya, jaringan, dan identitas revisi atau deployment backend. Tetapkan jumlah pasangan sebelum mulai. Catat percobaan pertama sebagai kondisi awal jika diukur, lalu jalankan percobaan hangat setelah pipeline siap. Tunggu percobaan sebelumnya selesai dan balik urutan perangkat pada pasangan berikutnya. Perbandingan mencakup waktu respons aplikasi pada jaringan uji yang dicatat.

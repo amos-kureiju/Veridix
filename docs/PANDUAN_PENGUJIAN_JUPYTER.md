@@ -206,7 +206,7 @@ Matriks lampiran memakai satu baris per kasus atau kelompok pengukuran yang seba
 Gunakan **Run All** di Notebook 06 untuk menjalankan laporan dari atas. Tiap tabel dan grafik tampil di bawah sel yang menghasilkannya. Biarkan `SIMPAN_FIGUR_BAB4` dan `SIMPAN_BUKTI_LINTAS` pada nilai `False` untuk melihat hasil di notebook. Simpan notebook untuk menyimpan output sel.
 
 1. Di [Notebook 06](../notebooks/06_laporan_evaluasi_veridix.ipynb), jalankan **Bagian 0**, **Bagian 1**, dan **sel 6.1** sebelum menjalankan Bagian 10 secara terpisah. Bagian 10 menampilkan bukti OCR, LIME, status uji aplikasi, performa, dan paritas Validation.
-2. Untuk menyimpan gambar, setel `SIMPAN_BUKTI_LINTAS = True` di sel sumber Bagian 10 sebelum menjalankan bagian itu. Sel ekspor menulis PNG 300 dpi, `status_uji_aplikasi.csv`, dan `manifest_bukti.json` ke folder baru di `reports/figures/`. CSV memuat jumlah status per laporan dan mode. Manifest mengaitkan figur dan tabel dengan jalur serta SHA-256 sumbernya. Bagian 9 menggunakan `SIMPAN_FIGUR_BAB4` untuk grafik model dan pilot.
+2. Setelah grafik Bagian 10 tampil, setel `SIMPAN_BUKTI_LINTAS = True` di sel **10.8** dan jalankan sel itu sekali. Sel ekspor menulis PNG 300 dpi, tabel yang tersedia, dan `manifest_bukti.json` ke folder baru di `reports/figures/`. Kembalikan sakelar ke `False` untuk Run All berikutnya. Bagian 9 menggunakan `SIMPAN_FIGUR_BAB4` untuk grafik model dan pilot.
 3. Pilih keluaran Notebook 07 di `RUN_SISTEM_LINTAS` pada sel sumber Bagian 10. Grafik per run memuat arsip yang ditetapkan dan laporan terpilih. Grafik per mode merinci laporan terpilih. Gunakan `RUN_SISTEM` di Bagian 8 bila perlu membaca pengamatan dan bukti setiap kasus.
 
 ### Uji ulang aplikasi 4 Desember 2026

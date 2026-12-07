@@ -1,0 +1,57 @@
+{
+  "scope": "bukti_ocr_dan_lime",
+  "diproduksi": "2026-12-07T12:03:27.753069+07:00",
+  "dpi": 300,
+  "sumber": {
+    "ocr_multi_arsip_1": {
+      "path": "reports/uji_ocr_multi_browser_20261207_111111_488634.json",
+      "sha256": "05e6a240ede33028722e928f1f07f7697572626d2374cbc9d00a2dc6ebd26c98",
+      "status": "terbaca"
+    },
+    "ocr_multi": {
+      "path": "reports/uji_ocr_multi_browser_20261207_111522_936640.json",
+      "sha256": "c00250dd48614ba3ac1db3cecf3e336110e64ca8eeb74bdff61978e90dd2f213",
+      "status": "terbaca"
+    },
+    "ocr_lime_fixture_galat": {
+      "path": "reports/ocr/uji_ocr_lime_fixture_20261207_115258_558873.json",
+      "sha256": "9219dfe43721fd393b42ac16e23b955048a4d8f3721eca6a4b3222b07196d9f3"
+    },
+    "ocr_lime_fixture_selesai": {
+      "path": "reports/ocr/uji_ocr_lime_fixture_20261207_115746_774763.json",
+      "sha256": "b4c39d19109c9b821258dec21c987b284fc88b501fa236b551bea047111bb0af"
+    },
+    "gambar_fixture": {
+      "path": "data/sample_panjang.png",
+      "sha256": "da2d17e2a298a8b3d55c3ad8e502d454a94653bf102bafbada4870c323dde60c"
+    }
+  },
+  "figures": [
+    {
+      "file": "uji_ocr_banyak_gambar.png",
+      "sha256": "9f8a28caa36620bdbbcd8d8159d720a07a68b3addc3b87a857026511933151e7",
+      "sumber": [
+        "ocr_multi_arsip_1",
+        "ocr_multi"
+      ]
+    },
+    {
+      "file": "bobot_lime_gambar_acuan.png",
+      "sha256": "6e0d4369f648df2e6f7b3dbd3010bd4b0e4100106b40e419e9683b6f40a5d14e",
+      "sumber": [
+        "ocr_lime_fixture_selesai",
+        "gambar_fixture"
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "file": "uji_ocr_multi_percobaan.csv",
+      "sha256": "6f78b4064b78df277cddfedaa7b02b6bfaf64e5255b9b8b8c901b15abbc11806",
+      "sumber": [
+        "ocr_multi_arsip_1",
+        "ocr_multi"
+      ]
+    }
+  ]
+}

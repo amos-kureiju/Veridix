@@ -81,6 +81,7 @@ function harness() {
         react: hooks,
         "@/lib/apiClient": { getApiConnectionMessage: () => null },
         "@/types/detector": load("types/detector.ts"),
+        "@/components/shared/AIAnalysisIcon": { default: "AIAnalysisIcon" },
     }, { URL: {
         createObjectURL: () => `blob:page-${++urls}`,
         revokeObjectURL: url => revoked.push(url),

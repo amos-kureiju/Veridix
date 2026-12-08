@@ -103,6 +103,18 @@ Endpoint `POST /api/v1/detect/document/explain` memakai lock LIME yang sama. Per
 
 Pencocokan versi checkpoint/tokenizer/pipeline dengan hasil historis belum tersedia secara lengkap. Cache lama tidak boleh diklaim telah diverifikasi terhadap versi yang sama hanya karena memiliki field penjelasan. Lengkapi identitas versi sebelum menjanjikan reproduksi penjelasan historis; batas ini tetap tercatat pada Referensi Sistem.
 
+### 6.1 Pekerjaan browser
+
+Browser menambahkan `?background=true` pada POST analisis naskah serta penjelasan klaim dan naskah. Server menerbitkan HTTP `202` dengan `job_id` setelah pekerjaan diterima. Jika penjelasan klaim sudah ada di riwayat, POST dapat langsung mengembalikan hasil itu dengan `200`. Pemanggil tanpa parameter tersebut mendapat kontrak sinkron sebelumnya.
+
+UI membaca `GET /api/v1/detect/jobs/{job_id}` sekitar setiap 3 detik dengan batas 15 detik per permintaan dan 8 menit untuk pemantauan. Status pekerjaan adalah `queued`, `processing`, `completed`, atau `failed`. Hanya `completed` dengan data yang lolos validasi fitur mengisi tampilan hasil. Saat koneksi pemantauan putus sementara, UI meminta status pekerjaan yang sama. Jika tiga permintaan status berturut-turut gagal dengan gangguan koneksi atau gateway, UI menampilkan kegagalan dan memungkinkan pengguna mencoba lagi.
+
+Satu proses API menjalankan satu pekerjaan dan menampung satu pekerjaan menunggu. Permintaan aktif yang sama dari akun dan versi sesi yang sama memakai ID yang sama. Penjelasan segmen yang selesai dapat diminta lagi dengan izin segmen yang sama selama hasil masih di memori. Kapasitas penuh memberi HTTP `503` dengan pesan untuk mencoba kembali. Proses menyimpan maksimal 16 catatan pekerjaan dan masa berlaku catatan hasil adalah 10 menit setelah selesai. Restart backend menghapus pekerjaan sesi. Gunakan satu worker Uvicorn untuk alur ini. LIME klaim yang berhasil tersimpan tetap dapat dibaca dari riwayat.
+
+Masuk ulang atau berpindah hasil membatalkan pemantauan di browser. Backend dapat menyelesaikan pekerjaan yang sudah diterima. Penyimpanan LIME klaim memeriksa akun aktif, versi sesi, kepemilikan, dan teks deteksi sebelum menyimpan. Pembacaan hasil tersimpan memakai riwayat yang masih dimiliki akun. Log pekerjaan memakai ID acak, jenis, status, dan durasi.
+
+Pada 8 Desember 2026, pengujian ASGI lokal terisolasi dengan autentikasi tiruan dan checkpoint asli mengirim satu naskah uji. POST analisis mengembalikan `202` dalam 0,009 detik dan satu segmen lengkap terbaca setelah sekitar 14 detik. POST LIME mengembalikan `202` dalam 0,003 detik dan hasil terbaca setelah sekitar 94 detik. Hasil memuat delapan bobot valid dengan 200 sampel. Permintaan ulang segmen memperoleh ID yang sama. Durasi terminal mencakup interval pemantauan uji. Pengujian dilakukan tanpa perangkat HP atau Dev Tunnel.
+
 ## 7. Penyorotan dan konsensus yang jujur
 
 - Pencocokan mempertahankan kapitalisasi serta kata Unicode. `Presiden` dan `presiden` dapat menjadi fitur berbeda dan tidak digabung lewat lowercase.
@@ -162,14 +174,14 @@ Fokus tahap ini adalah satu permintaan `POST /api/v1/detect/document/explain`. T
 
 Pada **29 November 2026**, `tests.test_document_routes` pada revisi `e558abc` lulus **11/11**. Tes memakai autentikasi dan model tiruan. Kasus lock sibuk menghasilkan 503 tanpa memanggil penjelasan baru. Hasil penjelasan yang merujuk segmen lain menghasilkan 502 dan lock dilepas. Latensi checkpoint asli dan perilaku gateway pada percobaan browser ini masih perlu diukur. [Tes rute naskah](../tests/test_document_routes.py)
 
-Kode menetapkan batas tunggu 300 detik di klien dan 330 detik di Next.js jika permintaan melewati rewrite Next.js. Catat host dan jalur dari tab **Network** untuk membedakan akses langsung ke API dari akses melalui proxy. Catat juga revisi layanan yang sedang diuji. Gateway lain dapat punya batasnya sendiri. [Hook deteksi](../frontend/src/hooks/useDetection.ts) · [Koneksi API](../frontend/src/lib/apiClient.ts) · [Rewrite Next.js](../frontend/next.config.mjs)
+Pada jalur sinkron saat pengujian awal, batas tunggu klien untuk LIME naskah adalah 300 detik dan proxy Next.js 330 detik. Microsoft mendokumentasikan batas 60 detik pada Dev Tunnels. Pada alur browser sekarang, catat POST penerimaan dan GET hasil secara terpisah. [Microsoft Q&A](https://learn.microsoft.com/en-us/answers/questions/2148622/do-dev-tunnels-have-an-http-timeout-issue) · [Hook deteksi](../frontend/src/hooks/useDetection.ts) · [Rewrite Next.js](../frontend/next.config.mjs)
 
 ### 10.2 Jalankan satu percobaan browser
 
 1. Pada lingkungan uji dengan akun uji, buka **Network** dan log backend. Utamakan jalur akses yang sebelumnya gagal jika tersedia untuk pengujian. Pakai satu naskah politik publik di luar sampel pilot. Catat tanggal dan zona waktu, revisi aplikasi, jalur akses, serta browser dan versinya.
 2. Analisis naskah dan pilih satu segmen berstatus `dinilai` atau `ambigu` yang menyediakan tombol penjelasan. Catat nomor segmen dan jumlah kata atau token yang ditampilkan. Permintaan klasifikasi naskah menggunakan `/api/v1/detect/document`, kemudian penjelasan diminta terpisah.
-3. Klik **Tampilkan penjelasan** sekali. Catat waktu mulai, durasi yang terlihat di Network, status HTTP atau galat koneksi, jumlah permintaan penjelasan, serta pesan pada UI. Periksa apakah indikator menunggu berhenti, penjelasan tampil pada segmen yang dipilih bila berhasil, dan hasil klasifikasi tetap tampil.
-4. Cari `LIME naskah mulai`, `LIME naskah sibuk`, dan `LIME naskah selesai` pada waktu percobaan. Pasangkan log awal dan akhir lewat ID yang sama. ID ini ada di log backend sehingga pencocokan terhadap browser memakai waktu, jalur, dan satu percobaan pada satu waktu. Jika permintaan sudah putus, periksa apakah backend mencatat penyelesaian sebelum mencoba lagi. Bila log tak bisa dicocokkan, catat durasi backend sebagai belum diketahui.
+3. Klik **Tampilkan penjelasan** sekali. Catat POST `202`, status dari GET pekerjaan sampai terminal, durasi dari POST awal hingga hasil diterima, serta pesan pada UI. Periksa indikator menunggu, penjelasan pada segmen yang dipilih bila berhasil, dan hasil klasifikasi yang masih tampil.
+4. Cocokkan `job_id` dari browser dengan log `Pekerjaan deteksi mulai` dan `Pekerjaan deteksi selesai`. Untuk jalur sinkron, gunakan log `LIME naskah mulai`, `LIME naskah sibuk`, dan `LIME naskah selesai`. Jika log tak bisa dicocokkan, catat durasi backend sebagai belum diketahui.
 
 Simpan hanya waktu, status, durasi, ID log, dan ringkasan UI yang diperlukan. Keluarkan token, header autentikasi, identitas akun, dan isi request dari kutipan log atau tangkapan layar.
 

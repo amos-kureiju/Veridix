@@ -502,6 +502,7 @@ test('document size limits and busy responses remain visible without a Next dev 
         ['/api/v1/detect/document/explain', 409, 'warn'],
         ['/api/v1/detect/document/explain', 503, 'warn'],
         ['/api/v1/detect/document/explain', 502, 'error'],
+        ['/api/v1/detect/9fa6e920-53e3-45b8-b869-acf7baa518bb/explain', 503, 'warn'],
         ['/api/v1/detect/text', 503, 'error'],
     ]) {
         const logs = [];
@@ -521,6 +522,23 @@ test('document size limits and busy responses remain visible without a Next dev 
         assert.equal(logs[0][1][1].status, status);
         assert.ok(!JSON.stringify(logs).includes(privateText));
     }
+});
+
+test('model status polling logs transient gateway errors without a Next overlay', async () => {
+    const axios = frontendRequire('axios');
+    const logs = [];
+    const { apiClient } = load('lib/apiClient.ts', {}, {
+        console: { warn: (...args) => logs.push(['warn', ...args]), error: (...args) => logs.push(['error', ...args]) },
+    });
+    apiClient.defaults.adapter = async config => {
+        throw new axios.AxiosError('Gateway', 'ERR_BAD_RESPONSE', config, undefined, {
+            status: 504, data: '<html>private gateway payload</html>', headers: {}, config,
+        });
+    };
+    await assert.rejects(apiClient.get('/api/v1/detect/jobs/9fa6e920-53e3-45b8-b869-acf7baa518bb'));
+    assert.equal(logs[0][0], 'warn');
+    assert.equal(logs[0][2].status, 504);
+    assert.ok(!JSON.stringify(logs).includes('private gateway payload'));
 });
 
 test('guest analyze and image upload controls ask for login without API calls', async () => {
@@ -959,7 +977,7 @@ test('LIME timeout keeps the classification and reports the specific timeout wit
                 votes_hoax: '0/3', explanation: null,
             },
         } };
-        throw new axios.AxiosError('timeout of 180000ms exceeded', 'ECONNABORTED', {}, {});
+        throw new axios.AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED', {}, {});
     });
     await render().detectText('Naskah politik yang sudah selesai diklasifikasikan.');
     const verdict = render().result;
@@ -970,7 +988,7 @@ test('LIME timeout keeps the classification and reports the specific timeout wit
     assert.equal(render().limeLoading, false);
     assert.equal(requests.length, 2);
     assert.equal(requests[1].url, '/api/v1/detect/detection-A/explain');
-    assert.equal(requests[1].config.timeout, 180000);
+    assert.equal(requests[1].config.timeout, 15000);
 });
 
 test('registration hook sends the backend payload without creating a login session', async () => {

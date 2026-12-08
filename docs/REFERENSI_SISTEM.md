@@ -115,6 +115,7 @@ Rujukan implementasi yang dibaca:
 | Analisis naskah eksperimental | `POST /api/v1/detect/document` | Satu naskah teks atau teks dari maksimal empat halaman. Hasil sesi berisi cakupan dan keputusan per segmen. Lihat [panduan teks panjang](PANDUAN_TEKS_PANJANG_DAN_MULTI_GAMBAR.md). |
 | Penjelasan segmen naskah | `POST /api/v1/detect/document/explain` | Menerima teks segmen dan izin sementara yang diterbitkan saat segmen berhasil dinilai. Akun, versi sesi, teks, dan model diverifikasi sebelum LIME dihitung. |
 | Penjelasan LIME | `POST /api/v1/detect/{id}/explain` | Pemilik dan kelayakan hasil; pencocokan versi lengkap masih merupakan target integritas. |
+| Status analisis naskah dan LIME | `GET /api/v1/detect/jobs/{job_id}` | Ketiga POST naskah dan LIME menerima `background=true` dan mengembalikan `202` dengan ID pekerjaan. Cek cache LIME klaim dapat langsung mengembalikan `200`. GET terbatas pada akun dan versi sesi yang memulai pekerjaan. |
 | Daftar riwayat | `GET /api/v1/users/history` | Kepemilikan, pagination, dan field respons. |
 | Detail/hapus riwayat | `GET`/`DELETE /api/v1/users/history/{id}` | Hak akses dan konsistensi penghapusan. |
 | Kirim/perbarui feedback | `POST /api/v1/feedback` | Kepemilikan hasil dan aturan pembaruan. |
@@ -488,6 +489,8 @@ window.dispatchEvent(new Event("veridix:settings-changed"));
 ## 8. Beban dan latensi
 
 Kode menetapkan lock untuk keadaan backend model dan LIME bawaan 200 sampel. Kecukupan sinkronisasi seluruh pemanggil tetap perlu diuji; adanya lock tidak otomatis membuktikan bebas race. Batas konkurensi, antrean, dan rate limit di bawah adalah kebutuhan desain sesuai pengukuran, bukan klaim semuanya sudah tersedia.
+
+Browser memakai satu worker proses dan maksimal satu pekerjaan menunggu untuk analisis naskah serta LIME. UI memantau status lewat GET dengan permintaan pendek. Kapasitas penuh memberi `503` dengan pesan antrean. Hasil naskah sesi berada di memori proses. LIME klaim yang sudah berhasil disimpan dibaca dari riwayat berdasarkan kepemilikan. Pengujian lewat tunnel dan deployment beberapa worker perlu dibedakan dari cakupan satu proses. [Integrasi LIME](PANDUAN_INTEGRASI_LIME.md#61-pekerjaan-browser)
 
 | Area | Ketentuan |
 | --- | --- |

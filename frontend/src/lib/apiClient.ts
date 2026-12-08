@@ -92,7 +92,7 @@ apiClient.interceptors.response.use(
             const diagnostic = {
                 method: typeof method === "string" && /^(get|post|put|patch|delete|head|options)$/i.test(method)
                     ? method.toUpperCase() : null,
-                endpoint: requestEndpoint(error.config?.url) || error.config?.url || null,
+                endpoint: requestEndpoint(error.config?.url),
                 status: Number.isInteger(status) && status >= 100 && status <= 599 ? status : null,
                 code: typeof code === "string" && /^[A-Z][A-Z0-9_]{0,39}$/.test(code) ? code : null,
                 timeout: typeof timeout === "number" && Number.isFinite(timeout) && timeout >= 0 ? timeout : null,
@@ -102,6 +102,12 @@ apiClient.interceptors.response.use(
                 ((diagnostic.endpoint === "/api/v1/detect/document" && (status === 413 || status === 503)) ||
                     (diagnostic.endpoint === "/api/v1/detect/document/explain" &&
                         (status === 404 || status === 409 || status === 503)));
+            const isLimeRequest = diagnostic.method === "POST" &&
+                /^\/api\/v1\/detect\/[^/]+\/explain$/.test(diagnostic.endpoint ?? "");
+            const isModelJobPoll = diagnostic.method === "GET" &&
+                /^\/api\/v1\/detect\/jobs\/[a-f\d-]+$/i.test(diagnostic.endpoint ?? "");
+            const isModelJobStart = diagnostic.method === "POST" && error.config?.params?.background === true &&
+                (diagnostic.endpoint === "/api/v1/detect/document" || isLimeRequest);
             const isOcrRequest = diagnostic.method === "POST" && diagnostic.endpoint === "/api/v1/detect/image";
             const isAdminNotificationRequest =
                 (diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/notifications") ||
@@ -112,8 +118,10 @@ apiClient.interceptors.response.use(
             const isAdminReportRequest = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/reports/export";
             const isAdminStatsRequest = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/admin/stats";
             const isSessionCheck = diagnostic.method === "GET" && diagnostic.endpoint === "/api/v1/auth/me";
-            const handledServiceFailure = ((isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest || isAdminReportRequest || isAdminStatsRequest || isSessionCheck) &&
+            const handledServiceFailure = ((isOcrRequest || isAdminNotificationRequest || isUserNotificationRequest || isAdminReportRequest || isAdminStatsRequest || isSessionCheck || isModelJobStart || isModelJobPoll) &&
                 ((status >= 500 && status <= 599) || getApiConnectionMessage(error) !== null)) ||
+                (isLimeRequest && status === 503) ||
+                (isModelJobPoll && status === 404) ||
                 (isAdminReportRequest && (status === 403 || status === 404));
             if (status === 400 || status === 422 || expectedDocumentResponse || (isOcrRequest && status === 413)) {
                 console.warn("[API Validation]:", diagnostic);

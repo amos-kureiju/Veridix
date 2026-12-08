@@ -3,6 +3,8 @@
 import os
 import unittest
 from datetime import timedelta
+from threading import Event
+from time import monotonic, sleep
 from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
@@ -19,6 +21,7 @@ with patch.dict(os.environ, {
     from src.database.session import get_db
 
 from src.ml.inference import Penilai
+from src.core.detection_jobs import DetectionJobs
 from tests.test_document_analysis import StubBackend
 
 
@@ -52,6 +55,88 @@ class DocumentRouteTests(unittest.TestCase):
         self.app.dependency_overrides[get_db] = unexpected_db
         self.client = TestClient(self.app)
         self.addCleanup(self.client.close)
+
+    def wait_for_job(self, job_id):
+        deadline = monotonic() + 5
+        while monotonic() < deadline:
+            response = self.client.get(f"/api/v1/detect/jobs/{job_id}")
+            self.assertEqual(response.status_code, 200)
+            result = response.json()
+            if result["status"] in ("completed", "failed"):
+                return result
+            sleep(0.01)
+        self.fail("Pekerjaan fixture belum selesai.")
+
+    def test_background_document_returns_receipt_bounds_queue_and_checks_session(self):
+        jobs = DetectionJobs()
+        self.addCleanup(jobs._executor.shutdown)
+        model_started = Event()
+        release = Event()
+        analyze = detection_routes._analyze_document_blocks
+
+        def gated_analysis(blocks):
+            model_started.set()
+            if not release.wait(5):
+                raise TimeoutError("Fixture umpan balik model belum dilepas.")
+            return analyze(blocks)
+
+        with patch.object(detection_routes, "_detection_jobs", jobs), \
+                patch.object(detection_routes, "_analyze_document_blocks", side_effect=gated_analysis) as compute:
+            try:
+                payload = {"text": POLITICAL_TEXT}
+                accepted = self.client.post(f"{DOCUMENT_PATH}?background=true", json=payload)
+                self.assertEqual(accepted.status_code, 202)
+                self.assertEqual(accepted.headers["cache-control"], "no-store")
+                self.assertTrue(model_started.wait(2))
+                job_id = accepted.json()["job_id"]
+                repeated = self.client.post(f"{DOCUMENT_PATH}?background=true", json=payload)
+                self.assertEqual(repeated.json(), accepted.json())
+                poll = f"/api/v1/detect/jobs/{job_id}"
+                self.assertEqual(self.client.get(poll).json()["status"], "processing")
+                with patch.object(self.user, "token_version", 1):
+                    self.assertEqual(self.client.get(poll).status_code, 404)
+                other = self.client.post(f"{DOCUMENT_PATH}?background=true", json={"text": POLITICAL_TEXT + " DPR menyimak."})
+                self.assertEqual(other.status_code, 202)
+                other_id = other.json()["job_id"]
+                self.assertEqual(self.client.get(f"/api/v1/detect/jobs/{other_id}").json()["status"], "queued")
+                overloaded = self.client.post(f"{DOCUMENT_PATH}?background=true", json={"text": POLITICAL_TEXT + " DPR hadir."})
+                self.assertEqual(overloaded.status_code, 503)
+                compute.assert_called_once()
+            finally:
+                release.set()
+            done = self.wait_for_job(job_id)
+            self.assertEqual(done["status"], "completed")
+            self.assertEqual(done["result"]["status"], "lengkap")
+            self.assertEqual(self.wait_for_job(other_id)["status"], "completed")
+            self.assertEqual(compute.call_count, 2)
+
+    def test_background_lime_exposes_failure_then_reuses_success_for_same_segment(self):
+        jobs = DetectionJobs()
+        self.addCleanup(jobs._executor.shutdown)
+        document = self.client.post(DOCUMENT_PATH, json={"text": POLITICAL_TEXT}).json()
+        segment = document["segments"][0]
+        payload = {"text": segment["text"], "explanation_token": segment["explanation_token"]}
+        expected = {
+            "explanation_available": True, "teks_dijelaskan": segment["text"],
+            "tokens": [{"word": "DPR", "weight": -0.125}],
+        }
+        with patch.object(detection_routes, "_detection_jobs", jobs), \
+                patch.object(self.predictor, "explain_document_segment", side_effect=[{}, expected]) as compute:
+            first = self.client.post(f"{EXPLAIN_PATH}?background=true", json=payload)
+            self.assertEqual(first.status_code, 202)
+            failed = self.wait_for_job(first.json()["job_id"])
+            self.assertEqual(failed["status"], "failed")
+            self.assertEqual(failed["error_status"], 502)
+            self.assertIsNone(failed["result"])
+
+            retry = self.client.post(f"{EXPLAIN_PATH}?background=true", json=payload)
+            self.assertEqual(retry.status_code, 202)
+            self.assertNotEqual(retry.json(), first.json())
+            done = self.wait_for_job(retry.json()["job_id"])
+            self.assertEqual(done["status"], "completed")
+            self.assertEqual(done["result"]["explanation"], expected)
+            self.assertEqual(self.client.post(f"{EXPLAIN_PATH}?background=true", json=payload).json(), retry.json())
+            self.assertEqual(compute.call_count, 2)
 
     def test_requires_access_token(self):
         del self.app.dependency_overrides[get_current_user]

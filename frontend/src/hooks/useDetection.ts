@@ -2,20 +2,28 @@ import { useEffect, useState, useRef } from "react";
 import { isCancel } from "axios";
 import { apiClient, getApiConnectionMessage } from "@/lib/apiClient";
 import { isUsableDetectionResponse, isUsableExplanationResponse, isUsableOCRResponse, persistentImageUrl } from "@/types/detector";
-import type { DetectionRequestPayload, DetectionResult, ExplanationData, ExplanationResponse, OCRResponse, InputSourceType } from "@/types/detector";
+import type { DetectionRequestPayload, DetectionResult, ExplanationData, OCRResponse, InputSourceType } from "@/types/detector";
 import { isUsableDocumentResult } from "@/types/document-analysis";
 import type { DocumentAnalysisRequest, DocumentAnalysisResult, DocumentSegment } from "@/types/document-analysis";
 
 // Proses yang bisa lebih lama memakai batas waktu sendiri.
 const CLAIM_TIMEOUT_MS = 180000;
-const LIME_TIMEOUT_MS = 180000;
 const OCR_TIMEOUT_MS = 180000;
-const DOCUMENT_TIMEOUT_MS = 180000;
-const DOCUMENT_LIME_TIMEOUT_MS = 300000;
+const MODEL_JOB_REQUEST_TIMEOUT_MS = 15000;
+const MODEL_JOB_POLL_MS = 3000;
+const MODEL_JOB_WAIT_MS = 8 * 60000;
+const MAX_POLL_FAILURES = 3;
 
 type AnalysisMode = "claim" | "document";
 
+class ModelJobError extends Error {
+    constructor(message: string, readonly status?: number) {
+        super(message);
+    }
+}
+
 function responseDetails(error: unknown) {
+    if (error instanceof ModelJobError) return { status: error.status, message: error.message };
     const response = (error as { response?: { status?: number; data?: { detail?: unknown } } } | null)?.response;
     const detail = response?.data?.detail;
     const message = Array.isArray(detail)
@@ -23,6 +31,64 @@ function responseDetails(error: unknown) {
             .filter((item): item is string => typeof item === "string" && Boolean(item)).join(", ")
         : typeof detail === "string" ? detail : null;
     return { status: response?.status, message };
+}
+
+function waitForModelPoll(signal: AbortSignal) {
+    return new Promise<void>(resolve => {
+        const finish = () => {
+            clearTimeout(timer);
+            signal.removeEventListener("abort", finish);
+            resolve();
+        };
+        const timer = setTimeout(finish, MODEL_JOB_POLL_MS);
+        signal.addEventListener("abort", finish, { once: true });
+        if (signal.aborted) finish();
+    });
+}
+
+async function runModelJob(url: string, body: unknown, signal: AbortSignal): Promise<unknown> {
+    const config = { signal, timeout: MODEL_JOB_REQUEST_TIMEOUT_MS };
+    const started = await apiClient.post<{ job_id?: unknown }>(url, body, {
+        ...config, params: { background: true },
+    });
+    if (started.status !== 202) return started.data;
+
+    const jobId = started.data?.job_id;
+    if (typeof jobId !== "string" || !/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(jobId)) {
+        throw new ModelJobError("ID pekerjaan dari server tidak valid.");
+    }
+    const deadline = Date.now() + MODEL_JOB_WAIT_MS;
+    let pollFailures = 0;
+    while (!signal.aborted && Date.now() < deadline) {
+        await waitForModelPoll(signal);
+        if (signal.aborted) return null;
+        let data: { job_id?: unknown; status?: unknown; error_status?: unknown; message?: unknown; result?: unknown };
+        try {
+            ({ data } = await apiClient.get(`/api/v1/detect/jobs/${jobId}`, config));
+        } catch (error: unknown) {
+            const { status } = responseDetails(error);
+            const connectionInterrupted = status === 502 || status === 503 || status === 504 ||
+                getApiConnectionMessage(error) !== null;
+            if (signal.aborted || !connectionInterrupted) throw error;
+            pollFailures++;
+            if (pollFailures >= MAX_POLL_FAILURES) throw error;
+            continue;
+        }
+        pollFailures = 0;
+        if (data?.job_id !== jobId) throw new ModelJobError("Status pekerjaan dari server tidak cocok.");
+        if (data.status === "completed") return data.result;
+        if (data.status === "failed") {
+            throw new ModelJobError(
+                typeof data.message === "string" && data.message.trim() ? data.message : "Pekerjaan gagal diproses.",
+                typeof data.error_status === "number" ? data.error_status : undefined,
+            );
+        }
+        if (data.status !== "queued" && data.status !== "processing") {
+            throw new ModelJobError("Status pekerjaan dari server tidak valid.");
+        }
+    }
+    if (signal.aborted) return null;
+    throw new ModelJobError("Batas pemantauan habis. Anda dapat mencoba lagi untuk memeriksa pekerjaan.");
 }
 
 function ocrErrorMessage(error: unknown): string {
@@ -166,18 +232,15 @@ export function useDetection(ownerId?: string | null) {
     const detectDocument = async (payload: DocumentAnalysisRequest) => {
         const { gen, controller } = beginAnalysis("document");
         try {
-            const response = await apiClient.post<unknown>("/api/v1/detect/document", payload, {
-                signal: controller.signal,
-                timeout: DOCUMENT_TIMEOUT_MS,
-            });
+            const data = await runModelJob("/api/v1/detect/document", payload, controller.signal);
             if (gen !== detectGenRef.current) return null;
-            if (!isUsableDocumentResult(response.data, payload)) {
+            if (!isUsableDocumentResult(data, payload)) {
                 setError("Cakupan analisis tidak dapat dikonfirmasi karena respons server tidak sesuai dengan naskah yang dikirim.");
                 return null;
             }
-            activeDocumentRef.current = response.data;
-            setDocumentResult(response.data);
-            return response.data;
+            activeDocumentRef.current = data;
+            setDocumentResult(data);
+            return data;
         } catch (err: unknown) {
             if (gen !== detectGenRef.current || isCancel(err)) return null;
             const { status, message } = responseDetails(err);
@@ -204,31 +267,28 @@ export function useDetection(ownerId?: string | null) {
         setLimeLoading(true);
         setLimeError(null);
         try {
-            const res = await apiClient.post<ExplanationResponse>(
-                `/api/v1/detect/${id}/explain`,
-                null,
-                { timeout: LIME_TIMEOUT_MS, signal: controller.signal }
-            );
+            const data = await runModelJob(`/api/v1/detect/${id}/explain`, null, controller.signal);
             // ID saja tidak cukup bila konteks direset lalu ID yang sama muncul lagi.
             if (!isCurrent() || controller.signal.aborted) return;
-            if (!isUsableExplanationResponse(res.data)) {
+            if (!isUsableExplanationResponse(data)) {
                 setLimeError("Respons penjelasan tidak valid. Hasil klasifikasi tetap tersedia.");
                 return;
             }
             setResult((prev) =>
                 gen === detectGenRef.current && activeIdRef.current === id && prev && prev.data?.id === id
-                    ? { ...prev, data: { ...prev.data, explanation: res.data.explanation } }
+                    ? { ...prev, data: { ...prev.data, explanation: data.explanation } }
                     : prev
             );
-        } catch (err: any) {
+        } catch (err: unknown) {
             if (!isCurrent() || controller.signal.aborted || isCancel(err)) return;
-            const detail = err?.response?.data?.detail;
+            const { status, message } = responseDetails(err);
             const connectionMessage = getApiConnectionMessage(err);
             setLimeError(
-                connectionMessage
+                status === 401 ? "Sesi login berakhir. Masuk kembali untuk meminta penjelasan."
+                    : connectionMessage
                     ? `${connectionMessage} Hasil klasifikasi tetap tersedia.`
-                    : typeof detail === "string" && detail
-                    ? detail
+                    : message
+                    ? message
                     : "Penjelasan gagal dibuat. Hasil klasifikasi tetap berlaku."
             );
         } finally {
@@ -257,10 +317,10 @@ export function useDetection(ownerId?: string | null) {
             limeAbortRef.current === controller && !controller.signal.aborted;
 
         try {
-            const { data } = await apiClient.post<unknown>("/api/v1/detect/document/explain", {
+            const data = await runModelJob("/api/v1/detect/document/explain", {
                 text,
                 explanation_token: token,
-            }, { timeout: DOCUMENT_LIME_TIMEOUT_MS, signal: controller.signal });
+            }, controller.signal);
             if (!isCurrent()) return;
             if (!isUsableExplanationResponse(data) || data.explanation.teks_dijelaskan !== text ||
                 !data.explanation.tokens.every(token => token && typeof token.word === "string" && token.word.trim() &&

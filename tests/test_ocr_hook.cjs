@@ -12,16 +12,16 @@ const frontendRequire = createRequire(path.join(frontend, 'package.json'));
 const ts = frontendRequire('typescript');
 const axios = frontendRequire('axios');
 
-function load(relativePath, mocks = {}) {
+function load(relativePath, mocks = {}, globals = {}) {
     const filename = path.join(frontend, 'src', relativePath);
     const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
         fileName: filename,
-        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+        compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     });
     const module = { exports: {} };
     vm.runInNewContext(outputText, {
         module, exports: module.exports, process, console,
-        AbortController, AbortSignal, DOMException, FormData, Blob, URL, setTimeout, clearTimeout,
+        AbortController, AbortSignal, DOMException, FormData, Blob, URL, setTimeout, clearTimeout, ...globals,
         require: name => Object.hasOwn(mocks, name) ? mocks[name] :
             name.startsWith('@/types/') ? load(name.slice(2) + '.ts', mocks) : frontendRequire(name),
     }, { filename });
@@ -30,7 +30,7 @@ function load(relativePath, mocks = {}) {
 
 const { getApiConnectionMessage } = load('lib/apiClient.ts');
 
-function hook(post, { deferFunctionalUpdates = false } = {}) {
+function hook(post, { deferFunctionalUpdates = false, get, pollImmediately = false } = {}) {
     const slots = [];
     const stateUpdates = [];
     let cursor = 0;
@@ -68,8 +68,8 @@ function hook(post, { deferFunctionalUpdates = false } = {}) {
         },
     };
     const { useDetection } = load('hooks/useDetection.ts', {
-        react, '@/lib/apiClient': { apiClient: { post }, getApiConnectionMessage },
-    });
+        react, '@/lib/apiClient': { apiClient: { post, get }, getApiConnectionMessage },
+    }, pollImmediately ? { setTimeout: callback => setTimeout(callback, 0) } : {});
     return {
         render(ownerId) {
             stateUpdates.splice(0).forEach(update => update());
@@ -232,7 +232,8 @@ test('document mode preserves exact Unicode and page ranges with full supplied w
     const [[url, sent, config]] = requests;
     assert.equal(url, '/api/v1/detect/document');
     assert.equal(sent, payload);
-    assert.equal(config.timeout, 180000);
+    assert.equal(config.timeout, 15000);
+    assert.equal(config.params.background, true);
     assert.equal(runtime.render('different-account').documentResult, null);
 });
 
@@ -568,6 +569,77 @@ function limeResponse(word = 'klaim') {
     } };
 }
 
+test('document analysis polls through a gateway interruption without starting another job', async () => {
+    const jobId = '9fa6e920-53e3-45b8-b869-acf7baa518bb';
+    const result = documentResult();
+    const posts = [];
+    const states = ['queued', 'gateway-timeout', 'processing', 'completed'];
+    const gets = [];
+    const runtime = hook(async (url, body, config) => {
+        posts.push({ url, body, config });
+        return { status: 202, data: { job_id: jobId } };
+    }, {
+        pollImmediately: true,
+        get: async (url, config) => {
+            gets.push({ url, config });
+            const status = states.shift();
+            if (status === 'gateway-timeout') throw { response: { status: 504 } };
+            return { data: { job_id: jobId, status, result: status === 'completed' ? result : null } };
+        },
+    });
+    assert.equal(await runtime.render('owner').detectDocument(documentPayload()), result);
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].config.params.background, true);
+    assert.equal(gets.length, 4);
+    assert.ok(gets.every(({ url, config }) => url === `/api/v1/detect/jobs/${jobId}` &&
+        config.timeout === 15000 && config.signal === posts[0].config.signal));
+    assert.equal(runtime.render('owner').loading, false);
+});
+
+test('terminal LIME job failure keeps the classification available for retry', async () => {
+    const jobId = '9fa6e920-53e3-45b8-b869-acf7baa518bb';
+    const result = verdict();
+    let polls = 0;
+    const runtime = hook(async url => url.endsWith('/text') ? { data: result }
+        : { status: 202, data: { job_id: jobId } }, {
+        pollImmediately: true,
+        get: async () => {
+            polls++;
+            return { data: { job_id: jobId, status: 'failed', error_status: 502, message: 'Penjelasan segmen gagal dibuat.' } };
+        },
+    });
+    await runtime.render().detectText('Klaim politik yang sudah dinilai.');
+    await runtime.render().requestExplanation();
+    assert.equal(polls, 1);
+    assert.equal(runtime.render().result, result);
+    assert.equal(runtime.render().limeLoading, false);
+    assert.equal(runtime.render().limeError, 'Penjelasan segmen gagal dibuat.');
+});
+
+test('a reset cancels polling and ignores a job result that arrives later', async () => {
+    const jobId = '9fa6e920-53e3-45b8-b869-acf7baa518bb';
+    const getStarted = deferred();
+    const pending = deferred();
+    const runtime = hook(async url => url.endsWith('/text') ? { data: verdict() }
+        : { status: 202, data: { job_id: jobId } }, {
+        pollImmediately: true,
+        get: async (_url, config) => {
+            getStarted.resolve(config.signal);
+            return pending.promise;
+        },
+    });
+    await runtime.render('owner').detectText('Klaim politik yang akan diberi penjelasan.');
+    const request = runtime.render('owner').requestExplanation();
+    const signal = await getStarted.promise;
+    runtime.render('owner').reset();
+    assert.equal(signal.aborted, true);
+    pending.resolve({ data: { job_id: jobId, status: 'completed', result: limeResponse() } });
+    await request;
+    assert.equal(runtime.render('owner').result, null);
+    assert.equal(runtime.render('owner').limeLoading, false);
+    assert.equal(runtime.render('owner').limeError, null);
+});
+
 test('document LIME uses the selected segment and retains measured weights per segment', async () => {
     const requests = [];
     const pending = deferred();
@@ -590,7 +662,8 @@ test('document LIME uses the selected segment and retains measured weights per s
     await start(segment);
     assert.equal(requests.length, 2);
     assert.equal(requests[1].url, '/api/v1/detect/document/explain');
-    assert.equal(requests[1].config.timeout, 300000);
+    assert.equal(requests[1].config.timeout, 15000);
+    assert.equal(requests[1].config.params.background, true);
     assert.deepEqual(JSON.parse(JSON.stringify(requests[1].body)), {
         text: segment.text, explanation_token: 'signed-for-second-segment',
     });
@@ -674,7 +747,8 @@ test('LIME attaches a confirmed explanation to its result without changing the c
     assert.equal(requests.length, 2);
     assert.equal(requests[1].url, '/api/v1/detect/existing-verdict/explain');
     assert.equal(requests[1].body, null);
-    assert.equal(requests[1].config.timeout, 180000);
+    assert.equal(requests[1].config.timeout, 15000);
+    assert.equal(requests[1].config.params.background, true);
     assert.ok(requests[1].config.signal instanceof AbortSignal);
     assert.equal(state.result.data.explanation, explained.explanation);
     assert.equal(state.result.data.input_text, classified.data.input_text);

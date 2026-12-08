@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status, UploadFile, File
+from fastapi.responses import JSONResponse
 from jose import JWTError, jwt
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
@@ -18,6 +19,8 @@ from src.api.schemas import (
     TextDetectionRequest,
     DetectionResponse,
     DetectionResultData,
+    DetectionJobReceipt,
+    DetectionJobResponse,
     DocumentAnalysisRequest,
     DocumentAnalysisResponse,
     DocumentExplanationRequest,
@@ -26,9 +29,10 @@ from src.api.schemas import (
     OCRResponse,
     OCRResultData,
 )
-from src.database.session import get_db
+from src.database.session import SessionLocal, get_db
 from src.database.models import PredictionLog, User
 from src.core.auth_deps import get_current_user
+from src.core.detection_jobs import DetectionJob, DetectionJobs, JobOwner
 from src.core.security import SECRET_KEY
 from src.ml.inference import predictor, validate_claim_result
 from starlette.concurrency import run_in_threadpool
@@ -51,6 +55,7 @@ router = APIRouter(prefix="/detect", tags=["Detection"])
 # Satu komputasi LIME pada satu waktu (per proses) agar CPU dan kunci inferensi tidak berebut
 _lime_lock = threading.Lock()
 _document_lock = threading.Lock()
+_detection_jobs = DetectionJobs()
 _DOCUMENT_EXPLANATION_AUDIENCE = "veridix:document-explanation:v1"
 _DOCUMENT_EXPLANATION_TTL = timedelta(hours=1)
 _DOCUMENT_EXPLANATION_KEY = hmac.digest(
@@ -156,13 +161,13 @@ def _document_words_analyzed(text, blocks, segments):
     return analyzed_words
 
 
-def _document_explanation_token(user: User, segment: DocumentSegmentResult, model_identity: str) -> str:
+def _document_explanation_token(owner: JobOwner, segment: DocumentSegmentResult, model_identity: str) -> str:
     claims = {
         "aud": _DOCUMENT_EXPLANATION_AUDIENCE,
         "exp": datetime.now(timezone.utc) + _DOCUMENT_EXPLANATION_TTL,
-        "sub": str(user.id),
+        "sub": str(owner.user_id),
         "jti": uuid4().hex,
-        "token_version": user.token_version,
+        "token_version": owner.token_version,
         "model": model_identity,
         "text_sha256": hashlib.sha256(segment.text.encode("utf-8")).hexdigest(),
         "token_count": segment.token_count,
@@ -197,20 +202,38 @@ def _document_explanation_claims(payload: DocumentExplanationRequest, user: User
     return claims
 
 
-@router.post("/document", response_model=DocumentAnalysisResponse)
+def _job_receipt(job: DetectionJob) -> JSONResponse:
+    return JSONResponse(
+        status_code=202,
+        content=DetectionJobReceipt(job_id=job.id).model_dump(mode="json"),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/document", response_model=DocumentAnalysisResponse, responses={202: {"model": DetectionJobReceipt}})
 def detect_document(
     payload: DocumentAnalysisRequest,
     response: Response,
     current_user: User = Depends(get_current_user),
+    background: bool = False,
 ):
     """Analisis naskah eksperimental untuk sesi aktif."""
-    started = perf_counter()
     response.headers["Cache-Control"] = "no-store"
     blocks, missing_pages = _document_blocks(payload)
     text = "\n\n".join(block["text"] for block in blocks)
     if len(text) > MAX_CHARS:
         raise HTTPException(status_code=413, detail=f"Naskah melebihi {MAX_CHARS} karakter. Bagi naskah menjadi beberapa pengiriman.")
 
+    owner = JobOwner(current_user.id, current_user.token_version)
+    if background:
+        key = hashlib.sha256(payload.model_dump_json().encode("utf-8")).hexdigest()
+        job = _detection_jobs.submit(owner, ("document", key), lambda: _score_document(blocks, missing_pages, text, owner))
+        return _job_receipt(job)
+    return _score_document(blocks, missing_pages, text, owner)
+
+
+def _score_document(blocks, missing_pages, text, owner: JobOwner) -> DocumentAnalysisResponse:
+    started = perf_counter()
     total_words = len(text.split())
     validation = validate_input_text(text)
     rejection = None
@@ -238,7 +261,7 @@ def detect_document(
         analyzed_words = _document_words_analyzed(text, blocks, segments)
         for segment in segments:
             if model_identity and segment.status in ("dinilai", "ambigu"):
-                segment.explanation_token = _document_explanation_token(current_user, segment, model_identity)
+                segment.explanation_token = _document_explanation_token(owner, segment, model_identity)
     except Exception as exc:
         logger.error("Analisis naskah gagal (%s)", type(exc).__name__)
         raise HTTPException(status_code=500, detail="Analisis naskah gagal. Silakan coba lagi.") from None
@@ -261,20 +284,34 @@ def detect_document(
     )
 
 
-@router.post("/document/explain", response_model=ExplanationResponse)
+@router.post("/document/explain", response_model=ExplanationResponse, responses={202: {"model": DetectionJobReceipt}})
 def explain_document(
     payload: DocumentExplanationRequest,
     response: Response,
     current_user: User = Depends(get_current_user),
+    background: bool = False,
 ):
     """Jelaskan segmen utuh yang telah dinilai untuk akun ini."""
-    from src.ml.inference import get_predictor
-
     response.headers["Cache-Control"] = "no-store"
     claims = _document_explanation_claims(payload, current_user)
+    if background:
+        owner = JobOwner(current_user.id, current_user.token_version)
+        key = hashlib.sha256(payload.explanation_token.encode("utf-8")).hexdigest()
+        text = payload.text
+        job = _detection_jobs.submit(
+            owner, ("document_lime", key),
+            lambda: _explain_document_segment(text, claims, wait_for_lock=True),
+            reuse_completed=True,
+        )
+        return _job_receipt(job)
+    return _explain_document_segment(payload.text, claims)
+
+
+def _explain_document_segment(text, claims, *, wait_for_lock: bool = False) -> ExplanationResponse:
+    from src.ml.inference import get_predictor
 
     request_id = uuid4().hex
-    if not _lime_lock.acquire(blocking=False):
+    if not _lime_lock.acquire(blocking=wait_for_lock):
         logger.info("LIME naskah sibuk id=%s status=503", request_id)
         raise HTTPException(status_code=503, detail="Penjelasan lain sedang diproses. Coba lagi sebentar.")
     started = perf_counter()
@@ -284,11 +321,10 @@ def explain_document(
         penilai = get_predictor()
         if penilai.document_model_identity() != claims.get("model"):
             raise HTTPException(status_code=409, detail="Model telah berubah. Analisis ulang naskah untuk meminta penjelasan.")
-        explanation = penilai.explain_document_segment(payload.text, claims["token_count"])
+        explanation = penilai.explain_document_segment(text, claims["token_count"])
         if (
-            not isinstance(explanation, dict)
-            or explanation.get("explanation_available") is not True
-            or explanation.get("teks_dijelaskan") != payload.text
+            not _is_lime_valid(explanation)
+            or explanation.get("teks_dijelaskan") != text
         ):
             raise HTTPException(status_code=502, detail="Penjelasan segmen gagal dibuat. Hasil klasifikasi tetap berlaku.")
         result = ExplanationResponse(status="success", message="Penjelasan segmen tersedia.", explanation=explanation)
@@ -453,16 +489,11 @@ def _is_lime_valid(explanation: object) -> bool:
         return False
 
 
-@router.post("/{detection_id}/explain", response_model=ExplanationResponse)
-def explain_detection(
-    detection_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
+def _explainable_claim(db: Session, detection_id: UUID, user_id: UUID) -> PredictionLog:
     # Hanya pemilik; 404 agar keberadaan data pengguna lain tidak terungkap
     log = db.query(PredictionLog).filter(
         PredictionLog.id == detection_id,
-        PredictionLog.user_id == current_user.id,
+        PredictionLog.user_id == user_id,
     ).first()
     if log is None:
         raise HTTPException(status_code=404, detail="Hasil deteksi tidak ditemukan.")
@@ -472,6 +503,89 @@ def explain_detection(
             status_code=409,
             detail="Penjelasan hanya tersedia untuk hasil yang dinilai."
         )
+    return log
+
+
+def _claim_explainer():
+    explain_fn = getattr(predictor, "explain", None)
+    if explain_fn is None:
+        raise HTTPException(status_code=501, detail="Penjelasan LIME belum tersedia pada mesin AI.")
+    return explain_fn
+
+
+def _compute_claim_lime(explain_fn, text: str) -> dict:
+    try:
+        explanation = explain_fn(text)
+    except Exception as exc:
+        logger.error("LIME gagal (%s)", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Penjelasan gagal dibuat.") from None
+    if not _is_lime_valid(explanation):
+        raise HTTPException(
+            status_code=502,
+            detail="Penjelasan gagal dibuat. Hasil klasifikasi tetap berlaku; coba lagi nanti."
+        )
+    return explanation
+
+
+def _require_job_owner(db: Session, owner: JobOwner):
+    active_user = db.query(User.id).filter(
+        User.id == owner.user_id,
+        User.is_active.is_(True),
+        User.token_version == owner.token_version,
+    ).first()
+    if active_user is None:
+        raise HTTPException(status_code=401, detail="Sesi penjelasan berakhir. Silakan masuk kembali.")
+
+
+def _explain_claim_in_background(detection_id: UUID, owner: JobOwner) -> str:
+    with _lime_lock:
+        with SessionLocal() as db:
+            _require_job_owner(db, owner)
+            log = _explainable_claim(db, detection_id, owner.user_id)
+            if _is_lime_valid(log.lime_explanation):
+                return "Penjelasan tersedia."
+            text = log.input_text
+
+        # Lepas sesi DB selama inferensi agar polling dan akses riwayat tetap memperoleh koneksi.
+        explanation = _compute_claim_lime(_claim_explainer(), text)
+
+        with SessionLocal() as db:
+            _require_job_owner(db, owner)
+            log = _explainable_claim(db, detection_id, owner.user_id)
+            if log.input_text != text:
+                raise HTTPException(status_code=409, detail="Teks deteksi telah berubah. Muat ulang hasil.")
+            if _is_lime_valid(log.lime_explanation):
+                return "Penjelasan tersedia."
+            log.lime_explanation = explanation
+            db.commit()
+    return "Penjelasan berhasil dibuat."
+
+
+@router.get("/jobs/{job_id}", response_model=DetectionJobResponse)
+def get_detection_job(job_id: UUID, response: Response, current_user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "no-store"
+    job = _detection_jobs.find(job_id, JobOwner(current_user.id, current_user.token_version))
+    result = job.result
+    if job.status == "completed" and job.detection_id is not None:
+        # Riwayat tetap menjadi sumber penjelasan klaim, termasuk setelah dihapus.
+        with SessionLocal() as db:
+            log = _explainable_claim(db, job.detection_id, current_user.id)
+            if not _is_lime_valid(log.lime_explanation):
+                raise HTTPException(status_code=404, detail="Penjelasan tersimpan tidak tersedia. Silakan minta kembali.")
+            result = ExplanationResponse(status="success", message=result, explanation=log.lime_explanation)
+    return DetectionJobResponse(
+        job_id=job.id, status=job.status, result=result, error_status=job.error_status, message=job.message,
+    )
+
+
+@router.post("/{detection_id}/explain", response_model=ExplanationResponse, responses={202: {"model": DetectionJobReceipt}})
+def explain_detection(
+    detection_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    background: bool = False,
+):
+    log = _explainable_claim(db, detection_id, current_user.id)
 
     # 1. CEK CACHE AWAL: kembalikan hanya jika ada token valid
     existing = log.lime_explanation
@@ -480,12 +594,15 @@ def explain_detection(
             status="success", message="Penjelasan tersedia.", explanation=existing
         )
 
-    explain_fn = getattr(predictor, "explain", None)
-    if explain_fn is None:
-        raise HTTPException(
-            status_code=501,
-            detail="Penjelasan LIME belum tersedia pada mesin AI."
+    explain_fn = _claim_explainer()
+    if background:
+        owner = JobOwner(current_user.id, current_user.token_version)
+        job = _detection_jobs.submit(
+            owner, ("claim_lime", str(detection_id)),
+            lambda: _explain_claim_in_background(detection_id, owner),
+            detection_id=detection_id,
         )
+        return _job_receipt(job)
 
     if not _lime_lock.acquire(timeout=15.0):
         raise HTTPException(
@@ -501,20 +618,7 @@ def explain_detection(
                 status="success", message="Penjelasan tersedia.", explanation=existing
             )
 
-        try:
-            explanation = explain_fn(log.input_text)
-        except Exception as exc:
-            logger.error("LIME gagal (%s)", type(exc).__name__)
-            raise HTTPException(status_code=500, detail="Penjelasan gagal dibuat.")
-
-        # 3. Periksa hasil baru sebelum commit.
-        if not _is_lime_valid(explanation):
-            raise HTTPException(
-                status_code=502,
-                detail="Penjelasan gagal dibuat. Hasil klasifikasi tetap berlaku; coba lagi nanti."
-            )
-
-        log.lime_explanation = explanation
+        log.lime_explanation = explanation = _compute_claim_lime(explain_fn, log.input_text)
         db.commit()
     except HTTPException:
         raise

@@ -115,6 +115,18 @@ class ExplanationResponse(BaseModel):
     message: str
     explanation: Dict[str, Any]
 
+
+class DetectionJobReceipt(BaseModel):
+    job_id: UUID
+
+
+class DetectionJobResponse(DetectionJobReceipt):
+    status: Literal["queued", "processing", "completed", "failed"]
+    result: DocumentAnalysisResponse | ExplanationResponse | None = None
+    error_status: int | None = None
+    message: str | None = None
+
+
 # FEEDBACK SCHEMAS
 class FeedbackCreateRequest(BaseModel):
     detection_id: UUID

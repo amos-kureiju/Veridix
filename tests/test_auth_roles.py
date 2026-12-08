@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -20,7 +21,7 @@ with patch.dict(os.environ, {
 }):
     from src.api.routes import admin_routes, auth_routes, user_routes
     from src.core.security import create_access_token, hash_password
-    from src.database.models import Base, User
+    from src.database.models import Base, PredictionLog, User
     from src.database.session import get_db
 
 
@@ -91,6 +92,55 @@ class TestLoginRoles(unittest.TestCase):
         profile = self.client.get("/api/v1/users/profile", headers=headers)
         self.assertEqual(profile.status_code, 200)
         self.assertEqual(profile.json()["data"]["id"], str(self.ids["USER"]))
+
+    def test_profile_counts_only_own_saved_definitive_hoax_results(self):
+        other_id = uuid4()
+        with self.session_factory() as db:
+            db.add(User(
+                id=other_id, email="other@example.com", full_name="Other User",
+                password_hash=self.password_hash, role="USER", is_active=True,
+            ))
+            db.add_all([
+                PredictionLog(user_id=self.ids["USER"], input_text="Fixture", input_type=input_type,
+                              process_status=process, pattern_label=label, latency_seconds=0.1)
+                for input_type, process, label in (
+                    ("TEXT", "dinilai", "BERPOLA HOAKS"),
+                    ("IMAGE", " DINILAI ", " hoax "),
+                    ("TEXT", "dinilai", "TIDAK BERPOLA HOAKS"),
+                    ("TEXT", "ambigu", "BERPOLA HOAKS"),
+                    ("TEXT", "ditolak", "HOAKS"),
+                    ("TEXT", "dinilai", None),
+                )
+            ])
+            db.commit()
+
+        other_login = self.client.post("/api/v1/auth/login", json={
+            "email": "other@example.com", "password": self.password,
+        })
+        self.assertEqual(other_login.status_code, 200)
+        self.assertEqual(other_login.json()["user"]["total_hoaxes"], 0)
+        other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
+        headers = self.login("USER")
+        own = self.client.get("/api/v1/auth/me", headers=headers)
+        self.assertEqual(own.status_code, 200)
+        self.assertEqual(own.headers["cache-control"], "private, no-store")
+        self.assertEqual(own.json()["total_detections"], 6)
+        self.assertEqual(own.json()["total_hoaxes"], 2)
+        self.assertEqual(self.client.get("/api/v1/auth/me", headers=other_headers).json()["total_hoaxes"], 0)
+
+        with self.session_factory() as db:
+            db.add(PredictionLog(user_id=other_id, input_text="New fixture", process_status="dinilai",
+                                 pattern_label="HOAKS", latency_seconds=0.1))
+            db.commit()
+        self.assertEqual(self.client.get("/api/v1/auth/me", headers=other_headers).json()["total_hoaxes"], 1)
+        self.assertEqual(self.client.get("/api/v1/auth/me", headers=headers).json()["total_hoaxes"], 2)
+
+    def test_profile_reports_unavailable_hoax_count_when_aggregation_fails(self):
+        headers = self.login("USER")
+        with patch.object(auth_routes, "case", side_effect=SQLAlchemyError("Fixture unavailable")):
+            response = self.client.get("/api/v1/auth/me", headers=headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["total_hoaxes"])
 
     def test_admin_can_access_admin_dashboard(self):
         response = self.client.get("/api/v1/admin/stats", headers=self.login("ADMIN"))

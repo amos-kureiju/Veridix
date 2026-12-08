@@ -353,6 +353,29 @@ test('linking Google refreshes the token and keeps the same account page mounted
     assert.equal(fixture.token, 'replacement-a');
 });
 
+test('dashboard displays only valid saved hoax counts for the authenticated user', async () => {
+    const cases = [[2, 2], [0, 0], [undefined, null], [null, null], ['2', null], [-1, null], [4, null]];
+    const HeaderStats = load('components/layout/HeaderStats.tsx').default;
+    for (const [value, expected] of cases) {
+        const fixture = authSession({ get: async () => ({ data: {
+            ...account('a'), total_detections: 3, total_hoaxes: value,
+        } }) }, { token: 'account-a' });
+        fixture.render();
+        await new Promise(setImmediate);
+        const { tree } = home(fixture.render());
+        const stats = [...elements(tree)].find(node => node.type === 'layout/HeaderStats');
+        assert.equal(stats.props.hoaxCount, expected);
+        const hoaxCard = HeaderStats(stats.props).props.children[1];
+        const contents = [...elements(hoaxCard)].map(node => node.props.children);
+        assert.ok(contents.includes(expected === null ? '—' : String(expected)));
+        assert.ok(contents.includes(expected === null ? 'Belum tersedia' : `${expected} dari 3 deteksi`));
+    }
+    const guestStats = [...elements(home({ user: null, ready: true }).tree)]
+        .find(node => node.type === 'layout/HeaderStats');
+    const guestCard = HeaderStats(guestStats.props).props.children[1];
+    assert.ok([...elements(guestCard)].some(node => node.props.children === 'Masuk untuk melihat'));
+});
+
 test('verified user refreshes history and profile counts after detection and feedback', async () => {
     const { form, card, calls } = home({ user: { id: 'user-test', name: 'Test User', role: 'USER' }, ready: true });
     assert.deepEqual(calls.history, [true]);

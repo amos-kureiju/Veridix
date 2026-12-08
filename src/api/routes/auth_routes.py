@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import func
+from sqlalchemy import and_, case, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -76,15 +76,19 @@ class GoogleLinkRequest(BaseModel):
 def _user_payload(user: User, db: Session) -> dict:
     """Helper seragam untuk menyusun data user + kapabilitas di /login, /me, dan /google."""
     try:
-        total_detections = (
-            db.query(func.count(PredictionLog.id))
+        definitive_hoax = and_(
+            func.lower(func.trim(PredictionLog.process_status)) == "dinilai",
+            func.upper(func.trim(PredictionLog.pattern_label)).in_(("BERPOLA HOAKS", "HOAKS", "HOAX")),
+        )
+        total_detections, total_hoaxes = (
+            db.query(func.count(PredictionLog.id), func.count(case((definitive_hoax, 1))))
             .filter(PredictionLog.user_id == user.id)
-            .scalar()
-            or 0
+            .one()
         )
     except Exception:
         db.rollback()
         total_detections = 0
+        total_hoaxes = None
 
     try:
         total_feedbacks = (
@@ -112,6 +116,7 @@ def _user_payload(user: User, db: Session) -> dict:
             else None
         ),
         "total_detections": total_detections,
+        "total_hoaxes": total_hoaxes,
         "total_feedbacks": total_feedbacks,
     }
 
@@ -265,9 +270,11 @@ def login_user(req: LoginRequest, db: Session = Depends(get_db)):
 # =====================================================================
 @router.get("/me")
 def get_my_profile(
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    response.headers["Cache-Control"] = "private, no-store"
     return _user_payload(current_user, db)
 
 

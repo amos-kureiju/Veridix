@@ -5,7 +5,7 @@ import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 
 export interface HeaderStatsProps {
     totalDetections?: number;
-    hoaxCount?: number | null;   // null = belum ada sumber data agregat
+    hoaxCount?: number | null;
     feedbackCount?: number;
     isGuest?: boolean;
 }
@@ -28,11 +28,11 @@ export default function HeaderStats({
             iconBg: "bg-emerald-50 border-emerald-100",
         },
         {
-            title: "HOAKS DITEMUKAN",
+            title: "DETEKSI BERPOLA HOAKS",
             value: hoaxCount === null ? "—" : hoaxCount.toString(),
             badgeText: null as string | null,
             badgePositive: false,
-            footerText: hoaxCount === null ? "Belum tersedia" : `${hoaxCount} dari ${totalDetections} deteksi`,
+            footerText: isGuest ? "Masuk untuk melihat" : hoaxCount === null ? "Belum tersedia" : `${hoaxCount} dari ${totalDetections} deteksi`,
             icon: ShieldAlert,
             iconColor: "text-rose-500",
             iconBg: "bg-rose-50 border-rose-100",

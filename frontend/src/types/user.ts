@@ -9,6 +9,7 @@ export interface UserProfile {
     email_verified_at?:  string | null;
     is_active: boolean;
     total_detections: number;
+    total_hoaxes: number | null;
     total_feedbacks: number;
     created_at: string;
 }

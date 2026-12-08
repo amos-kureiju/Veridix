@@ -90,7 +90,7 @@ export default function Home() {
             {(isGuest || isRegularUser) && (
                 <HeaderStats
                     totalDetections={user?.total_detections ?? 0}
-                    hoaxCount={null}
+                    hoaxCount={user?.total_hoaxes ?? null}
                     feedbackCount={user?.total_feedbacks ?? 0}
                     isGuest={isGuest}
                 />

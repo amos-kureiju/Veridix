@@ -227,6 +227,8 @@ Tautan **Lupa kata sandi saat ini?** membuka alur pemulihan yang sudah ada. Peng
 
 [AuthProvider](../frontend/src/hooks/useAuth.ts) membagikan satu sesi ke halaman pengguna dan layout admin. Identitas berasal dari respons login yang berhasil atau `GET /api/v1/auth/me` untuk token tersimpan. Navigasi memuat profil terbaru sambil mempertahankan identitas yang sudah terverifikasi untuk token yang sama. Saat token berubah, respons lama diabaikan dan state halaman milik akun sebelumnya dibersihkan.
 
+Kartu **Deteksi Berpola Hoaks** membaca `total_hoaxes` dari profil sesi. API menghitung baris `prediction_logs` milik akun terautentikasi yang berstatus `dinilai` dan berlabel `BERPOLA HOAKS`, termasuk label lama `HOAKS` dan `HOAX`. Hitungan `0` berarti kueri berhasil dan tidak menemukan hasil yang memenuhi kriteria. Nilai `null` berarti agregat belum tersedia. Dashboard memuat ulang profil setelah deteksi klaim tersimpan.
+
 Header menampilkan **Memeriksa sesi…** saat identitas belum diketahui. Browser menampilkan **Mode Tamu** ketika token tidak ada atau ditolak dengan HTTP 401. Kegagalan verifikasi awal menampilkan pesan dan aksi **Coba lagi** dengan token tetap tersimpan. Logout menghapus token dan cookie sesi, lalu membuka beranda. Perubahan token di tab lain dan pemulihan halaman dari cache navigasi browser memicu sinkronisasi sesi.
 
 ## 3. Relasi data dan kepemilikan

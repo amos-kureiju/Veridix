@@ -43,6 +43,8 @@ function readUserProfile(raw: unknown): UserProfile | null {
         return null;
     }
     const name = profile.name ?? profile.full_name;
+    const hoaxCount = profile.total_hoaxes;
+    const totalDetections = profile.total_detections;
     return {
         id: profile.id,
         name: typeof name === "string" ? name : "",
@@ -52,7 +54,10 @@ function readUserProfile(raw: unknown): UserProfile | null {
         has_password: profile.has_password ?? true,
         google_linked: Boolean(profile.google_linked),
         email_verified_at: profile.email_verified_at ?? null,
-        total_detections: profile.total_detections ?? 0,
+        total_detections: totalDetections ?? 0,
+        total_hoaxes: typeof hoaxCount === "number" && Number.isSafeInteger(hoaxCount) &&
+            hoaxCount >= 0 && typeof totalDetections === "number" && Number.isSafeInteger(totalDetections) &&
+            hoaxCount <= totalDetections ? hoaxCount : null,
         total_feedbacks: profile.total_feedbacks ?? 0,
         is_active: true,
         created_at: profile.created_at ?? "",

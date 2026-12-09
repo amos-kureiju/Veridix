@@ -174,7 +174,7 @@ Pilot teks v1 sudah menghasilkan laporan untuk **40 klaim, 10 per sel**. Pra-pem
 | Latensi laptop–HP | Catat pasangan pengukuran Network dan simpan JSON lewat `WRITE_LATENSI_PERANGKAT` di **Bagian 6**. | Pilih JSON melalui `RUN_LATENSI_PERANGKAT` di **10.0**, lalu lihat **10.3**. |
 | Pilot OCR gambar sumber | Sediakan delapan gambar, transkripsi, dan SHA-256. Aktifkan `RUN_OCR_PREFLIGHT` di **Bagian 3** sebelum menjalankan evaluator OCR berpasangan. | **6.4** membaca laporan pilot OCR yang cocok dengan manifest. **9.6** menampilkan grafik CER/WER yang tersedia. |
 
-Persiapan ini memakai arsip validation dan pilot. Evaluasi LOCKBOX memerlukan pelaksanaan terpisah sesuai protokol. `uji_evaluator_final.py` saat ini memakai Train dan Validation untuk latihan evaluator. [Laporan pilot teks](../reports/pilot_40_klaim_v1.csv) · [Audit 4 Desember](../reports/audit_pra_pilot_sistem07_20261204_154024_662729.csv) · [Protokol](PROTOKOL_PRAREGISTRASI.md#113-model-paritas-historis-dan-status-lockbox)
+Persiapan ini memakai arsip Validation dan pilot. Mode bawaan `uji_evaluator_final.py` memakai Train dan Validation untuk latihan. Pelaksanaan LOCKBOX memakai langkah [evaluasi final](#evaluasi-final-lockbox). [Laporan pilot teks](../reports/pilot_40_klaim_v1.csv) · [Audit 4 Desember](../reports/audit_pra_pilot_sistem07_20261204_154024_662729.csv)
 
 ## 6. Menyusun laporan Bab 4
 
@@ -264,6 +264,12 @@ Dari akar proyek, jalankan `.\.venv\Scripts\python.exe -u uji_evaluator_final.py
 Uji paritas lulus jika **708 dari 708** keputusan kelas cocok dengan arsip setelah pencocokan ID dan label. JSON baru di `reports/uji_evaluator_validation_*.json` menyimpan prediksi menurut ID, hash, metrik tiap seed, rerata dan simpangan baku sampel, serta McNemar eksak. Catat ketidakcocokan bila terjadi. Angka ini adalah hasil validation. Pada evaluasi final, gunakan aturan per seed serta ketentuan riwayat LOCKBOX di protokol. [Uji evaluator](../uji_evaluator_final.py) · [Protokol](PROTOKOL_PRAREGISTRASI.md#113-model-paritas-historis-dan-status-lockbox)
 
 Sel **10.7** Notebook 06 menghitung akurasi dan Macro-F1 TF-IDF + Logistic Regression serta tiga seed IndoBERT CE pada 236 klaim Validation yang sama setelah memeriksa hash sumber, ID, label, dan prediksi CE. Untuk lampiran, gunakan [PNG 300 dpi](../reports/figures/pembanding_validation_ce_tfidf.png) bersama [laporan sumber 4 Desember](../reports/uji_evaluator_validation_20261204_111929_609533.json).
+
+### Evaluasi final LOCKBOX
+
+Setelah konfigurasi dan pelaporan dikunci, mode `--lockbox` menerima path JSON latihan Validation yang lulus paritas pada lingkungan dan artefak yang sama. Evaluator memeriksa hash data terhadap manifest dan mencadangkan `reports/evaluasi_lockbox_final.json` saat mulai evaluasi. Catatan ini memuat status eksekusi, hasil tiap seed yang sudah selesai, dan identitas data serta model. Keberadaan catatan pelaksanaan menghalangi evaluasi ulang melalui skrip. Untuk Bab 4, jalankan Bagian 0 lalu sel **7.1** Notebook 06. Sel itu membaca laporan JSON yang sudah disimpan dan menampilkan tabel final dari status `selesai`. [Aturan pelaksanaan final](PROTOKOL_PRAREGISTRASI.md#12-pelaksanaan-evaluasi-final-lockbox-pada-9-desember-2026) · [Laporan latihan 9 Desember](../reports/uji_evaluator_validation_20261209_094110_289557.json)
+
+Evaluasi 9 Desember 2026 tercatat selesai untuk tiga seed pada 236 klaim. Pakai laporan tersebut sebagai sumber tabel akurasi, Macro-F1, matriks kebingungan, dan perbandingan baseline. [Laporan final LOCKBOX](../reports/evaluasi_lockbox_final.json)
 
 ### Contoh laporan yang dapat dibuka di 06
 

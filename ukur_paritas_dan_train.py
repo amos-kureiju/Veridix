@@ -53,11 +53,11 @@ def biner(series):
     return nilai.to_numpy(dtype=np.int8)
 
 
-def baca_split(path, data_hash, jumlah):
+def baca_split(path, data_hash, jumlah, *, acuan="log pelatihan"):
     data = path.read_bytes()
     digest = sha256(data)
     if digest != data_hash.get(path.name):
-        raise ValueError(f"Hash {path.name} berbeda dari log pelatihan.")
+        raise ValueError(f"Hash {path.name} berbeda dari {acuan}.")
     frame = pd.read_csv(BytesIO(data), dtype=str, keep_default_na=False, encoding="utf-8-sig")
     if not {"id", "label", "text"}.issubset(frame.columns):
         raise ValueError(f"Kolom {path.name} tidak lengkap.")
@@ -69,7 +69,7 @@ def baca_split(path, data_hash, jumlah):
     ):
         raise ValueError(f"Jumlah, ID, atau teks pada {path.name} tidak sah.")
     biner(frame["label"])
-    print(f"  {path.name}: {jumlah:,} baris, hash cocok dengan log.", flush=True)
+    print(f"  {path.name}: {jumlah:,} baris, hash cocok dengan {acuan}.", flush=True)
     return frame, digest
 
 

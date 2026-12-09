@@ -129,3 +129,14 @@ Usahakan sumber tidak menentukan label. Nilai kebenaran melekat pada klaim yang 
 Pilot selesai secara pencatatan apabila asal data dan label dapat ditelusuri, semua masukan memiliki hasil atau alasan kegagalan, penyebut lengkap, serta keluaran dan keterbatasan tersimpan. Penyelesaian ini tidak mensyaratkan semua prediksi benar dan tidak menjadi klaim lolos produksi. Kriteria mutu untuk keputusan pemakaian berikutnya ditetapkan sebelum evaluasi kandidat, bukan dipilih setelah melihat angka yang menguntungkan.
 
 Optimasi dibandingkan satu kandidat pada satu waktu dengan masukan berpasangan, pengulangan, perangkat, serta konfigurasi yang dicatat. Pisahkan waktu pemuatan, antrean, inferensi, OCR, LIME, memori, dan kegagalan. Tetapkan cakupan/toleransi paritas sebelum perbandingan dan pertahankan hasil buruk atau parsial. Pemilihan kandidat memakai bahan pengembangan/kalibrasi yang sesuai, tidak memakai LOCKBOX. Perubahan jumlah seed, praproses, tokenisasi, voting, atau sampel LIME bukan optimasi UI yang boleh dilakukan diam-diam.
+
+## 12. Pelaksanaan Evaluasi Final LOCKBOX pada 9 Desember 2026
+
+Catatan pelaksanaan ini ditetapkan sebelum inferensi LOCKBOX. Pemeriksaan repo belum menemukan laporan evaluasi final sebelumnya. Bukti ini terbatas pada riwayat yang diperiksa. Pemeriksaan sebelum pelaksanaan mencocokkan SHA-256 berkas dengan entri manifest build beku tanpa membaca baris teks.
+
+1. Gunakan `data/processed_v2/LOCKBOX/lockbox.csv` dengan SHA-256 dari `MANIFEST_sha256.csv` dan penyebut yang diharapkan sebanyak 236 baris. Nilai kolom `text` hasil build dengan tokenizer revisi beku dan batas 128 token.
+2. Muat model dasar dari cache lokal serta verifikasi SHA-256 ketiga checkpoint CE, seed 42, 123, dan 999. Latihan Validation harus mencocokkan 708 keputusan kelas dan memakai evaluator, pipeline, serta konfigurasi yang sama. Jalankan inferensi final offline satu kali per seed dengan keputusan `argmax` dua logit, sesuai jalur pelatihan dan latihan.
+3. Fit TF-IDF unigram/bigram dan Logistic Regression pada Train beku dengan konfigurasi latihan evaluator. Bandingkan hasilnya dengan setiap seed pada klaim LOCKBOX yang sama menggunakan McNemar eksak dua sisi. Pertahankan kriteria `p < 0,05` dan kenaikan akurasi lebih dari 4 poin persentase.
+4. Laporkan jumlah benar, akurasi, Macro-F1, matriks kebingungan, recall hoaks, dan spesifisitas per seed. Agregat akurasi dan Macro-F1 menggunakan rerata dan simpangan baku sampel dari tiga hasil. Status pelaksanaan dan hasil yang tersedia dicatat di `reports/evaluasi_lockbox_final.json`. Skrip menyimpan ID, label acuan, keputusan, dan skor untuk verifikasi hitung ulang dari laporan. Evaluasi UI, OCR, LIME, dan voting aplikasi memiliki bukti tersendiri.
+
+[Evaluator lokal](../uji_evaluator_final.py) · [Panduan pelaporan](PANDUAN_PENGUJIAN_JUPYTER.md#evaluasi-final-lockbox)

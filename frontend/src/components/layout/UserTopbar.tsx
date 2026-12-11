@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import UserNotifications from "./UserNotifications";
+import { DashboardThemeToggle } from "./DashboardTheme";
 import {
     ChevronDown,
     Menu,
@@ -129,6 +130,8 @@ export default function UserTopbar({
                         className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
                     />
                 </div>
+
+                <DashboardThemeToggle />
 
                 {!guest && !userId ? (
                     <span role="status" className="text-[11px] sm:text-xs font-medium text-slate-600 truncate max-w-[130px] sm:max-w-none">

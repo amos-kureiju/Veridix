@@ -243,7 +243,7 @@ export default function NewsInputForm({ loading, ocrLoading, ocrError, blocked, 
     }
 
     return (
-        <section className="relative flex min-h-0 sm:min-h-[490px] min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-[#f1f8f4] to-slate-50 font-sans shadow-[0_12px_36px_rgba(6,78,59,0.07)]">
+        <section className="relative flex min-h-0 sm:min-h-[490px] min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-dashboard-sheet to-slate-50 font-sans shadow-[0_12px_36px_rgba(6,78,59,0.07)]">
 
             {/* HEADER PANEL */}
             <header className="flex items-center gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 px-4 py-3.5 text-white sm:px-6 sm:py-4">

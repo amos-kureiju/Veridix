@@ -316,7 +316,7 @@ export default function AdminProfilePage() {
                                 <span className="text-xs font-semibold text-slate-600">Kekuatan kata sandi</span>
                                 <span className={`text-xs font-bold ${meta.text}`}>{meta.label}</span>
                             </div>
-                            <div className="grid grid-cols-4 gap-1.5">
+                            <div className="dashboard-meter grid grid-cols-4 gap-1.5">
                                 {[1, 2, 3, 4].map((i) => (
                                     <div
                                         key={i}

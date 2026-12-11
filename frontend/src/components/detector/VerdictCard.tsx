@@ -30,7 +30,7 @@ interface VerdictCardProps {
 
 // Kelas bersama agar semua kondisi panel hasil seragam dengan panel input
 const panelClass =
-    "flex min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-[#f1f8f4] shadow-[0_12px_36px_rgba(6,78,59,0.07)]";
+    "flex min-w-0 flex-col overflow-hidden rounded-3xl border border-emerald-200/70 bg-dashboard-sheet shadow-[0_12px_36px_rgba(6,78,59,0.07)]";
 
 function PanelHeader({ subtitle }: { subtitle: string }) {
     return (

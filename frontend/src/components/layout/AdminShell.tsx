@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import AdminSidebar from "./AdminSidebar";
 import AdminNotifications from "./AdminNotifications";
+import { DashboardPanel, DashboardThemeToggle } from "./DashboardTheme";
 import { useAdminModelRules } from "./AdminModelRulesProvider";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import {
@@ -103,7 +104,7 @@ export default function AdminShell({ children }: AdminShellProps) {
             />
 
             {/* 2. Kompartemen Kanan (relative: topbar menumpuk di atas konten supaya blur terlihat) */}
-            <div className="relative flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+            <DashboardPanel>
 
                 {/* TOPBAR ADMIN — kaca bening + blur kuat */}
                 <header className="absolute top-0 inset-x-0 z-30 h-[64px] sm:h-[71px] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 select-none text-slate-600 border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]">
@@ -148,6 +149,8 @@ export default function AdminShell({ children }: AdminShellProps) {
                             </span>
                             <span className="max-w-[160px] truncate">{modelRules.status === "ready" ? modelRules.data.model_label : "Aturan model"}</span>
                         </div>
+
+                        <DashboardThemeToggle />
 
                         {/* Notifikasi Admin */}
                         <div className="relative" ref={notifRef}>
@@ -233,7 +236,7 @@ export default function AdminShell({ children }: AdminShellProps) {
                     {children}
                 </main>
 
-            </div>
+            </DashboardPanel>
         </div>
     );
 }

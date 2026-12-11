@@ -98,7 +98,7 @@ function TickX({ x = 0, y = 0, payload, aktif }: TickXProps) {
             y={y + 14}
             textAnchor="middle"
             fontSize={12}
-            fill={dipilih ? "#0f172a" : "#64748b"}
+            fill={dipilih ? "var(--dashboard-chart-active, #0f172a)" : "var(--dashboard-chart-label, #64748b)"}
             fontWeight={dipilih ? 700 : 400}
         >
             {payload?.value}
@@ -153,7 +153,7 @@ export default function TrendChart({
                             <PolaGaris id={idHijau} warna={WARNA.tidakHoaks} />
                             <PolaGaris id={idMerah} warna={WARNA.hoaks} />
                         </defs>
-                        <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#e2e8f0" />
+                        <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="var(--color-slate-200, #e2e8f0)" />
                         <XAxis
                             dataKey="label"
                             axisLine={false}
@@ -168,7 +168,7 @@ export default function TrendChart({
                             axisLine={false}
                             tickLine={false}
                             width={40}
-                            tick={{ fontSize: 12, fill: "#64748b" }}
+                            tick={{ fontSize: 12, fill: "var(--dashboard-chart-label, #64748b)" }}
                             tickFormatter={(value: number) => value.toLocaleString("id-ID")}
                         />
                         <Tooltip cursor={false} isAnimationActive={false} content={<IsiTooltip />} />

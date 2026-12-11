@@ -1,0 +1,152 @@
+@theme {
+    --color-dashboard-sheet: #f1f8f4;
+}
+
+/* Teks memakai palet tersendiri. Misalnya, bg-white adalah kartu, sedangkan
+   text-white juga dipakai untuk tulisan di tombol hijau. */
+@theme inline {
+    --dashboard-ink-white: #fff8ec;
+    --dashboard-ink-slate-200: #ded8ca;
+    --dashboard-ink-slate-300: #d0c9ba;
+    --dashboard-ink-slate-400: #b9b0a0;
+    --dashboard-ink-slate-500: #c3baab;
+    --dashboard-ink-slate-600: #d0c8ba;
+    --dashboard-ink-slate-700: #ded7c9;
+    --dashboard-ink-slate-800: #eee7da;
+    --dashboard-ink-slate-900: #f7f0e3;
+    --dashboard-ink-emerald-50: #eef8ed;
+    --dashboard-ink-emerald-100: #d8ecdb;
+    --dashboard-ink-emerald-200: #c0e0c8;
+    --dashboard-ink-emerald-300: #a8d4b6;
+    --dashboard-ink-emerald-400: #94cba6;
+    --dashboard-ink-emerald-500: #86c59d;
+    --dashboard-ink-emerald-600: #9ccfab;
+    --dashboard-ink-emerald-700: #aedaba;
+    --dashboard-ink-emerald-800: #c1e3c9;
+    --dashboard-ink-emerald-900: #d6edda;
+    --dashboard-ink-emerald-950: #e5f4e6;
+    --dashboard-ink-amber-500: #e6bb7c;
+    --dashboard-ink-amber-600: #edc892;
+    --dashboard-ink-amber-700: #f2d09b;
+    --dashboard-ink-amber-800: #f4d8ac;
+    --dashboard-ink-amber-900: #f7deba;
+    --dashboard-ink-amber-950: #fae8cc;
+    --dashboard-ink-rose-400: #e6a3aa;
+    --dashboard-ink-rose-500: #edacb3;
+    --dashboard-ink-rose-600: #f0b6bd;
+    --dashboard-ink-rose-700: #f3c0c5;
+    --dashboard-ink-rose-800: #f5cbd0;
+    --dashboard-ink-rose-900: #f7d9db;
+    --dashboard-ink-rose-950: #fbe5e6;
+    --dashboard-ink-blue-400: #9ebddc;
+    --dashboard-ink-blue-600: #adcae6;
+    --dashboard-ink-blue-700: #bcd5ec;
+    --dashboard-ink-blue-900: #d4e3f1;
+    --dashboard-ink-sky-700: #a9d4de;
+    --dashboard-ink-sky-800: #bcdee5;
+    --dashboard-ink-sky-900: #d0e7eb;
+    --dashboard-ink-indigo-700: #c7c7ea;
+    --dashboard-ink-purple-400: #c6b3d9;
+    --dashboard-ink-purple-600: #d3bde6;
+    --dashboard-ink-purple-700: #dfccec;
+}
+
+/* Berlaku juga untuk hover, placeholder, file input, dan warna dengan opasitas. */
+@utility text-* {
+    [data-dashboard-theme="dark"] & {
+        color: --value(--dashboard-ink-*);
+        color: --alpha(--value(--dashboard-ink-*) / calc(--modifier(integer) * 1%));
+    }
+}
+
+[data-dashboard-theme="dark"] {
+    color-scheme: dark;
+    background-color: #211f1b;
+    color: #eee7da;
+    --color-dashboard-sheet: #2b3029;
+    --color-white: #332f29;
+    --color-slate-50: #292621;
+    --color-slate-100: #3b372f;
+    --color-slate-200: #524d42;
+    --color-slate-300: #6e6758;
+    --color-slate-400: #b9b0a0;
+    --color-emerald-50: #27342b;
+    --color-emerald-100: #304335;
+    --color-emerald-200: #49624e;
+    --color-emerald-300: #56755f;
+    --color-emerald-400: #387752;
+    --color-emerald-500: #317551;
+    --color-emerald-600: #2c694c;
+    --color-emerald-700: #2e6048;
+    --color-emerald-800: #2c513f;
+    --color-emerald-900: #213e30;
+    --color-emerald-950: #182e24;
+    --color-teal-50: #293730;
+    --color-teal-100: #32443a;
+    --color-teal-200: #416351;
+    --color-teal-500: #326f58;
+    --color-amber-50: #382e22;
+    --color-amber-100: #463826;
+    --color-amber-200: #614d33;
+    --color-amber-300: #846742;
+    --color-amber-600: #855c27;
+    --color-rose-50: #3a2929;
+    --color-rose-100: #493033;
+    --color-rose-200: #69454a;
+    --color-rose-500: #ad515e;
+    --color-blue-50: #29323b;
+    --color-blue-100: #303e4b;
+    --color-blue-200: #425566;
+    --color-sky-50: #26363a;
+    --color-sky-100: #32464c;
+    --color-sky-200: #435e65;
+    --color-purple-50: #352c3b;
+    --color-purple-200: #594663;
+    --color-indigo-50: #2e2e3d;
+    --color-indigo-100: #44435a;
+    --dashboard-chart-label: #c3baab;
+    --dashboard-chart-active: #f7f0e3;
+}
+
+[data-dashboard-theme="dark"] > header {
+    background-color: rgb(41 39 33 / 88%);
+    border-bottom-color: rgb(196 184 153 / 17%);
+    box-shadow: 0 6px 22px -14px #100f0c, inset 0 1px rgb(255 247 221 / 6%);
+}
+
+@layer utilities {
+    /* Latar isian lama menggunakan nilai heksadesimal slate-50. */
+    :where([data-dashboard-theme="dark"]) .bg-\[\#f8fafc\] {
+        background-color: var(--color-slate-50);
+    }
+}
+
+[data-dashboard-theme="dark"] :is(input, textarea)::placeholder {
+    color: #b9b0a0;
+}
+
+[data-dashboard-theme="dark"] [role="switch"] {
+    --color-white: #f4ead6;
+}
+
+[data-dashboard-theme="dark"] .dashboard-meter {
+    --color-emerald-400: #7cab88;
+    --color-emerald-500: #91c29e;
+    --color-emerald-600: #91c29e;
+    --color-emerald-800: #c3ddc5;
+    --color-rose-500: #e49aa3;
+}
+
+/* Kertas putih menjaga teks hitam pada dokumen PNG transparan tetap terbaca. */
+[data-dashboard-theme="dark"] img.bg-white {
+    --color-white: #fff;
+}
+
+@layer components {
+    @media (prefers-reduced-motion: no-preference) {
+        [data-dashboard-theme],
+        :where([data-dashboard-theme]) :where(header, section, article, footer, .bg-white, textarea, input, select) {
+            transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+        }
+    }
+}

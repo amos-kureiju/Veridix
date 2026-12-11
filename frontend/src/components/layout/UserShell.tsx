@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import UserSidebar from "./UserSidebar";
 import UserTopbar from "./UserTopbar";
+import { DashboardPanel } from "./DashboardTheme";
 import { usePathname, useRouter } from "next/navigation";
 import Footer from "@/components/shared/footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -64,7 +65,7 @@ export default function UserShell({
             />
 
             {/* 3. Kolom Kanan — "relative" supaya topbar overlay menempel di kolom ini */}
-            <div className="relative flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+            <DashboardPanel>
 
                 {/* TOPBAR KACA — menumpuk di atas konten agar blur terlihat */}
                 <UserTopbar
@@ -95,7 +96,7 @@ export default function UserShell({
                     {sessionResolved && <Footer guest={isGuest} />}
                 </main>
 
-            </div>
+            </DashboardPanel>
         </div>
     );
 }

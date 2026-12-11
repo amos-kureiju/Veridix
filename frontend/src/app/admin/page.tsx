@@ -141,7 +141,7 @@ export default function AdminDashboardPage() {
                         {weekly ? (
                             <>
                                 <p className="mb-2 text-[11px] text-slate-600">Jumlah per hari (WIB)</p>
-                                <ul aria-label="Deteksi berpola hoaks per hari" className="flex gap-1.5">
+                                <ul aria-label="Deteksi berpola hoaks per hari" className="dashboard-meter flex gap-1.5">
                                     {weekly.map(point => {
                                         const date = DAY.format(new Date(`${point.start_date}T00:00:00Z`));
                                         const height = maxDailyHoax > 0 ? point.hoax / maxDailyHoax * 100 : 0;
@@ -291,7 +291,7 @@ export default function AdminDashboardPage() {
                                                 <span className="font-mono font-semibold text-slate-700 w-12">
                                                     {(log.confidence_score * 100).toFixed(1)}%
                                                 </span>
-                                                <div className="h-1.5 w-16 rounded-full bg-slate-100 overflow-hidden">
+                                                <div className="dashboard-meter h-1.5 w-16 rounded-full bg-slate-100 overflow-hidden">
                                                     <div
                                                         className={`h-full rounded-full ${isHoax ? "bg-emerald-800" : "bg-emerald-400"}`}
                                                         style={{ width: `${Math.min(log.confidence_score * 100, 100)}%` }}

@@ -267,7 +267,7 @@ export default function LimeHighlighter({
                                                 </span>
                                             </div>
                                             {showChart && index < chartBarLimit && (
-                                                <div className="h-1.5 overflow-hidden rounded-full bg-white" aria-hidden="true">
+                                                <div className="dashboard-meter h-1.5 overflow-hidden rounded-full bg-white" aria-hidden="true">
                                                     <div
                                                         className={"h-full rounded-full " + direction.fill}
                                                         style={{ width: (Math.abs(item.weight) / globalMaxAbsScore) * 100 + "%" }}

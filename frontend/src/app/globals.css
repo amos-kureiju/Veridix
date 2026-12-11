@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./dashboard-theme.css";
 
 :root {
     --background: #f1f5f5;

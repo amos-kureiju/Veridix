@@ -61,32 +61,32 @@
 
 [data-dashboard-theme="dark"] {
     color-scheme: dark;
-    background-color: #090d0b;
-    background-image: radial-gradient(ellipse at 25% 0%, rgb(39 128 83 / 21%), transparent 46%),
-        radial-gradient(ellipse at 100% 100%, rgb(27 101 69 / 12%), transparent 42%);
+    background-color: #080b09;
+    background-image: radial-gradient(ellipse at 20% 0%, rgb(34 103 70 / 15%), transparent 52%),
+        radial-gradient(ellipse at 100% 100%, rgb(27 84 58 / 9%), transparent 46%);
     color: #dce9e2;
     accent-color: var(--dashboard-accent);
-    scrollbar-color: #3a624f #0d1510;
-    --dashboard-accent: #73e7a8;
-    --color-dashboard-sheet: #101a15;
-    --color-white: #151e19;
-    --color-slate-50: #101713;
-    --color-slate-100: #1d2b23;
-    --color-slate-200: #30483c;
+    scrollbar-color: #345644 #0b110d;
+    --dashboard-accent: #81cda8;
+    --color-dashboard-sheet: #0e1712;
+    --color-white: #111a15;
+    --color-slate-50: #0d140f;
+    --color-slate-100: #18251d;
+    --color-slate-200: #2b4035;
     --color-slate-300: #496459;
     --color-slate-400: #99afa3;
     --color-slate-950: #070b09;
-    --color-emerald-50: #12221a;
-    --color-emerald-100: #193226;
-    --color-emerald-200: #2e5a44;
-    --color-emerald-300: #41765a;
+    --color-emerald-50: #101d17;
+    --color-emerald-100: #162b21;
+    --color-emerald-200: #2a4d3c;
+    --color-emerald-300: #366951;
     --color-emerald-400: #23764f;
     --color-emerald-500: #23754e;
     --color-emerald-600: #1b6546;
     --color-emerald-700: #195b40;
-    --color-emerald-800: #154d36;
-    --color-emerald-900: #123b2a;
-    --color-emerald-950: #0b2a1f;
+    --color-emerald-800: #153e2e;
+    --color-emerald-900: #112f23;
+    --color-emerald-950: #0a2219;
     --color-teal-50: #10221b;
     --color-teal-100: #183126;
     --color-teal-200: #37614f;
@@ -118,10 +118,10 @@
 }
 
 [data-dashboard-theme="dark"] > .dashboard-content > header {
-    background-color: rgb(12 20 16 / 92%);
-    background-image: linear-gradient(105deg, rgb(30 110 72 / 27%), transparent 62%, rgb(23 83 57 / 20%));
-    border-bottom-color: rgb(107 221 160 / 20%);
-    box-shadow: 0 8px 24px -16px #000, inset 0 1px rgb(138 239 188 / 7%);
+    background-color: rgb(9 15 12 / 83%);
+    background-image: linear-gradient(105deg, rgb(33 94 66 / 22%), transparent 65%, rgb(27 79 57 / 13%));
+    border-bottom-color: rgb(129 205 168 / 15%);
+    box-shadow: 0 8px 24px -16px #000, inset 0 1px rgb(129 205 168 / 5%);
 }
 
 [data-dashboard-theme="dark"] .dashboard-header-badge {
@@ -129,21 +129,26 @@
 }
 
 [data-dashboard-theme="dark"] .dashboard-sidebar {
-    border-right-color: rgb(107 221 160 / 20%);
+    border-right-color: rgb(129 205 168 / 15%);
 }
 
-/* Lapisan opak yang sama menjaga latar sidebar terbaca saat menjadi drawer di ponsel. */
-.dashboard-sidebar-background::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at 0% 0%, rgb(38 130 86 / 30%), transparent 48%),
-        radial-gradient(ellipse at 100% 100%, rgb(36 115 80 / 13%), transparent 40%), #0b120e;
+/* Satu lapisan kaca di bawah navigasi membuat latar buram dan teks tetap tajam. */
+[data-dashboard-theme="dark"] .dashboard-sidebar-background {
+    background-color: #090e0b;
+    background-image: radial-gradient(ellipse at 0% 0%, rgb(35 104 73 / 24%), transparent 54%),
+        radial-gradient(ellipse at 100% 100%, rgb(30 84 60 / 12%), transparent 47%);
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar-background > div {
     opacity: 0;
 }
 
-[data-dashboard-theme="dark"] .dashboard-sidebar-background::after {
-    opacity: 1;
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    [data-dashboard-theme="dark"] .dashboard-sidebar-background {
+        background-color: rgb(9 14 11 / 72%);
+        -webkit-backdrop-filter: blur(20px) saturate(115%);
+        backdrop-filter: blur(20px) saturate(115%);
+    }
 }
 
 [data-dashboard-theme="dark"] .dashboard-sidebar--user {
@@ -156,23 +161,23 @@
 }
 
 [data-dashboard-theme="dark"] .dashboard-sidebar nav a[aria-current="page"] {
-    background-image: linear-gradient(100deg, #132e21, #1a4732);
+    background-image: linear-gradient(100deg, #12251c, #18382a);
 }
 
 [data-dashboard-theme="dark"] .dashboard-nav-indicator {
     background-color: var(--dashboard-accent);
-    box-shadow: 0 0 10px rgb(115 231 168 / 55%);
+    box-shadow: 0 0 8px rgb(129 205 168 / 32%);
 }
 
 [data-dashboard-theme="dark"] .dashboard-theme-toggle[aria-pressed="true"] {
-    border-color: #387958;
-    background-color: #173b29;
+    border-color: #345d48;
+    background-color: #162e22;
     color: var(--dashboard-accent);
-    box-shadow: 0 0 15px -5px rgb(82 225 148 / 40%);
+    box-shadow: 0 0 12px -5px rgb(129 205 168 / 28%);
 }
 
 [data-dashboard-theme="dark"] .dashboard-theme-toggle[aria-pressed="true"]:hover {
-    background-color: #224e37;
+    background-color: #1d3b2c;
 }
 
 [data-dashboard-theme="dark"] :is(.dashboard-theme-toggle, .dashboard-sidebar a, .dashboard-sidebar button):focus-visible {
@@ -215,8 +220,12 @@
             transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
         }
 
-        .dashboard-sidebar-background::after {
-            transition: opacity 200ms ease-out;
+        .dashboard-sidebar-background {
+            transition: background-color 200ms ease-out;
+        }
+
+        .dashboard-sidebar-background > div {
+            transition: opacity 180ms ease-out;
         }
     }
 }

@@ -47,10 +47,10 @@ function useDarkTheme() {
     return useSyncExternalStore(subscribe, isDark, () => false);
 }
 
-export function DashboardPanel({ children }: { children: ReactNode }) {
+export function DashboardFrame({ children, className }: { children: ReactNode; className: string }) {
     const dark = useDarkTheme();
     return (
-        <div data-dashboard-theme={dark ? "dark" : "light"} className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <div data-dashboard-theme={dark ? "dark" : "light"} className={className}>
             {children}
         </div>
     );
@@ -62,10 +62,10 @@ export function DashboardThemeToggle() {
         <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Tema gelap hangat"
+            aria-label="Tema gelap"
             aria-pressed={dark}
-            title={dark ? "Gunakan tema terang" : "Gunakan tema gelap hangat"}
-            className="group inline-grid shrink-0 place-items-center rounded-xl border border-white/60 bg-white/40 p-2 text-slate-600 backdrop-blur-md hover:bg-white/70 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 aria-pressed:border-amber-300 aria-pressed:bg-amber-100 aria-pressed:text-amber-700 motion-safe:transition-colors"
+            title={dark ? "Gunakan tema terang" : "Gunakan tema gelap"}
+            className="dashboard-theme-toggle group inline-grid shrink-0 place-items-center rounded-xl border border-white/60 bg-white/40 p-2 text-slate-600 backdrop-blur-md hover:bg-white/70 hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 motion-safe:transition-[background-color,border-color,color,box-shadow]"
         >
             <Moon aria-hidden="true" className="col-start-1 row-start-1 size-4 group-aria-pressed:scale-75 group-aria-pressed:opacity-0 motion-safe:transition-[opacity,scale]" />
             <Sun aria-hidden="true" className="col-start-1 row-start-1 size-4 scale-75 opacity-0 group-aria-pressed:scale-100 group-aria-pressed:opacity-100 motion-safe:transition-[opacity,scale]" />

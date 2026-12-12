@@ -65,12 +65,13 @@ export default function AdminSidebar({
 
     return (
         <aside
-            className={`fixed inset-y-0 left-0 z-50 h-full w-64 max-w-[84vw] flex flex-col justify-between p-3.5 border-r border-slate-900/[0.08] text-slate-600 select-none shrink-0 font-sans shadow-[4px_0_28px_-14px_rgba(15,23,42,0.22)] transition-[transform,width] duration-300 ease-in-out md:relative md:inset-auto md:z-20 md:max-w-none md:translate-x-0 ${mobileOpen ? "translate-x-0 shadow-2xl shadow-slate-950/25" : "-translate-x-full"
+            aria-label="Navigasi admin"
+            className={`dashboard-sidebar fixed inset-y-0 left-0 z-50 h-full w-64 max-w-[84vw] flex flex-col justify-between p-3.5 border-r border-slate-900/[0.08] text-slate-600 select-none shrink-0 font-sans shadow-[4px_0_28px_-14px_rgba(15,23,42,0.22)] transition-[transform,width,border-color] duration-300 ease-in-out md:relative md:inset-auto md:z-20 md:max-w-none md:translate-x-0 ${mobileOpen ? "translate-x-0 shadow-2xl shadow-slate-950/25" : "-translate-x-full"
                 } ${collapsed ? "md:w-20" : "md:w-64"}`}
         >
 
             {/* Latar: putih bening dengan glow sangat tipis, lalu lapisan kaca blur */}
-            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-gradient-to-b from-white via-slate-50/80 to-white">
+            <div className="dashboard-sidebar-background pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-gradient-to-b from-white via-slate-50/80 to-white">
                 <div className="absolute -top-20 -left-16 h-64 w-64 rounded-full bg-slate-200/60 blur-3xl" />
                 <div className="absolute top-1/2 -right-24 h-56 w-56 rounded-full bg-emerald-100/40 blur-3xl" />
                 <div className="absolute -bottom-24 -left-10 h-64 w-64 rounded-full bg-slate-300/30 blur-3xl" />
@@ -155,7 +156,7 @@ export default function AdminSidebar({
                 {/* Navigasi Utama Panel Admin */}
                 <div>
                     {!isCollapsed ? (
-                        <p className="text-[11px] font-semibold text-emerald-700/60 tracking-wide px-3 mb-2">
+                        <p className="dashboard-sidebar-label text-[11px] font-semibold text-emerald-700/60 tracking-wide px-3 mb-2">
                             Main Management
                         </p>
                     ) : (
@@ -169,6 +170,7 @@ export default function AdminSidebar({
                                 <Link
                                     key={item.href}
                                     href={item.href}
+                                    aria-current={isActive ? "page" : undefined}
                                     onClick={() => onCloseMobile?.()}
                                     title={isCollapsed ? item.label : undefined}
                                     className={`relative flex items-center rounded-xl text-[13px] font-medium transition-all duration-300 ease-out group outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 active:scale-[0.98] ${isCollapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5"
@@ -190,7 +192,7 @@ export default function AdminSidebar({
 
                                     {/* Garis aksen di sisi kanan untuk menu aktif */}
                                     {isActive && (
-                                        <span className="absolute right-0 top-0 h-full w-[3px] rounded-r-xl bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.7)]" />
+                                        <span className="dashboard-nav-indicator absolute right-0 top-0 h-full w-[3px] rounded-r-xl bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.7)]" />
                                     )}
 
                                     {/* Tooltip kaca saat collapsed */}

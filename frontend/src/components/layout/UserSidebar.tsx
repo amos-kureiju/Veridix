@@ -97,7 +97,7 @@ export default function UserSidebar({
         return (
             <div className={withDivider ? "border-t border-white/[0.08] pt-3" : ""}>
                 {!isCollapsed && (
-                    <p className="text-[10px] font-semibold text-emerald-100/45 tracking-wide px-2.5 mb-1">
+                    <p className="dashboard-sidebar-label text-[10px] font-semibold text-emerald-100/45 tracking-wide px-2.5 mb-1">
                         {title}
                     </p>
                 )}
@@ -142,7 +142,7 @@ export default function UserSidebar({
 
                                 {/* Garis aksen di sisi kanan untuk menu aktif */}
                                 {isActive && (
-                                    <span className="absolute right-0 top-0 h-full w-[3px] rounded-r-lg bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,0.8)]" />
+                                    <span className="dashboard-nav-indicator absolute right-0 top-0 h-full w-[3px] rounded-r-lg bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,0.8)]" />
                                 )}
 
                                 {/* Badge kecil di pojok saat collapsed */}
@@ -162,11 +162,11 @@ export default function UserSidebar({
     return (
         <aside
             aria-label="Navigasi pengguna"
-            className={`fixed inset-y-0 left-0 z-50 flex h-full min-h-0 w-64 max-w-[82vw] flex-col justify-between border-r border-white/10 px-2.5 py-3 text-emerald-100/70 select-none shrink-0 font-sans transition-[transform,width] duration-300 ease-in-out md:relative md:inset-auto md:z-20 md:max-w-none md:translate-x-0 md:px-2 ${mobileOpen ? "translate-x-0 shadow-2xl shadow-black/40" : "-translate-x-full"
+            className={`dashboard-sidebar dashboard-sidebar--user fixed inset-y-0 left-0 z-50 flex h-full min-h-0 w-64 max-w-[82vw] flex-col justify-between border-r border-white/10 px-2.5 py-3 text-emerald-100/70 select-none shrink-0 font-sans transition-[transform,width,border-color] duration-300 ease-in-out md:relative md:inset-auto md:z-20 md:max-w-none md:translate-x-0 md:px-2 ${mobileOpen ? "translate-x-0 shadow-2xl shadow-black/40" : "-translate-x-full"
                 } ${collapsed ? "md:w-16" : "md:w-56"}`}
         >
             {/* Latar: dasar hijau tua + glow lembut, lalu lapisan kaca blur di atasnya */}
-            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#071d19]">
+            <div className="dashboard-sidebar-background pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[#071d19]">
                 <div className="absolute -top-24 -left-20 h-72 w-72 rounded-full bg-emerald-500/30 blur-3xl" />
                 <div className="absolute top-1/2 -right-24 h-64 w-64 rounded-full bg-teal-400/15 blur-3xl" />
                 <div className="absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-emerald-300/15 blur-3xl" />

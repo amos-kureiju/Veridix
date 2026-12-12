@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import UserSidebar from "./UserSidebar";
 import UserTopbar from "./UserTopbar";
-import { DashboardPanel } from "./DashboardTheme";
+import { DashboardFrame } from "./DashboardTheme";
 import { usePathname, useRouter } from "next/navigation";
 import Footer from "@/components/shared/footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -44,7 +44,7 @@ export default function UserShell({
 
     return (
         // 1. Kunci layar total (100dvh di mobile agar bilah alamat browser tidak memotong bagian bawah)
-        <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#f1f5f5] text-slate-800 overflow-hidden font-sans">
+        <DashboardFrame className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#f1f5f5] text-slate-800 overflow-hidden font-sans">
 
             {/* Backdrop gelap saat drawer mobile terbuka */}
             {mobileSidebarOpen && (
@@ -65,7 +65,7 @@ export default function UserShell({
             />
 
             {/* 3. Kolom Kanan — "relative" supaya topbar overlay menempel di kolom ini */}
-            <DashboardPanel>
+            <div className="dashboard-content relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
 
                 {/* TOPBAR KACA — menumpuk di atas konten agar blur terlihat */}
                 <UserTopbar
@@ -96,7 +96,7 @@ export default function UserShell({
                     {sessionResolved && <Footer guest={isGuest} />}
                 </main>
 
-            </DashboardPanel>
-        </div>
+            </div>
+        </DashboardFrame>
     );
 }

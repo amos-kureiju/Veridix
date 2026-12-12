@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import AdminSidebar from "./AdminSidebar";
 import AdminNotifications from "./AdminNotifications";
-import { DashboardPanel, DashboardThemeToggle } from "./DashboardTheme";
+import { DashboardFrame, DashboardThemeToggle } from "./DashboardTheme";
 import { useAdminModelRules } from "./AdminModelRulesProvider";
 import AIAnalysisIcon from "@/components/shared/AIAnalysisIcon";
 import {
@@ -82,7 +82,7 @@ export default function AdminShell({ children }: AdminShellProps) {
 
     return (
         // Mengunci layar 100dvh agar topbar admin tidak tenggelam saat di-scroll di ponsel
-        <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#f8fafc] text-slate-800 overflow-hidden font-sans select-none">
+        <DashboardFrame className="flex h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#f8fafc] text-slate-800 overflow-hidden font-sans select-none">
 
             {mobileSidebarOpen && (
                 <div
@@ -104,7 +104,7 @@ export default function AdminShell({ children }: AdminShellProps) {
             />
 
             {/* 2. Kompartemen Kanan (relative: topbar menumpuk di atas konten supaya blur terlihat) */}
-            <DashboardPanel>
+            <div className="dashboard-content relative flex h-full min-w-0 flex-1 flex-col overflow-hidden">
 
                 {/* TOPBAR ADMIN — kaca bening + blur kuat */}
                 <header className="absolute top-0 inset-x-0 z-30 h-[64px] sm:h-[71px] px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 select-none text-slate-600 border-b border-white/50 bg-gradient-to-r from-emerald-200/45 via-white/20 to-emerald-200/45 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_32px_-12px_rgba(6,78,59,0.35),inset_0_1px_0_rgba(255,255,255,0.7)]">
@@ -134,7 +134,7 @@ export default function AdminShell({ children }: AdminShellProps) {
 
                         {/* Input Pencarian Global Admin */}
                         <div className="relative hidden xl:block w-64">
-                            <Search className="w-3.5 h-3.5 text-emerald-600/70 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 z-10 size-3.5 -translate-y-1/2 text-emerald-600/70" />
                             <input
                                 type="text"
                                 placeholder="Cari log atau pengguna..."
@@ -143,7 +143,7 @@ export default function AdminShell({ children }: AdminShellProps) {
                         </div>
 
                         {/* Identitas model pada konfigurasi server */}
-                        <div className="hidden sm:flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
+                        <div className="dashboard-header-badge hidden sm:flex items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-white text-emerald-800 shadow-[0_2px_8px_rgba(6,95,70,0.06)]">
                                 <AIAnalysisIcon className="h-6 w-6 stroke-[2.2]" />
                             </span>
@@ -236,7 +236,7 @@ export default function AdminShell({ children }: AdminShellProps) {
                     {children}
                 </main>
 
-            </DashboardPanel>
-        </div>
+            </div>
+        </DashboardFrame>
     );
 }

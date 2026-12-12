@@ -5,26 +5,26 @@
 /* Teks memakai palet tersendiri. Misalnya, bg-white adalah kartu, sedangkan
    text-white juga dipakai untuk tulisan di tombol hijau. */
 @theme inline {
-    --dashboard-ink-white: #fff8ec;
-    --dashboard-ink-slate-200: #ded8ca;
-    --dashboard-ink-slate-300: #d0c9ba;
-    --dashboard-ink-slate-400: #b9b0a0;
-    --dashboard-ink-slate-500: #c3baab;
-    --dashboard-ink-slate-600: #d0c8ba;
-    --dashboard-ink-slate-700: #ded7c9;
-    --dashboard-ink-slate-800: #eee7da;
-    --dashboard-ink-slate-900: #f7f0e3;
-    --dashboard-ink-emerald-50: #eef8ed;
-    --dashboard-ink-emerald-100: #d8ecdb;
-    --dashboard-ink-emerald-200: #c0e0c8;
-    --dashboard-ink-emerald-300: #a8d4b6;
-    --dashboard-ink-emerald-400: #94cba6;
-    --dashboard-ink-emerald-500: #86c59d;
-    --dashboard-ink-emerald-600: #9ccfab;
-    --dashboard-ink-emerald-700: #aedaba;
-    --dashboard-ink-emerald-800: #c1e3c9;
-    --dashboard-ink-emerald-900: #d6edda;
-    --dashboard-ink-emerald-950: #e5f4e6;
+    --dashboard-ink-white: #f4faf7;
+    --dashboard-ink-slate-200: #dae5df;
+    --dashboard-ink-slate-300: #cbd8d1;
+    --dashboard-ink-slate-400: #99afa3;
+    --dashboard-ink-slate-500: #a8bcb1;
+    --dashboard-ink-slate-600: #b9cbc2;
+    --dashboard-ink-slate-700: #cbdad3;
+    --dashboard-ink-slate-800: #dce9e2;
+    --dashboard-ink-slate-900: #edf6f1;
+    --dashboard-ink-emerald-50: #effcf5;
+    --dashboard-ink-emerald-100: #dcf5e7;
+    --dashboard-ink-emerald-200: #bdebd1;
+    --dashboard-ink-emerald-300: #9ae7c0;
+    --dashboard-ink-emerald-400: #87dbaf;
+    --dashboard-ink-emerald-500: #79d5a5;
+    --dashboard-ink-emerald-600: #8edeb4;
+    --dashboard-ink-emerald-700: #a6e8c4;
+    --dashboard-ink-emerald-800: #bcebd1;
+    --dashboard-ink-emerald-900: #d5f2e1;
+    --dashboard-ink-emerald-950: #e6f7ed;
     --dashboard-ink-amber-500: #e6bb7c;
     --dashboard-ink-amber-600: #edc892;
     --dashboard-ink-amber-700: #f2d09b;
@@ -61,57 +61,123 @@
 
 [data-dashboard-theme="dark"] {
     color-scheme: dark;
-    background-color: #211f1b;
-    color: #eee7da;
-    --color-dashboard-sheet: #2b3029;
-    --color-white: #332f29;
-    --color-slate-50: #292621;
-    --color-slate-100: #3b372f;
-    --color-slate-200: #524d42;
-    --color-slate-300: #6e6758;
-    --color-slate-400: #b9b0a0;
-    --color-emerald-50: #27342b;
-    --color-emerald-100: #304335;
-    --color-emerald-200: #49624e;
-    --color-emerald-300: #56755f;
-    --color-emerald-400: #387752;
-    --color-emerald-500: #317551;
-    --color-emerald-600: #2c694c;
-    --color-emerald-700: #2e6048;
-    --color-emerald-800: #2c513f;
-    --color-emerald-900: #213e30;
-    --color-emerald-950: #182e24;
-    --color-teal-50: #293730;
-    --color-teal-100: #32443a;
-    --color-teal-200: #416351;
-    --color-teal-500: #326f58;
-    --color-amber-50: #382e22;
-    --color-amber-100: #463826;
-    --color-amber-200: #614d33;
-    --color-amber-300: #846742;
-    --color-amber-600: #855c27;
-    --color-rose-50: #3a2929;
-    --color-rose-100: #493033;
-    --color-rose-200: #69454a;
-    --color-rose-500: #ad515e;
-    --color-blue-50: #29323b;
-    --color-blue-100: #303e4b;
-    --color-blue-200: #425566;
-    --color-sky-50: #26363a;
-    --color-sky-100: #32464c;
-    --color-sky-200: #435e65;
-    --color-purple-50: #352c3b;
-    --color-purple-200: #594663;
-    --color-indigo-50: #2e2e3d;
-    --color-indigo-100: #44435a;
-    --dashboard-chart-label: #c3baab;
-    --dashboard-chart-active: #f7f0e3;
+    background-color: #090d0b;
+    background-image: radial-gradient(ellipse at 25% 0%, rgb(39 128 83 / 21%), transparent 46%),
+        radial-gradient(ellipse at 100% 100%, rgb(27 101 69 / 12%), transparent 42%);
+    color: #dce9e2;
+    accent-color: var(--dashboard-accent);
+    scrollbar-color: #3a624f #0d1510;
+    --dashboard-accent: #73e7a8;
+    --color-dashboard-sheet: #101a15;
+    --color-white: #151e19;
+    --color-slate-50: #101713;
+    --color-slate-100: #1d2b23;
+    --color-slate-200: #30483c;
+    --color-slate-300: #496459;
+    --color-slate-400: #99afa3;
+    --color-slate-950: #070b09;
+    --color-emerald-50: #12221a;
+    --color-emerald-100: #193226;
+    --color-emerald-200: #2e5a44;
+    --color-emerald-300: #41765a;
+    --color-emerald-400: #23764f;
+    --color-emerald-500: #23754e;
+    --color-emerald-600: #1b6546;
+    --color-emerald-700: #195b40;
+    --color-emerald-800: #154d36;
+    --color-emerald-900: #123b2a;
+    --color-emerald-950: #0b2a1f;
+    --color-teal-50: #10221b;
+    --color-teal-100: #183126;
+    --color-teal-200: #37614f;
+    --color-teal-400: #3e8a71;
+    --color-teal-500: #216b52;
+    --color-teal-600: #1e604b;
+    --color-teal-700: #195441;
+    --color-amber-50: #241e14;
+    --color-amber-100: #31271a;
+    --color-amber-200: #59452a;
+    --color-amber-300: #775b35;
+    --color-amber-600: #805523;
+    --color-rose-50: #291a1d;
+    --color-rose-100: #342025;
+    --color-rose-200: #603b43;
+    --color-rose-500: #a74156;
+    --color-blue-50: #142127;
+    --color-blue-100: #1b2c37;
+    --color-blue-200: #374f63;
+    --color-sky-50: #132328;
+    --color-sky-100: #1a3037;
+    --color-sky-200: #345762;
+    --color-purple-50: #211929;
+    --color-purple-200: #4e3b5d;
+    --color-indigo-50: #1c1e2c;
+    --color-indigo-100: #363950;
+    --dashboard-chart-label: #a8bcb1;
+    --dashboard-chart-active: #edf6f1;
 }
 
-[data-dashboard-theme="dark"] > header {
-    background-color: rgb(41 39 33 / 88%);
-    border-bottom-color: rgb(196 184 153 / 17%);
-    box-shadow: 0 6px 22px -14px #100f0c, inset 0 1px rgb(255 247 221 / 6%);
+[data-dashboard-theme="dark"] > .dashboard-content > header {
+    background-color: rgb(12 20 16 / 92%);
+    background-image: linear-gradient(105deg, rgb(30 110 72 / 27%), transparent 62%, rgb(23 83 57 / 20%));
+    border-bottom-color: rgb(107 221 160 / 20%);
+    box-shadow: 0 8px 24px -16px #000, inset 0 1px rgb(138 239 188 / 7%);
+}
+
+[data-dashboard-theme="dark"] .dashboard-header-badge {
+    box-shadow: inset 0 1px rgb(138 239 188 / 10%);
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar {
+    border-right-color: rgb(107 221 160 / 20%);
+}
+
+/* Lapisan opak yang sama menjaga latar sidebar terbaca saat menjadi drawer di ponsel. */
+.dashboard-sidebar-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 0% 0%, rgb(38 130 86 / 30%), transparent 48%),
+        radial-gradient(ellipse at 100% 100%, rgb(36 115 80 / 13%), transparent 40%), #0b120e;
+    opacity: 0;
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar-background::after {
+    opacity: 1;
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar--user {
+    /* Utilitas putih di sidebar pengguna dipakai untuk lapisan transparan. */
+    --color-white: #9bc7af;
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar .dashboard-sidebar-label {
+    color: #91ac9d;
+}
+
+[data-dashboard-theme="dark"] .dashboard-sidebar nav a[aria-current="page"] {
+    background-image: linear-gradient(100deg, #132e21, #1a4732);
+}
+
+[data-dashboard-theme="dark"] .dashboard-nav-indicator {
+    background-color: var(--dashboard-accent);
+    box-shadow: 0 0 10px rgb(115 231 168 / 55%);
+}
+
+[data-dashboard-theme="dark"] .dashboard-theme-toggle[aria-pressed="true"] {
+    border-color: #387958;
+    background-color: #173b29;
+    color: var(--dashboard-accent);
+    box-shadow: 0 0 15px -5px rgb(82 225 148 / 40%);
+}
+
+[data-dashboard-theme="dark"] .dashboard-theme-toggle[aria-pressed="true"]:hover {
+    background-color: #224e37;
+}
+
+[data-dashboard-theme="dark"] :is(.dashboard-theme-toggle, .dashboard-sidebar a, .dashboard-sidebar button):focus-visible {
+    outline: 2px solid var(--dashboard-accent);
+    outline-offset: 2px;
 }
 
 @layer utilities {
@@ -122,18 +188,18 @@
 }
 
 [data-dashboard-theme="dark"] :is(input, textarea)::placeholder {
-    color: #b9b0a0;
+    color: #99afa3;
 }
 
 [data-dashboard-theme="dark"] [role="switch"] {
-    --color-white: #f4ead6;
+    --color-white: #ebf8f0;
 }
 
 [data-dashboard-theme="dark"] .dashboard-meter {
-    --color-emerald-400: #7cab88;
-    --color-emerald-500: #91c29e;
-    --color-emerald-600: #91c29e;
-    --color-emerald-800: #c3ddc5;
+    --color-emerald-400: #77b894;
+    --color-emerald-500: #80d8a8;
+    --color-emerald-600: #80d8a8;
+    --color-emerald-800: #b7f2d1;
     --color-rose-500: #e49aa3;
 }
 
@@ -147,6 +213,10 @@
         [data-dashboard-theme],
         :where([data-dashboard-theme]) :where(header, section, article, footer, .bg-white, textarea, input, select) {
             transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+        }
+
+        .dashboard-sidebar-background::after {
+            transition: opacity 200ms ease-out;
         }
     }
 }

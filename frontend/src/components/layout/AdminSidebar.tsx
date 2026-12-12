@@ -92,9 +92,14 @@ export default function AdminSidebar({
                         }`}
                 >
                     <div className={`group/brand flex items-center ${isCollapsed ? "" : "gap-2.5"}`}>
-                        <div className="w-9 h-9 rounded-xl bg-white/70 border border-white shadow-[0_2px_10px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] flex items-center justify-center p-1.5 shrink-0 backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300 group-hover/brand:border-emerald-300/80 group-hover/brand:bg-emerald-50/90 group-hover/brand:shadow-[0_0_16px_-3px_rgba(16,185,129,0.5)] motion-reduce:transition-none">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/logo.png" alt="VERIDIX Logo" className="w-full h-full object-contain drop-shadow-sm transition-transform duration-300 ease-out motion-safe:group-hover/brand:scale-110 motion-safe:group-hover/brand:-rotate-3 motion-reduce:transition-none" />
+                        <div role="img" aria-label="Logo VERIDIX" className="admin-sidebar-logo flex size-9 shrink-0 items-center justify-center rounded-xl border border-white bg-white/70 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-300 group-hover/brand:border-emerald-300/80 group-hover/brand:bg-emerald-50/90 group-hover/brand:shadow-[0_0_16px_-3px_rgba(16,185,129,0.5)] motion-reduce:transition-none">
+                            <span aria-hidden="true" className="relative size-[22px]">
+                                {/* Aset hijau memiliki tepi transparan lebih lebar. */}
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/logo.png" alt="" className="admin-sidebar-logo-light absolute inset-0 size-full scale-[1.4] object-contain" />
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/logo2.png" alt="" className="admin-sidebar-logo-dark absolute inset-0 size-full object-contain" />
+                            </span>
                         </div>
                         {!isCollapsed && (
                             <div className="leading-tight">

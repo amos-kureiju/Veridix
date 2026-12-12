@@ -132,6 +132,24 @@
     border-right-color: rgb(129 205 168 / 15%);
 }
 
+.admin-sidebar-logo-dark {
+    opacity: 0;
+}
+
+[data-dashboard-theme="dark"] .admin-sidebar-logo {
+    background-color: rgb(26 55 41 / 35%);
+    border-color: rgb(129 205 168 / 25%);
+    box-shadow: inset 0 1px rgb(129 205 168 / 6%);
+}
+
+[data-dashboard-theme="dark"] .admin-sidebar-logo-light {
+    opacity: 0;
+}
+
+[data-dashboard-theme="dark"] .admin-sidebar-logo-dark {
+    opacity: 1;
+}
+
 /* Satu lapisan kaca di bawah navigasi membuat latar buram dan teks tetap tajam. */
 [data-dashboard-theme="dark"] .dashboard-sidebar-background {
     background-color: #090e0b;
@@ -226,6 +244,10 @@
 
         .dashboard-sidebar-background > div {
             transition: opacity 180ms ease-out;
+        }
+
+        .admin-sidebar-logo img {
+            transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
         }
     }
 }

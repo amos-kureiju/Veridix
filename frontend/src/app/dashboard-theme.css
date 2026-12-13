@@ -204,10 +204,22 @@
 }
 
 @layer utilities {
-    /* Latar isian lama menggunakan nilai heksadesimal slate-50. */
-    :where([data-dashboard-theme="dark"]) .bg-\[\#f8fafc\] {
+    /* Latar isian lama menggunakan nilai heksadesimal slate-50 / slate-100. */
+    :where([data-dashboard-theme="dark"]) .bg-\[\#f8fafc\],
+    :where([data-dashboard-theme="dark"]) .bg-\[\#f1f5f5\] {
         background-color: var(--color-slate-50);
     }
+
+    /* Frame utama tetap transparan agar gradasi gelap [data-dashboard-theme="dark"] terlihat. */
+    [data-dashboard-theme="dark"].bg-\[\#f8fafc\],
+    [data-dashboard-theme="dark"].bg-\[\#f1f5f5\] {
+        background-color: transparent;
+    }
+}
+
+/* Lapisan kaca putih di atas banner emerald gelap tetap terang pada mode gelap. */
+[data-dashboard-theme="dark"] .dashboard-hero-banner {
+    --color-white: #d5f2e1;
 }
 
 [data-dashboard-theme="dark"] :is(input, textarea)::placeholder {

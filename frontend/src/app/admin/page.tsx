@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
             )}
 
             {/* 1. HERO BANNER */}
-            <div className="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 rounded-3xl p-5 sm:p-8 text-white shadow-md border border-emerald-900/50">
+            <div className="dashboard-hero-banner relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 rounded-3xl p-5 sm:p-8 text-white shadow-md border border-emerald-900/50">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#6ee7b7_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
                 <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl pointer-events-none" />
 
